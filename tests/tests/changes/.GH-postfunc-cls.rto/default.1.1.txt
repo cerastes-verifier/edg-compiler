@@ -414,7 +414,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -829,7 +829,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: short
 declared_type:           file-scope type@XXXXXXXX: short
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             36
@@ -1436,7 +1436,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -1846,7 +1846,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: long
 declared_type:           file-scope type@XXXXXXXX: long
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             44
@@ -2374,7 +2374,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned int
 declared_type:           file-scope type@XXXXXXXX: unsigned int
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             44
@@ -2931,7 +2931,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -3362,7 +3362,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned char
 declared_type:           file-scope type@XXXXXXXX: unsigned char
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             48
@@ -3915,7 +3915,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -4330,7 +4330,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned short
 declared_type:           file-scope type@XXXXXXXX: unsigned short
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             56
@@ -4972,7 +4972,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -5049,7 +5049,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -5413,7 +5413,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: unsigned long
 declared_type:           file-scope type@XXXXXXXX: unsigned long
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             59
@@ -5486,7 +5486,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -5836,7 +5836,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: unsigned long
 declared_type:           file-scope type@XXXXXXXX: unsigned long
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             60
@@ -5859,7 +5859,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: float
 declared_type:           file-scope type@XXXXXXXX: float
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 param_num:               2
 identifier_range
   start.seq:             60
@@ -6375,7 +6375,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -6402,7 +6402,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -6906,7 +6906,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: unsigned long long
 declared_type:           file-scope type@XXXXXXXX: unsigned long long
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             67
@@ -6929,7 +6929,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -7267,7 +7267,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: unsigned long long
 declared_type:           file-scope type@XXXXXXXX: unsigned long long
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             67
@@ -7290,7 +7290,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: long double
 declared_type:           file-scope type@XXXXXXXX: long double
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 param_num:               2
 identifier_range
   start.seq:             67
@@ -7802,7 +7802,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -7829,7 +7829,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -8328,7 +8328,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: signed char
 declared_type:           file-scope type@XXXXXXXX: signed char
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             74
@@ -8351,7 +8351,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(2,1)
 declared_type:           file-scope type@XXXXXXXX: U#(2,1)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -8700,7 +8700,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: signed char
 declared_type:           file-scope type@XXXXXXXX: signed char
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             76
@@ -8723,7 +8723,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: double
 declared_type:           file-scope type@XXXXXXXX: double
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 param_num:               2
 identifier_range
   start.seq:             76
@@ -9191,7 +9191,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -9770,7 +9770,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: wchar_t
 declared_type:           file-scope type@XXXXXXXX: wchar_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             81
@@ -10885,7 +10885,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: char16_t
 declared_type:           file-scope type@XXXXXXXX: char16_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               2
 identifier_range
   start.seq:             87
@@ -11209,7 +11209,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -11236,7 +11236,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: U#(1,2)
 declared_type:           file-scope type@XXXXXXXX: U#(1,2)
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -11718,7 +11718,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -11745,7 +11745,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 declared_type:           file-scope type@XXXXXXXX: int
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 param_num:               2
 identifier_range
   start.seq:             94
@@ -12159,7 +12159,7 @@ file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX
 type:                    file-scope type@XXXXXXXX: char32_t
 declared_type:           file-scope type@XXXXXXXX: char32_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             94
@@ -12182,7 +12182,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 declared_type:           file-scope type@XXXXXXXX: int
-name:                    **possible non-file-scope ptr** (0xXX): "y"
+name:                    **possible non-file-scope ptr**: "y"
 param_num:               2
 identifier_range
   start.seq:             94
@@ -12611,7 +12611,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -13033,7 +13033,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: char8_t
 declared_type:           file-scope type@XXXXXXXX: char8_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             100
@@ -13548,7 +13548,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:
@@ -13882,7 +13882,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: bool
 declared_type:           file-scope type@XXXXXXXX: bool
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             105
@@ -15722,7 +15722,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: T#(1,1)
 declared_type:           file-scope type@XXXXXXXX: T#(1,1)
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 type_involves_deduced_template_param:
                          TRUE
 type_involves_template_param:

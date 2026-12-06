@@ -341,7 +341,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned short
 declared_type:           file-scope type@XXXXXXXX: unsigned short
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             30
@@ -2129,7 +2129,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: short
 declared_type:           file-scope type@XXXXXXXX: short
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             28
@@ -2342,7 +2342,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: signed char
 declared_type:           file-scope type@XXXXXXXX: signed char
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             34
@@ -2560,7 +2560,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned char
 declared_type:           file-scope type@XXXXXXXX: unsigned char
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             35
@@ -2761,7 +2761,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: wchar_t
 declared_type:           file-scope type@XXXXXXXX: wchar_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             36
@@ -2959,7 +2959,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: char16_t
 declared_type:           file-scope type@XXXXXXXX: char16_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             37
@@ -3112,7 +3112,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: char32_t
 declared_type:           file-scope type@XXXXXXXX: char32_t
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             38

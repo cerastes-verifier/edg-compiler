@@ -213,7 +213,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 declared_type:           file-scope type@XXXXXXXX: int
-name:                    **possible non-file-scope ptr** (0xXX): "z"
+name:                    **possible non-file-scope ptr**: "z"
 has_name_conflict:       TRUE
 param_num:               1
 identifier_range
@@ -388,7 +388,7 @@ file-scope param-type@XXXXXXXX
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 declared_type:           file-scope type@XXXXXXXX: int
-name:                    **possible non-file-scope ptr** (0xXX): "x"
+name:                    **possible non-file-scope ptr**: "x"
 param_num:               1
 identifier_range
   start.seq:             21

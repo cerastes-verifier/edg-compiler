@@ -34,6 +34,7 @@ symbol_tbl.c - Symbol table management routines.
 #include "folding.h"
 #include "sys_predef.h"
 #include "interpret.h"
+#include "statements.h"
 
 /* Conditionally open the "edg" namespace. */
 BEGIN_EDG_NAMESPACE
@@ -2161,6 +2162,20 @@ be NULL, in which case nothing is done.
 }  /* free_list_of_symbol_list_entries */
 
 
+void a_symbol_list_segment::append(a_symbol_list_entry_ptr  slep)
+/*
+Append the given symbol list entry to *this.
+*/
+{
+  if (this->head == NULL) {
+    this->head = slep;
+  } else {
+    this->tail->next = slep;
+  }  /* if */
+  this->tail = slep;
+}  /* a_symbol_list_segment::append */
+
+
 static void set_identifier_for_symbol_header(
 					a_symbol_header_ptr	hdr_ptr,
 					a_const_char		*string,
@@ -3388,11 +3403,11 @@ fields, and return a pointer to it.  Reuse a freed entry if possible.
   tdip->template_decl = NULL;
   tdip->name_linkage = (a_name_linkage_kind)nlk_none;
   tdip->n_params = 0;
-  tdip->decl_seq = NO_DECL_SEQUENCE_NUMBER;
-  tdip->nondependent_calls = NULL;
-  tdip->last_entry_added = NULL;
-  tdip->pack_expansions = NULL;
-  tdip->last_pack_expansion = NULL;
+  tdip->definition_info.decl_seq = NO_DECL_SEQUENCE_NUMBER;
+  tdip->definition_info.nondependent_calls = NULL;
+  tdip->definition_info.last_entry_added = NULL;
+  tdip->definition_info.pack_expansions.head =
+                             tdip->definition_info.pack_expansions.tail = NULL;
   tdip->constexpr_if_hash_table = NULL;
   tdip->variable_instance_sym = NULL;
   return tdip;
@@ -3468,26 +3483,38 @@ fields, and return a pointer to it.
 }  /* alloc_nondependent_call_info */
 
 
+a_definition_replay_info_ptr alloc_definition_replay_info(void)
+/*
+Allocate persistent replay state for an expansion definition.  This is front
+end memory, independent of the function IL region containing the statement.
+*/
+{
+  a_definition_replay_info_ptr info =
+                                    alloc_fe_of_type(a_definition_replay_info);
+
+  info->decl_seq = NO_DECL_SEQUENCE_NUMBER;
+  info->nondependent_calls = info->last_entry_added = NULL;
+  info->pack_expansions.head = info->pack_expansions.tail = NULL;
+  return info;
+}  /* alloc_definition_replay_info */
+
+
 a_nondependent_call_info_ptr get_nondependent_call_info(
                                 a_token_sequence_number         tsn,
                                 a_nondependent_call_depth       depth)
 /*
-If "tsn" is the token sequence number of a nondependent call in the
-nondependent call list of the current template, return a pointer to
-the associated information block.  Otherwise (i.e., if the call is
-dependent), return NULL.  The list is maintained in token sequence
-number order, and is pointed to from the template decl info block for
-the template.  The current position on the list is maintained in the
-next_nondependent_call field of the scope stack entry for the innermost
-instantiation scope.  depth is usually zero, but serves as an additional
-position disambiguator on tsn if non-zero.
+Find tsn in the current definition's token-ordered nondependent call records.
+Return NULL if no record exists (e.g., for a dependent call).  Templates and
+expansion bodies use the same persistent records; definition_replay_scope
+selects the independent cursor for this scan.  depth disambiguates calls
+sharing a token position.
 */
 {
   a_scope_stack_entry_ptr	ssep;
   a_nondependent_call_info_ptr	list_ptr, result = NULL;
 
-  check_assertion(depth_innermost_instantiation_scope != NO_SCOPE_DEPTH);
-  ssep = &scope_stack[depth_innermost_instantiation_scope];
+  ssep = definition_replay_scope();
+  check_assertion(ssep != NULL);
   list_ptr = ssep->next_nondependent_call;
   if (list_ptr == NULL) {
     /* There is no list. */
@@ -3564,25 +3591,23 @@ void record_nondependent_call(a_symbol_ptr              symbol,
             /* Defaulted: */  a_boolean                 supplemental,
                               a_boolean                 reversed_opnds)
 /*
-This routine is called within the scope of a template (either a template
-declaration scope or a prototype instantiation) to record the result of
-overload resolution for a nondependent call.  "symbol" is the function symbol
-for the function to be called; it can be NULL for an error case.  "tsn" is a
-token sequence number used to represent this call so that the entry can be
-found during a real instantiation.  depth is usually zero, but serves as an
-additional position disambiguator on tsn if non-zero.  supplemental is TRUE
-if the call was for a C++20 comparison that that required a rewrite in terms
-of a supplemental candidate (e.g., "<" rewritten via a "<=>" candidate).
-reversed_opnds is TRUE if the call is to a C++20 comparison that requires an
-implicit reversal of operands.
+Record the result of overload resolution while checking a template definition
+(an ordinary template or expansion statement body).  "symbol" is the
+function symbol for the function to be called; it can be NULL for an error
+case.  "tsn" is a token sequence number used to represent this call so that
+the entry can be found during a real instantiation.  depth is usually zero,
+but serves as an additional position disambiguator on tsn if non-zero.
+supplemental is TRUE if the call was for a C++20 comparison that required a
+rewrite in terms of a supplemental candidate (e.g., "<" rewritten via a
+"<=>" candidate).  reversed_opnds is TRUE if the call is to a C++20
+comparison that requires an implicit reversal of operands.
 */
 {
-  a_template_decl_info_ptr	tdip;
-  a_nondependent_call_info_ptr	ndcip;
+  a_definition_replay_info_ptr info;
+  a_nondependent_call_info_ptr ndcip;
 
-  /* Get the template declaration information entry associated with the
-     current context. */
-  tdip = get_specified_template_decl_info(/*innermost=*/TRUE);
+  info = definition_recording_scope(/*innermost=*/TRUE)->
+                                                        definition_replay_info;
 #if DEBUG
   if (db_flag_is_set("nondep_call")) {
     fprintf(f_debug, "Recording nondependent call at %ld ", (long)tsn);
@@ -3604,28 +3629,27 @@ implicit reversal of operands.
   /* Add the entry to the appropriate point in the list.  This is usually
      immediately after the last entry added, but in certain cases we need
      to locate the appropriate insertion point. */
-  if (tdip->nondependent_calls == NULL ||
-      tdip->nondependent_calls->token_sequence_number > tsn ||
-      (tdip->nondependent_calls->token_sequence_number == tsn &&
-       tdip->nondependent_calls->depth > depth)) {
-    /* Either the list is entry, or the token sequence number of this entry
-       precedes the previous start of the list. */
-    ndcip->next = tdip->nondependent_calls;
-    if (tdip->nondependent_calls != NULL) {
-      tdip->nondependent_calls->previous = ndcip;
+  if (info->nondependent_calls == NULL ||
+      info->nondependent_calls->token_sequence_number > tsn ||
+      (info->nondependent_calls->token_sequence_number == tsn &&
+       info->nondependent_calls->depth > depth)) {
+    /* Either the list is empty, or this entry precedes its start. */
+    ndcip->next = info->nondependent_calls;
+    if (info->nondependent_calls != NULL) {
+      info->nondependent_calls->previous = ndcip;
     }  /* if */
-    tdip->nondependent_calls = ndcip;
+    info->nondependent_calls = ndcip;
   } else {
     /* The new entry does not go at the start of the list.  See if the
        last_entry_added points to the right insert location. */
     a_nondependent_call_info_ptr	insert_loc;
-    insert_loc = tdip->last_entry_added;
+    insert_loc = info->last_entry_added;
     /* If the token sequence number of the insert location is after the
        desired location, restart the search from the beginning of the list. */
     if (insert_loc->token_sequence_number > tsn ||
         (insert_loc->token_sequence_number == tsn &&
          insert_loc->depth > depth)) {
-      insert_loc = tdip->nondependent_calls;
+      insert_loc = info->nondependent_calls;
     }  /* if */
     /* Find an entry with a token sequence number greater than the one we
        are inserting, or the end of the list.  We are usually at the
@@ -3646,7 +3670,7 @@ implicit reversal of operands.
     }  /* if */
     insert_loc->next = ndcip;
   }  /* if */
-  tdip->last_entry_added = ndcip;
+  info->last_entry_added = ndcip;
 }  /* record_nondependent_call */
 
 
@@ -3656,7 +3680,8 @@ If "sym" is a nested class of a prototype instantiation, create its nonreal
 version.  See create_nonreal_version_of_nested_type for more information.
 */
 {
-  if (sym->is_class_member && is_prototype_instantiation_context()) {
+  if (sym->is_class_member &&
+      is_prototype_instantiation_or_expansion_context()) {
     a_type_ptr	parent_class = sym_parent_class(sym);
     if (parent_class->variant.class_struct_union.is_prototype_instantiation) {
       create_nonreal_version_of_nested_type(sym);
@@ -5361,6 +5386,25 @@ on whether is_tag_sym is FALSE.
 }  /* is_redeclaration_of_enhanced_for_iterator */
 
 
+static a_boolean enclosing_loop_is_expansion_statement(void)
+/*
+Return TRUE if the innermost enclosing loop-like statement is an expansion
+statement.
+*/
+{
+  a_struct_stmt_stack_entry_ptr  sssep;
+  a_boolean                      result = FALSE;
+
+  sssep = find_enclosing_struct_stmt(/*find_switch=*/FALSE,
+                                     /*find_loop=*/TRUE,
+                                     /*stop_at_expansion=*/FALSE);
+  if (sssep != NULL && sssep->kind == ssk_expansion) {
+    result = TRUE;
+  }  /* if */
+  return result;
+}  /* enclosing_loop_is_expansion_statement */
+
+
 static a_boolean is_redeclared_condition_decl_name(
                                              a_symbol_header_ptr  hdr,
                                              a_scope_depth        scope_depth,
@@ -5570,10 +5614,18 @@ symbol must be added to the inactive list.
          This check is suppressed if we are not entering the symbol in the
          current scope.  If the symbol has already been set to point to
          a variable, don't issue a diagnostic if the variable is from the
-         file scope because it is actually a linked declaration. */
+         file scope because it is actually a linked declaration.  The
+         check is also skipped when neither form of the remark would be
+         issued (as is the case by default), because the lookup is costly
+         in deeply nested template instantiations and its result is used
+         only for the remark. */
       if (scope_depth == depth_scope_stack &&
-          sym_ptr->kind == (a_symbol_kind)sk_variable &&
-          depth_innermost_function_scope != NO_SCOPE_DEPTH) {
+          sym_ptr->kind == sk_variable &&
+          depth_innermost_function_scope != NO_SCOPE_DEPTH &&
+          (is_effective_diagnostic(ec_local_variable_hidden, es_remark,
+                                   &sym_ptr->decl_position) ||
+           is_effective_diagnostic(ec_variable_hides_entity, es_remark,
+                                   &sym_ptr->decl_position))) {
         hidden_sym = check_for_hidden_declaration(sym_ptr);
       }  /* if */
       sym_name_space_kind = name_space_for_symbol_kind[(int)sym_ptr->kind];
@@ -5605,16 +5657,26 @@ symbol must be added to the inactive list.
             redecl_err = TRUE;
           } else if (is_redeclaration_of_enhanced_for_iterator(
                                               hdr_ptr, scope_depth, is_tag)) {
-            /* The name of the iterator variable in a range-based for statement
-               cannot be declared in the outermost loop scope.  E.g.:
+            /* The name of the iterator variable in a range-based for
+               statement (or of the for-range-declaration of an expansion
+               statement) cannot be declared in the outermost loop scope.
+               E.g.:
                  for (int N: vec) { double N = 1.0; }  // Error
             */
             if (!suppress_error) {
-              pos_st_diagnostic(microsoft_mode ?
+              if (enclosing_loop_is_expansion_statement()) {
+                pos_st_diagnostic(
+                                 es_discretionary_error,
+                                 ec_redeclaration_of_expansion_range_decl_name,
+                                 &(sym_ptr->decl_position),
+                                 sym_ptr->header->identifier);
+              } else {
+                pos_st_diagnostic(microsoft_mode ?
                                           es_warning : es_discretionary_error,
-                                ec_redeclaration_of_range_iterator,
-                                &(sym_ptr->decl_position),
-                                sym_ptr->header->identifier);
+                                  ec_redeclaration_of_range_iterator,
+                                  &(sym_ptr->decl_position),
+                                  sym_ptr->header->identifier);
+              }  /* if */
             }  /* if */
           }  /* if */
           if (!suppress_error &&
@@ -5938,7 +6000,9 @@ found, or NULL if no entry is found.
   a_constexpr_if_cache_info_ptr	result = NULL;
   a_template_decl_info_ptr	tdip = NULL;
 
-  if (!inside_local_class) {
+  if (!inside_local_class &&
+      (depth_innermost_instantiation_scope != NO_SCOPE_DEPTH ||
+       depth_template_declaration_scope != NO_SCOPE_DEPTH)) {
     /* The mechanism to find saved constexpr if information can't be used
        for members of local classes because of interactions with a potential
        enclosing cache (when enclosed in a template). */
@@ -6549,9 +6613,13 @@ the options being used for the lookup.
   sym_ptr->synthesized_namespace_projection = TRUE;
   sym_ptr->do_not_reuse = !can_be_reused;
   sym_ptr->qualified_lookup = qualified_lookup;
-  if (qualified_lookup && qualifier_namespace != NULL) {
-    set_namespace_membership(sym_ptr, (a_source_correspondence*)NULL,
-                             qualifier_namespace);
+  if (qualified_lookup) {
+    /* For a file scope qualified lookup (i.e., "::x"), the symbol has no
+       parent namespace. */
+    if (qualifier_namespace != NULL) {
+      set_namespace_membership(sym_ptr, (a_source_correspondence*)NULL,
+                               qualifier_namespace);
+    }  /* if */
   } else if (scope_is(ssep, sck_namespace) ||
              scope_is(ssep, sck_namespace_extension)) {
     /* For an unqualified lookup, if the symbol is being created in a namespace
@@ -10015,7 +10083,6 @@ or NULL if no appropriate symbol could be found.
                                          CCO_DEFAULT,
                                          /*do_arg_dep_lookup=*/FALSE,
                                          /*use_pure_arg_dep_lookup=*/FALSE,
-                                         /*use_std_for_arg_dep_lookup=*/FALSE,
                                          oc_new_expression,
                                          pos,
                                          NO_TOKEN_SEQUENCE_NUMBER,
@@ -19400,7 +19467,14 @@ void check_for_constexpr_intrinsic(a_routine_ptr    rp,
 The given routine is being declared with the given symbol header and that
 header is associated with an intrinsic.  Check whether the routine is actually
 a "constexpr intrinsic" (i.e., a function handled specially by the constexpr
-interpreter) and if so mark it as such.
+interpreter) and if so mark it as such.  Most intrinsics must be declared
+constexpr (or consteval), but std::current_exception, std::rethrow_exception,
+and std::uncaught_exceptions need not be: std::rethrow_exception is a constexpr
+function even though some library implementations (e.g., the GCC C++ standard
+library, as of GCC 16) do not declare it that way, and the other two are not
+constexpr functions (P3842R2) but implement GCC builtins that can be evaluated
+during constant evaluation (see nonconstexpr_intrinsic_call_allowed in
+interpret.c).
 */
 {
   int  n = constexpr_intrinsic_descr_table->get(sym_hdr);
@@ -19409,7 +19483,12 @@ interpreter) and if so mark it as such.
     a_constexpr_intrinsic_descr  *descr;
     descr = &constexpr_intrinsic_descriptions[n].descr;
     check_assertion(descr->kind != cit_error);
-    if (*descr->p_namespace_sym != NULL &&
+    if (!rp->is_constexpr &&
+        descr->kind != cit_std_current_exception &&
+        descr->kind != cit_std_rethrow_exception &&
+        descr->kind != cit_std_uncaught_exceptions) {
+      /* Not an intrinsic that may be declared non-constexpr. */
+    } else if (*descr->p_namespace_sym != NULL &&
         ((is_namespace_member(rp) &&
           is_member_of_namespace(symbol_for(rp), *descr->p_namespace_sym)) ||
          is_member_of_class_in_namespace(rp, *descr->p_namespace_sym))) {

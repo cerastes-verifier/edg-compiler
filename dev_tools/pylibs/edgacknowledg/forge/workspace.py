@@ -26,22 +26,34 @@ Everything taken from a pull request or a CI artifact is untrusted:
 
 import asyncio
 import base64
+import codecs
 import logging
 import os
 import re
 import secrets
 import shutil
 import stat
-import tarfile
+import struct
 import urllib.parse
 import zipfile
 
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Iterable, Optional, Sequence
+from typing import IO, Callable, Iterable, Optional, Sequence
 
+import edgtest
+import edgutil
+
+from edgacknowledg.budget import Budget, BudgetExceeded
 from edgacknowledg.forge import Forge, PullRequestInfo
+from edgacknowledg.forge.config import (
+  DEFAULT_MAX_ARTIFACT_DIRECTORY_BYTES,
+  DEFAULT_MAX_ARTIFACT_ENTRIES,
+  DEFAULT_MAX_DIFF_BYTES,
+  DEFAULT_MAX_PATTERNS,
+)
 from edgacknowledg.forge.runner.roles import BUILD_STAGING_DIR, REVIEWS_DIR
+from edgtest.runtest import get_bare_name
 
 _log = logging.getLogger(__name__)
 
@@ -56,6 +68,18 @@ _TEST_HOME_PATTERNS = ('/tests/.edgy/', '/tests/expectations/')
 
 BENCH_BASELINE_PATTERNS = ('/benchmarks/baselines/',)
 
+# Seconds a git process being stopped has to clean up (e.g. remove its lock
+# files) before it is killed; well within docker stop's default 10.
+_TERMINATE_ALLOWANCE = 5.0
+
+# The most output a git command run for its result (not one whose output
+# goes to a sink) may have; far more than a rev-parse or for-each-ref of a
+# pull request's refs has.
+_MAX_GIT_OUTPUT_BYTES = 16 * 1024 * 1024
+# How much of a git command's stderr is kept (the rest is read, and
+# dropped): a fetch relays what the remote says, which needn't be short.
+_MAX_GIT_STDERR_BYTES = 64 * 1024
+
 
 class WorkspaceError(Exception):
   '''Raised when a workspace operation fails or input is unsafe.'''
@@ -63,6 +87,10 @@ class WorkspaceError(Exception):
 
 class UnsafeArchiveError(WorkspaceError):
   '''Raised for an artifact that is too large or has unsafe entries.'''
+
+
+class _OutputTooLarge(Exception):
+  '''Raised when a process's output is over its limit (it is stopped).'''
 
 
 @dataclass(frozen = True)
@@ -77,26 +105,21 @@ def _escape_pattern(path: str) -> str:
   return re.sub(r'([\\*?\[\]!#])', r'\\\1', path)
 
 
-def _test_base_names(file_name: str) -> list[str]:
-  '''Return the candidate base names of a test file (for its '.<base>.rto'
-  recordings directory), e.g. 'a.b.sft.cpp' -> ['a.b.sft', 'a.b', 'a'].
-  '''
-  parts = file_name.split('.')
-  return ['.'.join(parts[:count]) for count in range(len(parts) - 1, 0, -1)]
-
-
 def patterns_for_test(test_path: PurePosixPath) -> list[str]:
   '''Sparse-checkout patterns for one test (a repository-relative path such
-  as 'tests/tests/suite/dir/name.sft.cpp'): the test file and its recordings,
-  or the whole directory of a multi-file test.
+  as 'tests/tests/suite/dir/name.sft.cpp'): the test file and its recordings
+  (where the test runner keeps them, '.<bare name>.rto'), or the whole
+  directory of a multi-file test. At most two, each about as long as the
+  path, however it is named (see config.DEFAULT_MAX_PATTERNS).
   '''
   directory = _escape_pattern(str(test_path.parent))
   if '.mft.' in test_path.name:
     return [f"/{directory}/"]
-  patterns = [f"/{_escape_pattern(str(test_path))}"]
-  for base_name in _test_base_names(test_path.name):
-    patterns.append(f"/{directory}/.{_escape_pattern(base_name)}.rto/")
-  return patterns
+  bare_name = _escape_pattern(get_bare_name(test_path))
+  return [
+    f"/{_escape_pattern(str(test_path))}",
+    f"/{directory}/.{bare_name}.rto/",
+  ]
 
 
 def _patterns_for_changed_test_file(path: PurePosixPath) -> list[str]:
@@ -119,60 +142,87 @@ def _patterns_for_changed_test_file(path: PurePosixPath) -> list[str]:
   return [f"/{_escape_pattern(str(path.parent))}/"]
 
 
-def changed_paths(diff: str) -> list[str]:
-  '''Return the paths a ``git diff --no-renames`` output touches.'''
-  paths = []
-  for line in diff.splitlines():
-    match = _DIFF_HEADER.match(line)
-    if match is not None:
-      paths.append(match.group(1))
-  return paths
-
-
-def changes_patterns(diff: str) -> list[str]:
-  '''Sparse-checkout patterns for rematerializing ``diff`` (of tests/) on
-  the base tree: the test home and every affected test.
+def _add_patterns(patterns: dict[str, None],
+                  more: list[str],
+                  max_patterns: int) -> None:
+  '''Add ``more`` to ``patterns`` (an ordered set), within
+  ``max_patterns``.
   '''
-  patterns = list(_TEST_HOME_PATTERNS)
+  patterns.update(dict.fromkeys(more))
+  if len(patterns) > max_patterns:
+    raise WorkspaceError(
+      f"more than {max_patterns} sparse-checkout patterns (too many tests; "
+      f"max_sparse_patterns)"
+    )
+
+
+def changes_patterns(diff: IO[str],
+                     *,
+                     max_patterns: int = DEFAULT_MAX_PATTERNS) -> list[str]:
+  '''Sparse-checkout patterns for rematerializing the diff (of tests/) read
+  from ``diff`` on the base tree: the test home and every affected test; at
+  most ``max_patterns``.
+  '''
+  patterns = dict.fromkeys(_TEST_HOME_PATTERNS)
   current_suite: Optional[str] = None
-  for line in diff.splitlines():
+  limit = edgutil.MAX_LINE_CHARS
+  for piece, at_line_start in edgutil.iter_line_pieces(diff, limit + 1):
+    # Only whole lines within edgutil.MAX_LINE_CHARS matter: no header or
+    # expectation line is longer, and a longer one (e.g. of a recording) is
+    # passed over in pieces, never held whole.
+    if not at_line_start:
+      continue
+    text_length = len(piece) - (1 if piece.endswith('\n') else 0)
+    if text_length > limit:
+      continue
+    line = piece.rstrip('\n')
     match = _DIFF_HEADER.match(line)
     if match is not None:
       path = PurePosixPath(match.group(1))
       current_suite = None
       if path.parts[:2] == ('tests', 'tests'):
-        patterns += _patterns_for_changed_test_file(path)
+        _add_patterns(
+          patterns,
+          _patterns_for_changed_test_file(path),
+          max_patterns
+        )
       elif (path.parts[:2] == ('tests', 'expectations') and
             path.suffix == '.log'):
-        # Expectation lines name tests relative to the suite.
-        current_suite = path.stem
+        # Expectation lines name tests relative to the suite, so its name is
+        # part of the patterns of each (see config.DEFAULT_MAX_PATTERNS). A
+        # file whose name no suite may have (e.g. too long) names no tests.
+        if edgtest.is_valid_suite_name(path.stem):
+          current_suite = path.stem
       continue
     if current_suite is None or line.startswith(('---', '+++')):
       continue
     if line.startswith(('-', '+')):
       test_name = line[1:].split(':')[0].strip()
       if test_name:
-        patterns += patterns_for_test(
-          PurePosixPath('tests', 'tests', current_suite, test_name)
+        _add_patterns(
+          patterns,
+          patterns_for_test(
+            PurePosixPath('tests', 'tests', current_suite, test_name)
+          ),
+          max_patterns
         )
-  return _unique(patterns)
+  return list(patterns)
 
 
-def failures_patterns(test_ids: Iterable[str]) -> list[str]:
+def failures_patterns(test_ids: Iterable[str],
+                      *,
+                      max_patterns: int = DEFAULT_MAX_PATTERNS) -> list[str]:
   '''Sparse-checkout patterns for serving CI results naming ``test_ids``
-  ('<suite>/<path>', as in .elist files), plus bench baselines.
+  ('<suite>/<path>', as in .elist files), plus bench baselines; at most
+  ``max_patterns``.
   '''
-  patterns = [*_TEST_HOME_PATTERNS, *BENCH_BASELINE_PATTERNS]
+  patterns = dict.fromkeys([*_TEST_HOME_PATTERNS, *BENCH_BASELINE_PATTERNS])
   for test_id in test_ids:
     test_path = PurePosixPath('tests', 'tests', test_id)
     if '..' in test_path.parts or test_path.is_absolute():
       continue
-    patterns += patterns_for_test(test_path)
-  return _unique(patterns)
-
-
-def _unique(items: Iterable[str]) -> list[str]:
-  return list(dict.fromkeys(items))
+    _add_patterns(patterns, patterns_for_test(test_path), max_patterns)
+  return list(patterns)
 
 
 def ensure_real_directory(root: Path, relative: PurePosixPath) -> Path:
@@ -262,45 +312,79 @@ def remove_tree(path: Path) -> None:
     path.unlink()
 
 
-class _ByteBudget:
-  def __init__(self, limit: int) -> None:
-    self.remaining = limit
+class _Budget:
+  '''What extracting an artifact may still spend: bytes, and entries.'''
+  def __init__(self, max_bytes: int, max_entries: int) -> None:
+    self.byte_budget = Budget(max_bytes)
+    self.entry_budget = Budget(max_entries)
 
   def spend(self, count: int) -> None:
-    self.remaining -= count
-    if self.remaining < 0:
-      raise UnsafeArchiveError('artifact exceeds the extracted size limit')
+    try:
+      self.byte_budget.spend(count)
+    except BudgetExceeded as ex:
+      raise UnsafeArchiveError(
+        'artifact exceeds the extracted size limit'
+      ) from ex
+
+  def count_entry(self) -> None:
+    try:
+      self.entry_budget.spend(1)
+    except BudgetExceeded as ex:
+      raise UnsafeArchiveError(
+        f"artifact has more than {self.entry_budget.limit} entries "
+        f"(max_artifact_entries)"
+      ) from ex
 
 
-def _check_inner_tarball(path: Path, budget: _ByteBudget) -> None:
-  '''Charge a (gzipped) tarball's decompressed size to ``budget``; reviewers'
-  requests decompress these, so they're bombs-in-waiting otherwise.
+def _central_directory_size(zip_path: Path) -> Optional[int]:
+  '''The size of ``zip_path``'s central directory, as its end records give
+  it (found as zipfile finds them); ``None`` if it has none.
   '''
-  try:
-    with tarfile.open(path, 'r:*') as archive:
-      for member in archive:
-        if not (member.isfile() or member.isdir()):
-          raise UnsafeArchiveError(f"{path.name} contains a link or device")
-        budget.spend(member.size)
-  except tarfile.TarError as ex:
-    raise UnsafeArchiveError(f"{path.name} is not a valid tarball") from ex
+  # The end of central directory record (22 bytes, then a comment of up to
+  # 64 KiB), maybe preceded by a ZIP64 locator (20 bytes) and record (56).
+  with open(zip_path, 'rb') as handle:
+    size = handle.seek(0, os.SEEK_END)
+    start = max(0, size - (22 + 0xFFFF + 20 + 56))
+    handle.seek(start)
+    tail = handle.read()
+  # Too short for an end record (and for the search's bound, which would
+  # count from the end).
+  if len(tail) < 22:
+    return None
+  end = tail.rfind(b'PK\x05\x06', 0, len(tail) - 22 + 4)
+  if end < 0:
+    return None
+  directory_size: int = struct.unpack_from('<I', tail, end + 12)[0]
+  locator = end - 20
+  if locator >= 56 and tail[locator:locator + 4] == b'PK\x06\x07':
+    record = locator - 56
+    if tail[record:record + 4] == b'PK\x06\x06':
+      directory_size = struct.unpack_from('<Q', tail, record + 40)[0]
+  return directory_size
 
 
-def extract_artifact(zip_path: Path,
-                     destination: Path,
-                     *,
-                     max_bytes: int) -> None:
+def extract_artifact(
+      zip_path: Path, destination: Path, *, max_bytes: int,
+      max_entries: int = DEFAULT_MAX_ARTIFACT_ENTRIES,
+      max_directory_bytes: int = DEFAULT_MAX_ARTIFACT_DIRECTORY_BYTES) -> None:
   '''Safely extract a CI artifact zip into the (new, empty) ``destination``.
 
-  Rejects absolute or escaping paths and symlinks, and stops once more than
-  ``max_bytes`` would be written (counting the decompressed contents of
-  inner tarballs too).
+  Rejects absolute or escaping paths and symlinks, and a zip whose central
+  directory is over ``max_directory_bytes``, and stops once more than
+  ``max_bytes`` would be written, or ``max_entries`` zip entries made.
+  Inner tarballs are checked when opened by a reviewer.
   '''
-  budget = _ByteBudget(max_bytes)
-  tarballs = []
+  directory_size = _central_directory_size(zip_path)
+  if directory_size is not None and directory_size > max_directory_bytes:
+    raise UnsafeArchiveError(
+      f"artifact's central directory is over {max_directory_bytes} bytes "
+      f"(max_artifact_directory_bytes)"
+    )
+  budget = _Budget(max_bytes, max_entries)
   try:
     with zipfile.ZipFile(zip_path) as archive:
       for info in archive.infolist():
+        budget.count_entry()
         name = info.filename
         member_path = PurePosixPath(name)
         if (member_path.is_absolute() or '\\' in name or
@@ -321,21 +405,23 @@ def extract_artifact(zip_path: Path,
               break
             budget.spend(len(chunk))
             sink.write(chunk)
-        if target.name.endswith(('.tar.gz', '.tgz', '.tar')):
-          tarballs.append(target)
   except zipfile.BadZipFile as ex:
     raise UnsafeArchiveError('artifact is not a valid zip archive') from ex
 
-  for tarball in tarballs:
-    _check_inner_tarball(tarball, budget)
-
 
 class Workspaces:
-  '''Clones and worktrees under ``home`` for one forge.'''
+  '''Clones and worktrees under ``home`` for one forge; a diff (``diff``)
+  may be at most ``max_diff_bytes``.
+  '''
 
-  def __init__(self, home: Path, forge: Forge) -> None:
+  def __init__(self,
+               home: Path,
+               forge: Forge,
+               *,
+               max_diff_bytes: int = DEFAULT_MAX_DIFF_BYTES) -> None:
     self._home = home
     self._forge = forge
+    self._max_diff_bytes = max_diff_bytes
     self._repos_dir = home / 'repos' / forge.name
     self._reviews_dir = home / REVIEWS_DIR
     self._locks: dict[str, asyncio.Lock] = {}
@@ -384,7 +470,17 @@ class Workspaces:
                 git_dir: Optional[Path] = None,
                 cwd: Optional[Path] = None,
                 stdin: Optional[str] = None,
-                check: bool = True) -> GitResult:
+                check: bool = True,
+                max_output: Optional[int] = None,
+                stdout_sink: Optional[Callable[[bytes], None]] = None
+                ) -> GitResult:
+    '''Run git; with ``stdout_sink``, its output goes there as it comes,
+    rather than into the result, and may be at most ``max_output`` bytes
+    (it is stopped, and ``_OutputTooLarge`` raised, beyond: the caller
+    knows which limit that is). Without, its output goes into the result,
+    and may be at most ``_MAX_GIT_OUTPUT_BYTES`` (``WorkspaceError``
+    beyond). Only the start of its stderr is kept.
+    '''
     command = ['git']
     if git_dir is not None:
       command += ['--git-dir', str(git_dir)]
@@ -400,9 +496,31 @@ class Workspaces:
       cwd = cwd,
       env = self._git_env()
     )
-    stdout, stderr = await process.communicate(
-      stdin.encode() if stdin is not None else None
-    )
+    stdin_bytes = stdin.encode() if stdin is not None else None
+    if stdout_sink is None:
+      assert max_output is None
+      collected = bytearray()
+      try:
+        stderr = await _communicate_bounded(
+          process,
+          _MAX_GIT_OUTPUT_BYTES,
+          collected.extend,
+          stdin_bytes
+        )
+      except _OutputTooLarge:
+        raise WorkspaceError(
+          f"git {' '.join(args)} wrote over {_MAX_GIT_OUTPUT_BYTES} bytes"
+        ) from None
+      stdout = bytes(collected)
+    else:
+      assert max_output is not None
+      stderr = await _communicate_bounded(
+        process,
+        max_output,
+        stdout_sink,
+        stdin_bytes
+      )
+      stdout = b''
     assert process.returncode is not None
     result = GitResult(
       process.returncode,
@@ -503,14 +621,55 @@ class Workspaces:
                  repository: str,
                  base: str,
                  head: str,
-                 paths: Sequence[str]) -> str:
+                 paths: Sequence[str],
+                 handle: IO[bytes]) -> None:
+    '''Write the diff of ``paths`` from ``base`` to ``head`` to ``handle``
+    as it comes (it may be large): UTF-8, with what isn't replaced (U+FFFD).
+    '''
+    decoder = codecs.getincrementaldecoder('utf-8')(errors = 'replace')
     async with self.lock(repository):
-      result = await self.git(
-        'diff', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv',
-        base, head, '--', *paths,
-        git_dir = self.clone_dir(repository)
-      )
-      return result.stdout
+      # Decoded and encoded again so that what isn't UTF-8 is replaced:
+      # the builder's edg-rematerialize-test-run (and changes_patterns)
+      # read it as UTF-8 text, and the Changes section's fingerprint
+      # (the file's) stays what it was when the diff was decoded whole.
+      # Incrementally, so a character split between chunks survives.
+
+      written = 0
+
+      def write(chunk: bytes) -> None:
+        nonlocal written
+        decoded = decoder.decode(chunk).encode()
+        written += len(decoded)
+        if written > self._max_diff_bytes:
+          raise _OutputTooLarge()
+        handle.write(decoded)
+
+      try:
+        await self.git(
+          'diff',
+          '--no-renames',
+          '--no-color',
+          '--no-ext-diff',
+          '--no-textconv',
+          base,
+          head,
+          '--',
+          *paths,
+          git_dir = self.clone_dir(repository),
+          max_output = self._max_diff_bytes,
+          stdout_sink = write
+        )
+        # Finish decoding: bytes the decoder still holds (a character the
+        # output ended in the middle of) are written too, replaced.
+        decoded = decoder.decode(b'', final = True).encode()
+        if written + len(decoded) > self._max_diff_bytes:
+          raise _OutputTooLarge()
+        handle.write(decoded)
+      except _OutputTooLarge:
+        raise WorkspaceError(
+          f"the diff is over {self._max_diff_bytes} bytes "
+          f"(max_diff_bytes)"
+        ) from None
 
   async def checkout(self,
                      info: PullRequestInfo,
@@ -592,6 +751,70 @@ class Workspaces:
         return
       await self.git('worktree', 'prune', git_dir = clone_dir)
       await self.git('gc', '--auto', '--quiet', git_dir = clone_dir)
+
+
+async def _read_start(stream: asyncio.StreamReader, keep: int) -> bytes:
+  '''Read ``stream`` to its end; return its first ``keep`` bytes (the rest
+  is dropped as it comes).
+  '''
+  kept = bytearray()
+  while chunk := await stream.read(64 * 1024):
+    kept += chunk[:max(0, keep - len(kept))]
+  return bytes(kept)
+
+
+async def _write_stdin(process: asyncio.subprocess.Process,
+                       data: bytes) -> None:
+  '''Write ``data`` to ``process``'s stdin, then close it.'''
+  assert process.stdin is not None
+  try:
+    process.stdin.write(data)
+    await process.stdin.drain()
+  except (BrokenPipeError, ConnectionResetError):
+    # It exited without reading it all; its exit status tells.
+    pass
+  finally:
+    process.stdin.close()
+
+
+async def _communicate_bounded(process: asyncio.subprocess.Process,
+                               limit: int,
+                               sink: Callable[[bytes], None],
+                               stdin: Optional[bytes] = None) -> bytes:
+  '''Pass ``process``'s stdout to ``sink`` as it comes, in chunks (none held
+  here), having written ``stdin`` (if any) to it; return the start of its
+  stderr (``_MAX_GIT_STDERR_BYTES``) once it exits. Should its stdout be
+  over ``limit`` bytes, it is stopped, and ``_OutputTooLarge`` raised.
+  Should this be canceled (or fail), it is stopped too, rather than left
+  writing to a pipe no one reads.
+  '''
+  assert process.stdout is not None and process.stderr is not None
+  reading_stderr = asyncio.create_task(
+    _read_start(process.stderr, _MAX_GIT_STDERR_BYTES)
+  )
+  writing_stdin = (
+    asyncio.create_task(_write_stdin(process, stdin))
+    if stdin is not None else None
+  )
+  size = 0
+  try:
+    while chunk := await process.stdout.read(64 * 1024):
+      size += len(chunk)
+      if size > limit:
+        raise _OutputTooLarge()
+      sink(chunk)
+    if writing_stdin is not None:
+      await writing_stdin
+    stderr = await reading_stderr
+    await process.wait()
+    return stderr
+  except BaseException:
+    await edgutil.async_terminate_within(process, _TERMINATE_ALLOWANCE)
+    raise
+  finally:
+    reading_stderr.cancel()
+    if writing_stdin is not None:
+      writing_stdin.cancel()
 
 
 def basic_auth_header(user: str, password: str) -> str:

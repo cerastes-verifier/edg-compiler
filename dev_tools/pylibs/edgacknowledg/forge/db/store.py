@@ -10,6 +10,7 @@ objects, so nothing lazy-loads outside a session and the rest of the service
 doesn't depend on SQLAlchemy.
 '''
 
+import ssl
 import uuid
 
 from dataclasses import dataclass, field
@@ -18,8 +19,8 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from sqlalchemy import delete, event, func, select
-from sqlalchemy.engine import Connection, make_url
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.engine import Connection, URL
+from sqlalchemy.exc import ArgumentError, IntegrityError, InvalidRequestError
 from sqlalchemy.ext.asyncio import (
   AsyncEngine,
   AsyncSession,
@@ -36,6 +37,12 @@ from edgacknowledg.forge import (
   PullRequestInfo,
   PullRequestState,
 )
+from edgacknowledg.forge.config import (
+  DatabaseConfig,
+  PostgresqlTcpDatabaseConfig,
+  PostgresqlUnixDatabaseConfig,
+  SqliteDatabaseConfig,
+)
 from edgacknowledg.forge.db.models import (
   Announcement,
   CIRun,
@@ -44,6 +51,10 @@ from edgacknowledg.forge.db.models import (
 )
 
 _MIGRATIONS_DIR = Path(__file__).parent / 'migrations'
+
+
+class DatabaseConfigError(Exception):
+  '''An invalid connection configuration, reported without its values.'''
 
 
 @dataclass(frozen = True)
@@ -184,6 +195,75 @@ def _run_migrations(connection: Connection) -> None:
   command.upgrade(config, 'head')
 
 
+def _configure_sqlite(dbapi_connection: Any, _record: Any) -> None:
+  cursor = dbapi_connection.cursor()
+  cursor.execute('PRAGMA foreign_keys = ON')
+  cursor.execute('PRAGMA journal_mode = WAL')
+  cursor.execute('PRAGMA busy_timeout = 10000')
+  cursor.close()
+
+
+def _sqlite_engine(config: SqliteDatabaseConfig,
+                   password: Optional[str]) -> AsyncEngine:
+  if password is not None:
+    raise DatabaseConfigError('sqlite accepts no database-password credential')
+  url = URL.create('sqlite+aiosqlite', database = str(config.path))
+  options: dict[str, Any] = {}
+  if url.database == ':memory:':
+    # An in-memory database exists per connection; share one.
+    options['poolclass'] = StaticPool
+  engine = create_async_engine(url, **options)
+  event.listen(engine.sync_engine, 'connect', _configure_sqlite)
+  return engine
+
+
+def _postgresql_engine(
+         config: PostgresqlUnixDatabaseConfig | PostgresqlTcpDatabaseConfig, *,
+         host: str,
+         password: Optional[str],
+         tls: ssl.SSLContext | bool) -> AsyncEngine:
+  url = URL.create(
+    'postgresql+asyncpg',
+    host = host,
+    port = config.port,
+    database = config.name,
+    username = config.username,
+    password = password
+  )
+  return create_async_engine(url, connect_args = {'ssl': tls})
+
+
+def create_database_engine(config: DatabaseConfig, *,
+                           password: Optional[str] = None) -> AsyncEngine:
+  '''Build an engine using typed settings and separate credentials.'''
+  try:
+    match config:
+      case SqliteDatabaseConfig():
+        engine = _sqlite_engine(config, password)
+      case PostgresqlUnixDatabaseConfig():
+        engine = _postgresql_engine(
+          config,
+          host = str(config.socket_directory),
+          password = password,
+          tls = False
+        )
+      case PostgresqlTcpDatabaseConfig():
+        engine = _postgresql_engine(
+          config,
+          host = config.host,
+          password = password,
+          tls = ssl.create_default_context() if config.require_tls else False
+        )
+      case _:
+        raise DatabaseConfigError('unsupported database backend')
+  except (ArgumentError, InvalidRequestError, ValueError, ImportError):
+    # SQLAlchemy errors may quote connection details or credentials.
+    raise DatabaseConfigError(
+      'database connection settings are invalid or unsupported'
+    ) from None
+  return engine
+
+
 class ForgeStore:
   '''Async access to the acknowledg-forge database.'''
 
@@ -192,25 +272,10 @@ class ForgeStore:
     self._sessions = async_sessionmaker(engine, expire_on_commit = False)
 
   @classmethod
-  async def open(cls, url: str) -> 'ForgeStore':
-    '''Connect to ``url`` and bring its schema up to date.'''
-    parsed_url = make_url(url)
-    is_sqlite = parsed_url.get_backend_name() == 'sqlite'
-    engine_kwargs: dict[str, Any] = {}
-    if is_sqlite and parsed_url.database in (None, '', ':memory:'):
-      # An in-memory database exists per connection; share one.
-      engine_kwargs['poolclass'] = StaticPool
-    engine = create_async_engine(url, **engine_kwargs)
-
-    if is_sqlite:
-      def configure_sqlite(dbapi_connection: Any, _record: Any) -> None:
-        cursor = dbapi_connection.cursor()
-        cursor.execute('PRAGMA foreign_keys = ON')
-        cursor.execute('PRAGMA journal_mode = WAL')
-        cursor.execute('PRAGMA busy_timeout = 10000')
-        cursor.close()
-
-      event.listen(engine.sync_engine, 'connect', configure_sqlite)
+  async def open(cls, config: DatabaseConfig, *,
+                 password: Optional[str] = None) -> 'ForgeStore':
+    '''Connect using typed settings and a separately supplied password.'''
+    engine = create_database_engine(config, password = password)
 
     async with engine.begin() as connection:
       await connection.run_sync(_run_migrations)
@@ -364,6 +429,16 @@ class ForgeStore:
       row = result.scalar_one_or_none()
       return _pull_request_record(row) if row is not None else None
 
+  async def find_pull_request_by_review(self,
+                                        review_id: uuid.UUID
+                                        ) -> Optional[PullRequestRecord]:
+    async with self._session() as session:
+      result = await session.execute(
+        select(PullRequest).where(PullRequest.review_id == review_id)
+      )
+      row = result.scalar_one_or_none()
+      return _pull_request_record(row) if row is not None else None
+
   async def open_pull_requests(self,
                                forge: str,
                                repository: Optional[str] = None
@@ -451,35 +526,65 @@ class ForgeStore:
       row.next_attempt_at = None
       row.last_error = None
 
-  async def mark_failed(self,
-                        pull_request_id: int,
-                        generation: int,
-                        error: str,
-                        *,
-                        now: datetime,
-                        max_attempts: int,
-                        base_delay: float,
-                        max_delay: float) -> bool:
-    '''Record a processing failure and schedule a retry with exponential
-    backoff. After ``max_attempts`` the service gives up until something
-    about the pull request changes. Returns whether it gave up.
+  async def begin_attempt(self,
+                          pull_request_id: int,
+                          generation: int,
+                          *,
+                          now: datetime,
+                          max_attempts: int,
+                          base_delay: float,
+                          max_delay: float) -> bool:
+    '''Count an attempt at processing ``generation``, before it starts,
+    as a failure: so one that never finishes (the service killed part-way,
+    say by a pull request that exhausts its memory) counts too. It
+    schedules the retry, with exponential backoff, and records why, until
+    ``mark_processed`` or ``mark_failed`` says how it went (or
+    ``refund_attempt`` takes it back). After ``max_attempts`` the service
+    gives up until something about the pull request changes. Returns
+    whether it gave up (then there is no attempt).
     '''
     async with self._session() as session, session.begin():
       row = await session.get(PullRequest, pull_request_id)
       if row is None:
         return True
-      row.last_error = error
       if row.generation != generation:
-        # Changed while processing; retry right away with the new state.
+        # Changed since; the attempt is at the new state.
         return False
-      row.error_count += 1
       if row.error_count >= max_attempts:
         row.processed_generation = generation
         row.next_attempt_at = None
         return True
+      row.error_count += 1
+      row.last_error = 'processing never finished (the service stopped)'
       delay = min(max_delay, base_delay * 2 ** (row.error_count - 1))
       row.next_attempt_at = now + timedelta(seconds = delay)
       return False
+
+  async def mark_failed(self,
+                        pull_request_id: int,
+                        generation: int,
+                        error: str) -> None:
+    '''Record why the attempt at ``generation`` (counted already, by
+    ``begin_attempt``) failed.
+    '''
+    async with self._session() as session, session.begin():
+      row = await session.get(PullRequest, pull_request_id)
+      # Changed while processing: its counts were reset, to retry at once.
+      if row is not None and row.generation == generation:
+        row.last_error = error
+
+  async def refund_attempt(self, record: PullRequestRecord) -> None:
+    '''Take back the attempt ``begin_attempt`` counted at ``record``'s
+    generation, which didn't fail through the pull request's fault (the
+    publisher couldn't be reached, or the service is stopping): as it was
+    in ``record``, read before.
+    '''
+    async with self._session() as session, session.begin():
+      row = await session.get(PullRequest, record.id)
+      if row is not None and row.generation == record.generation:
+        row.error_count = record.error_count
+        row.next_attempt_at = record.next_attempt_at
+        row.last_error = record.last_error
 
   async def sections(self, pull_request_id: int) -> list[SectionRecord]:
     async with self._session() as session:

@@ -21,6 +21,7 @@ import pytest
 
 from edgacknowledg import RequestTags, encode_message, message
 from edgacknowledg.client.bench import (
+  BenchEditHandler,
   BenchReviewSession,
   collect_all_benchmarks,
   read_program_totals,
@@ -44,7 +45,7 @@ from edgacknowledg.client.test import (
 from edgacknowledg.forge.db import ForgeStore, SectionRecord
 from edgtest.runtest import RunTestOutput, RunTestOutputLinkError
 from edgacknowledg.forge.publisher import KIND_BENCH, KIND_TEST_FAILURES
-from edgacknowledg.forge.publisher.acknowledg import AcknowledgPublisher
+from edgacknowledg.forge.publisher.acknowledg import _build_handler
 from edgacknowledg.forge.publisher.pool import ProcessPool
 from edgacknowledg.forge.workspace import (
   WorkspaceError,
@@ -172,7 +173,7 @@ async def test_links_in_sandbox_output_are_not_served(tmp_path: Path,
   config = make_config(tmp_path / 'home')
   # A rematerializer that (as a patch applying a symlink diff could) leaves
   # a link to a service file in its output.
-  (config.tools_dir / 'bin' / 'edg-rematerialize-test-run').write_text(
+  (tmp_path / 'tools' / 'bin' / 'edg-rematerialize-test-run').write_text(
     STUB_REMATERIALIZE +
     f"os.symlink({str(secret)!r}, config_dir / 'changes.elog')\n"
   )
@@ -324,17 +325,57 @@ async def test_illegal_access_is_reported(tmp_path: Path,
     message(RequestTags.ILLEGAL_ACCESS, value = {'reviewer_id': 'reviewer-1'})
   ]
 
-  # ...unless it can't be traced to one, like any other failure.
+  # ...unless it can't be traced to one: like any other failure, with no
+  # reviewer to tell, it is only logged.
   for send in (
       lambda c: _report_illegal_access(  # type: ignore
         c, handler, IllegalFileAccessError('outside')),
-      lambda c: _reply_to_failed_request(c, handler)):  # type: ignore
-    invalid = channel()
+      lambda c: _reply_to_failed_request(  # type: ignore
+        c, handler, ValueError('broken'))):
+    untraced = channel()
     try:
       raise ValueError('broken')
     except ValueError:
-      await send(invalid)
-    assert invalid.sent == [message(RequestTags.INVALID_REQUEST)]
+      await send(untraced)
+    assert untraced.sent == []
+
+  # A failure traced to a reviewer is reported to them.
+  failed = channel()
+  error = ValueError('broken')
+  setattr(error, 'reviewer_id', 'reviewer-1')
+  try:
+    raise error
+  except ValueError:
+    await _reply_to_failed_request(failed, handler, error)  # type: ignore
+  assert failed.sent == [
+    message(RequestTags.INVALID_REQUEST, value = {'reviewer_id': 'reviewer-1'})
+  ]
+
+
+class _InlinePool:
+  '''A worker pool running each job at once, in the caller.'''
+
+  async def submit(self, job: Any) -> Any:
+    return await job()
+
+
+async def test_failed_edits_name_their_reviewer() -> None:
+  # Requests failing before they are handled: one naming no
+  # configurations, and one naming no benchmark.
+  for handler, request in (
+      (test_provider.TestEditHandler('Test', 'test', _InlinePool()),
+       message(RequestTags.TEST_UPDATE_DIFF,
+               value = {'id': 'suite/a.sft.cpp', 'configs': [],
+                        'reviewer_id': 'r'})),
+      (BenchEditHandler('Bench', 'bench', None, _InlinePool()),
+       message(RequestTags.BENCH_UPDATE_BASELINE,
+               value = {'reviewer_id': 'r'}))):
+    channel = FakeChannel(request)
+    with pytest.raises(Exception) as failed:
+      await handler.handle_request(channel)  # type: ignore[arg-type]
+    # Naming the reviewer, for the failure reply to go to them.
+    assert getattr(failed.value, 'reviewer_id', None) == 'r'
+    assert channel.sent == []
 
 
 def test_confined_path(tmp_path: Path, secret: Path) -> None:
@@ -516,7 +557,6 @@ async def test_show_source_reads_only_what_is_shown(
     monkeypatch: pytest.MonkeyPatch) -> None:
   home, root = _test_tree(tmp_path, secret)
   (home / 'tests' / 'suite' / 'big.sft.cpp').write_text('int x;\n' * 1000)
-  monkeypatch.setattr(test_provider, 'MAX_DISPLAY_CONTENT_SIZE', 64)
   monkeypatch.setattr(shared, 'MAX_DISPLAY_CONTENT_SIZE', 64)
   reads: list[int] = []
   real_open = shared.ConfinedPath.open
@@ -525,12 +565,17 @@ async def test_show_source_reads_only_what_is_shown(
                            *args: Any,
                            **kwargs: Any) -> Any:
     handle = real_open(self, *args, **kwargs)
-    real_read = handle.read
+    real_readline = handle.readline
+
+    def readline(size: int = -1) -> Any:
+      line = real_readline(size)
+      reads.append(len(line))
+      return line
 
     def read(size: int = -1) -> Any:
-      reads.append(size)
-      return real_read(size)
+      raise AssertionError('read whole')
 
+    handle.readline = readline
     handle.read = read
     return handle
 
@@ -553,7 +598,99 @@ async def test_show_source_reads_only_what_is_shown(
   response = reply['v']['client_response']
   assert response['truncated'] and len(response['content']) <= 64
   assert response['content'].startswith('int x;\n')
-  assert reads == [65]
+  # A line at a time, and no more than one past what fits.
+  assert reads == [7] * 10
+
+
+async def test_show_source_range(tmp_path: Path, secret: Path) -> None:
+  home, root = _test_tree(tmp_path, secret)
+  (home / 'tests' / 'suite' / 'ten.sft.cpp').write_text(
+    ''.join(f'line {n}\n' for n in range(1, 11))
+  )
+  context = SandboxContext(home, allow_symlinks = False)
+  handler = test_provider.TestSourceHandler(
+    'Test',
+    'test',
+    context,
+    context.subpath(home),
+    context.subpath(root)
+  )
+
+  async def ask(test_id: str, line: int, ctx: int) -> dict[str, Any]:
+    channel = FakeChannel(message(
+      RequestTags.TEST_SHOW_SOURCE,
+      value = {'id': test_id, 'assoc_file': None, 'line': line,
+               'context': ctx, 'reviewer_id': 'r'}
+    ))
+    await handler.handle_request(channel)  # type: ignore[arg-type]
+    [reply] = channel.sent
+    response: dict[str, Any] = reply['v']['client_response']
+    return response
+
+  # The window is returned, and the request echoed.
+  response = await ask('suite/ten.sft.cpp', 5, 2)
+  assert response['content'] == 'line 3\nline 4\nline 5\nline 6\nline 7'
+  assert response['first_line'] == 3 and 'total_lines' not in response
+  assert response['line'] == 5 and response['context'] == 2
+  assert 'truncated' not in response
+
+  # ...clamped at either end of the file.
+  response = await ask('suite/ten.sft.cpp', 1, 2)
+  assert response['content'] == 'line 1\nline 2\nline 3'
+  assert response['first_line'] == 1
+  response = await ask('suite/ten.sft.cpp', 10, 3)
+  assert response['content'] == 'line 7\nline 8\nline 9\nline 10'
+  assert response['first_line'] == 7
+
+  # A missing file is reported as such.
+  response = await ask('suite/missing.sft.cpp', 5, 2)
+  assert response['content'] is None and response['line'] == 5
+
+  # Without a range the whole file comes back, as before.
+  channel = FakeChannel(message(
+    RequestTags.TEST_SHOW_SOURCE,
+    value = {'id': 'suite/ten.sft.cpp', 'assoc_file': None,
+             'reviewer_id': 'r'}
+  ))
+  await handler.handle_request(channel)  # type: ignore[arg-type]
+  [reply] = channel.sent
+  response = reply['v']['client_response']
+  assert response['content'].count('\n') == 10
+  assert 'first_line' not in response and 'line' not in response
+
+
+async def test_list_assoc_files_reports_primary_name(
+    tmp_path: Path,
+    secret: Path) -> None:
+  home, root = _test_tree(tmp_path, secret)
+  suite = home / 'tests' / 'suite'
+  (suite / 'default.sft.cpp').write_text('int x;\n')
+  (suite / 'renamed.sft.cpp').write_text(
+    '//name:t\u00e9st.cpp\n//options:\nint x;\n'
+  )
+  context = SandboxContext(home, allow_symlinks = False)
+  handler = test_provider.TestSourceHandler(
+    'Test',
+    'test',
+    context,
+    context.subpath(home),
+    context.subpath(root)
+  )
+
+  async def primary_name_of(test_id: str) -> Any:
+    channel = FakeChannel(message(
+      RequestTags.TEST_LIST_ASSOC_FILES,
+      value = {'id': test_id, 'reviewer_id': 'r'}
+    ))
+    await handler.handle_request(channel)  # type: ignore[arg-type]
+    [reply] = channel.sent
+    return reply['v']['client_response']['primary_name']
+
+  # The //name: directive names the primary file in diagnostics...
+  assert await primary_name_of('suite/renamed.sft.cpp') == 't\u00e9st.cpp'
+  # ...otherwise it is the default.
+  assert await primary_name_of('suite/default.sft.cpp') == 'Test_name.c'
+  assert await primary_name_of('suite/missing.sft.cpp') == 'Test_name.c'
 
 
 async def test_sandbox_context_commands(tmp_path: Path) -> None:
@@ -620,26 +757,17 @@ def test_permitted_roots(tmp_path: Path, secret: Path) -> None:
 def test_publisher_requires_real_section_directories(
     tmp_path: Path,
     secret: Path,
-    unreachable_port: int,
     unreachable_url: str) -> None:
   reviews = tmp_path / 'home' / 'reviews'
   worktree = reviews / str(uuid.uuid4()) / 'head'
   (worktree / 'benchmarks' / 'runs' / 'ci-1' / 'c').mkdir(parents = True)
-  publisher = AcknowledgPublisher(
-    api_host = '127.0.0.1',
-    api_port = unreachable_port,
-    api_key = None,
-    ui_host = 'ui.example',
-    ui_port = 443,
-    # Never started: no request is answered here.
-    pool = ProcessPool(tools_service_url = unreachable_url),
-    reviews_dir = reviews
-  )
+  # Never started: no request is answered here.
+  pool = ProcessPool(tools_service_url = unreachable_url)
 
   # A test home that is a link (as if a pull request committed 'tests').
   os.symlink(secret.parent, worktree / 'tests')
   with pytest.raises(WorkspaceError):
-    publisher._build_handler(SectionRecord(
+    _build_handler(SectionRecord(
       kind = KIND_TEST_FAILURES,
       name = 'Test - Failures',
       slug = 'test-failures',
@@ -647,12 +775,12 @@ def test_publisher_requires_real_section_directories(
       content_fingerprint = 'f',
       root = worktree / 'tests' / 'runs' / 'ci-1',
       home = worktree / 'tests',
-    ))
+    ), pool, reviews)
 
   # Baselines outside the bench home.
   (tmp_path / 'elsewhere').mkdir()
   with pytest.raises(WorkspaceError):
-    publisher._build_handler(SectionRecord(
+    _build_handler(SectionRecord(
       kind = KIND_BENCH,
       name = 'Bench - C',
       slug = 'bench-c',
@@ -664,7 +792,7 @@ def test_publisher_requires_real_section_directories(
         'baseline_dir': str(tmp_path / 'elsewhere'),
         'tag': 'release-c',
       },
-    ))
+    ), pool, reviews)
 
 
 def test_bench_session_trees(tmp_path: Path) -> None:

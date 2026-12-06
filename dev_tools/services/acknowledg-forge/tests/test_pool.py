@@ -8,8 +8,11 @@ processes, which are replaced when they miss their deadline or exit.
 '''
 
 import asyncio
+import errno
 import os
 import signal
+import socket
+import sys
 import time
 import uuid
 
@@ -35,10 +38,12 @@ from edgacknowledg.forge.runner.client import RunnerClient
 
 from conftest import make_tools_dir
 
-# Stands in for ifc-dump in the tools runner: hangs on files named slow*.
+# Stands in for ifc-dump in the tools runner: hangs on files named slow*,
+# and takes a second on files named medium*.
 STUB_IFC_DUMP = '''#!/bin/sh
 case "$1" in
   */slow*) sleep 60 ;;
+  */medium*) sleep 1 ;;
 esac
 echo "dumped $(basename "$1")"
 '''
@@ -57,7 +62,7 @@ async def env(tmp_path: Path) -> AsyncIterator[_Env]:
   home = tmp_path / 'home'
   tests_home = home / 'reviews' / str(uuid.uuid4()) / 'base' / 'tests'
   (tests_home / 'tests' / 'suite').mkdir(parents = True)
-  for name in ('a.ifc', 'slow.ifc'):
+  for name in ('a.ifc', 'medium.ifc', 'slow.ifc'):
     (tests_home / 'tests' / 'suite' / name).write_text('ifc\n')
   root = tests_home / 'runs' / 'r1'
   (root / 'edg_x86_64').mkdir(parents = True)
@@ -78,6 +83,48 @@ async def env(tmp_path: Path) -> AsyncIterator[_Env]:
   async with local_runner('tools', home = home,
                           tools_dir = tools_dir) as tools:
     yield _Env(section, tools)
+
+
+async def test_worker_is_ready_without_bootstrap(env: _Env) -> None:
+  parent_end, worker_end = socket.socketpair()
+  process = None
+  channel = None
+  try:
+    process = await asyncio.create_subprocess_exec(
+      sys.executable,
+      '-m',
+      pool_module.POOL_PROCESS_MODULE,
+      str(worker_end.fileno()),
+      '--tools-service-url',
+      env.tools.url,
+      stdin = asyncio.subprocess.DEVNULL,
+      env = pool_module._process_env(),
+      pass_fds = (worker_end.fileno(),)
+    )
+    worker_end.close()
+    messages, channel = await asyncio.open_unix_connection(
+      sock = parent_end
+    )
+    # No parent message is sent before the worker reports readiness.
+    ready = await asyncio.wait_for(
+      messages.readline(),
+      10
+    )
+    assert ready == b'{"ready": true}\n'
+  finally:
+    worker_end.close()
+    if channel is not None:
+      channel.close()
+      await channel.wait_closed()
+    else:
+      parent_end.close()
+    if process is not None:
+      try:
+        await asyncio.wait_for(process.wait(), 10)
+      except asyncio.TimeoutError:
+        process.kill()
+        await process.wait()
+        raise
 
 
 @pytest_asyncio.fixture
@@ -146,6 +193,52 @@ async def test_a_slow_request_is_cut_off_alone(env: _Env,
   assert pool.pids()[0] != pids[0] and pool.pids()[1] == pids[1]
 
 
+async def test_an_abandoned_requests_answer_is_dropped(
+    env: _Env,
+    make_pool: Any) -> None:
+  pool = await make_pool(processes = 1)
+  [pid] = pool.pids()
+  # Canceled while its process works on it (as when its section is
+  # removed): the process still answers it...
+  medium = asyncio.create_task(
+    pool.answer(env.section, _show_source('suite/medium.ifc'))
+  )
+  await asyncio.sleep(0.3)
+  medium.cancel()
+  with pytest.raises(asyncio.CancelledError):
+    await medium
+  # ...but the next request, on the same process, gets its own answer.
+  answer = await pool.answer(env.section, _show_source('suite/a.ifc'))
+  assert 'dumped a.ifc' in _content(answer)
+  assert pool.pids() == [pid]
+
+
+async def test_abandoned_requests_dont_crowd_out_the_next(
+    env: _Env,
+    make_pool: Any) -> None:
+  # Its deadline (1.5 s) would be missed, were the abandoned requests' work
+  # (1 s each) counted in it.
+  pool = await make_pool(processes = 1, request_timeout = 1.5)
+  [pid] = pool.pids()
+  first, second = (
+    asyncio.create_task(
+      pool.answer(env.section, _show_source('suite/medium.ifc'))
+    )
+    for _ in range(2)
+  )
+  await asyncio.sleep(0.3)
+  # One being answered, one still queued: the first keeps its process busy
+  # until answered; the second is never given to it.
+  first.cancel()
+  second.cancel()
+  await asyncio.gather(first, second, return_exceptions = True)
+  started = time.monotonic()
+  answer = await pool.answer(env.section, _show_source('suite/a.ifc'))
+  assert 'dumped a.ifc' in _content(answer)
+  assert time.monotonic() - started < 1.5
+  assert pool.pids() == [pid]
+
+
 async def test_an_exited_process_is_replaced(env: _Env,
                                              make_pool: Any) -> None:
   pool = await make_pool(processes = 1)
@@ -188,6 +281,35 @@ async def test_a_process_failing_to_start_backs_off(
     await pool.close()
 
 
+async def test_no_process_starting_at_all_backs_off(
+    env: _Env,
+    monkeypatch: pytest.MonkeyPatch) -> None:
+  create_subprocess_exec = asyncio.create_subprocess_exec
+  failing = True
+
+  async def out_of_processes(*args: Any, **kwargs: Any) -> Any:
+    if failing:
+      raise OSError(errno.EAGAIN, 'Resource temporarily unavailable')
+    return await create_subprocess_exec(*args, **kwargs)
+
+  monkeypatch.setattr(asyncio, 'create_subprocess_exec', out_of_processes)
+  pool = ProcessPool(tools_service_url = env.tools.url, processes = 1)
+  try:
+    # As when it starts but isn't ready.
+    with pytest.raises(PoolError, match = 'failed to start'):
+      await pool.start()
+    with pytest.raises(PoolError, match = 'restarting'):
+      await pool.answer(env.section, _show_source('suite/a.ifc'))
+
+    # Its dispatcher still tries again, once it may.
+    failing = False
+    await asyncio.sleep(1.5)
+    answer = await pool.answer(env.section, _show_source('suite/a.ifc'))
+    assert 'dumped a.ifc' in _content(answer)
+  finally:
+    await pool.close()
+
+
 class _Channel:
   '''One request in; the replies the stand-in handler relays, out.'''
 
@@ -222,12 +344,19 @@ async def test_the_stand_in_handler_relays_and_raises(
     await handler.handle_request(channel)  # type: ignore[arg-type]
   assert caught.value.reviewer_id == REVIEWER
 
-  # Any other failure: the client library sends its failure reply.
+  # Any other failure: the client library sends its failure reply, to the
+  # reviewer.
   broken = UnixSocketHandler(
     SectionRecord(**{**env.section.__dict__, 'kind': 'no-such-kind'}),
     pool
   )
-  with pytest.raises(PoolError, match = 'failed'):
+  with pytest.raises(PoolError, match = 'failed') as failed:
     await broken.handle_request(  # type: ignore[arg-type]
       _Channel(_show_source('suite/a.ifc'))
     )
+  assert failed.value.reviewer_id == REVIEWER
+
+  # The server's own messages (naming no reviewer) aren't answered.
+  channel = _Channel(encode_message(message('invalid')))
+  await handler.handle_request(channel)  # type: ignore[arg-type]
+  assert channel.sent == []

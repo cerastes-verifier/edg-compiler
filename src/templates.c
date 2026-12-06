@@ -404,16 +404,12 @@ STATIC_THREAD a_symbol_list_entry_ptr
 		exported_templates_tail;
 			/* The end of the exported templates list. */
 
-STATIC_THREAD a_symbol_list_entry_ptr
+STATIC_THREAD a_symbol_list_segment
 		deferred_instantiations;
 			/* A list of symbol entries for instantiations that
 			   were deferred while a class definition was
 			   pending.  These entities are instantiated when
 			   a class definition is no longer pending. */
-
-STATIC_THREAD a_symbol_list_entry_ptr
-		deferred_instantiations_tail;
-			/* The end of the deferred_instantiations list. */
 
 STATIC_THREAD a_partial_order_candidate_ptr
 		avail_partial_order_candidates;
@@ -4473,7 +4469,7 @@ p_ambiguous is non-NULL.
 
   if (psc_list->next != NULL &&
       defer_function_prototype_instantiations &&
-      is_prototype_instantiation_context()) {
+      is_prototype_instantiation_or_expansion_context()) {
     /* When we are deferring function prototype instantiations (e.g., in
        g++ mode in typical configurations), if there is an ambiguity, discard
        any partial specializations that were declared after the point of
@@ -6615,7 +6611,7 @@ declaration (which could be for an explicit specialization, etc.).
     error_code = ec_abstract_class_object_not_allowed;
   } else if (is_use && tp->incomplete) {
     if (type_is(tp, tk_array) && array_type_has_no_bound(tp) &&
-        (is_extern || is_prototype_instantiation_context())) {
+        (is_extern || is_prototype_instantiation_or_expansion_context())) {
       /* Allow an incomplete array on an extern declaration and also in a
          prototype instantiation because it could be completed in an
          out-of-class definition. */
@@ -7240,8 +7236,9 @@ supplement already associated with ft_symbol.
     /* Copy the befriending class list. */
     tssp->befriending_classes = orig_tssp->befriending_classes;
     /* Get the declaration sequence number from the prototype template. */
-    decl_state->decl_info->decl_seq =
-                   orig_tssp->variant.function.decl_cache->decl_info->decl_seq;
+    decl_state->decl_info->definition_info.decl_seq =
+                                orig_tssp->variant.function.decl_cache
+                                         ->decl_info->definition_info.decl_seq;
     { a_routine_ptr	rp = tssp->variant.function.routine;
       a_routine_ptr	orig_rp = orig_tssp->variant.function.routine;;
       /* Copy the information that determines whether this function is inline
@@ -8354,12 +8351,50 @@ done:;
 }  /* instantiate_template_function_full */
 
 
+static void save_deferred_instantiations(a_symbol_list_segment *p_saved)
+/*
+Empty the deferred_instantiations list, returning its entries in *p_saved, so
+that further requests can be processed separately.
+*/
+{
+  *p_saved = deferred_instantiations;
+  deferred_instantiations.clear();
+}  /* save_deferred_instantiations */
+
+
+static void restore_deferred_instantiations(a_symbol_list_segment saved)
+/*
+Put the requests saved by save_deferred_instantiations back at the front of
+the deferred_instantiations list.
+*/
+{
+  if (saved.head != NULL) {
+    saved.tail->next = deferred_instantiations.head;
+    deferred_instantiations.head = saved.head;
+    if (deferred_instantiations.tail == NULL) {
+      deferred_instantiations.tail = saved.tail;
+    }  /* if */
+  }  /* if */
+}  /* restore_deferred_instantiations */
+
+
 static void instantiate_template_function(a_template_instance_ptr  tip)
 /*
 Instantiate the body of the template function associated with tip.
 */
 {
-  a_routine_ptr routine = tip->instance_sym->variant.routine.ptr;
+  a_routine_ptr           routine = tip->instance_sym->variant.routine.ptr;
+  a_boolean               is_constexpr = routine->is_constexpr;
+  a_symbol_list_segment   saved_deferred_instantiations = { NULL, NULL };
+
+  if (is_constexpr) {
+    /* Deferred instantiation requests may constant-evaluate this function,
+       so the ones already made must wait until its body is complete.  New
+       requests are handled as usual: immediate ones so that consteval
+       escalation (P2564R3) can see them, and deferred ones while this
+       function is still in the instantiation context of diagnostics. */
+    save_deferred_instantiations(&saved_deferred_instantiations);
+  }  /* if */
 
 #if GNU_FUNCTION_MULTIVERSIONING
   /* For a GNU multiversion target-versioned function, instantiate all of the
@@ -8382,6 +8417,12 @@ Instantiate the body of the template function associated with tip.
 #endif /* GNU_FUNCTION_MULTIVERSIONING */
   {
     instantiate_template_function_full(tip, routine);
+  }  /* if */
+  restore_deferred_instantiations(saved_deferred_instantiations);
+  if (saved_deferred_instantiations.head != NULL &&
+      defer_instantiations == 0) {
+    /* The body is complete, so the saved requests can now be processed. */
+    process_deferred_instantiation_requests();
   }  /* if */
 }  /* instantiate_template_function */
 
@@ -8454,7 +8495,12 @@ expression context) rather than a declaration.
   a_template_cache_ptr              body_cache, decl_cache;
   int                               idx = 0;
   a_host_large_integer              intrinsic_val;
+  a_symbol_list_segment             saved_deferred_instantiations;
 
+  /* Deferred instantiation requests may use the value of this variable in a
+     constant expression, so the ones already made must wait until its
+     initializer is complete. */
+  save_deferred_instantiations(&saved_deferred_instantiations);
   is_var_templ_instance = symbol_is(var_sym, sk_variable);
   tssp = template_supplement_for_symbol(template_sym);
   if (template_sym->header->has_intrinsic_name) {
@@ -8859,6 +8905,13 @@ expression context) rather than a declaration.
      is now present. */
   establish_variable_instantiation_corresp(var_ptr);
 done:
+  restore_deferred_instantiations(saved_deferred_instantiations);
+  if (saved_deferred_instantiations.head != NULL &&
+      defer_instantiations == 0) {
+    /* The initializer is complete, so the saved requests can now be
+       processed. */
+    process_deferred_instantiation_requests();
+  }  /* if */
   return;
 }  /* instantiate_template_variable */
 
@@ -12431,7 +12484,6 @@ is added to the substitution state.
                                  CTWS_NO_OPTIONS, &ctws_state, &fatal)) {
     if (!is_empty_diag_list(&diag_list)) {
       if (diagnose || (fatal && !clang_mode)) {
-        a_diagnostic_ptr   dp;
         a_diag_list        lead_note;
         clear_diag_list(&lead_note);
         more_info_tap_diagnostic(
@@ -12439,9 +12491,8 @@ is added to the substitution state.
                               &constraint->position, args, &lead_note);
         splice_diag_list(&lead_note, &diag_list,
                          /*insert_after=*/(a_diagnostic_ptr)NULL);
-        dp = pos_start_error(ec_template_constraint_not_satisfied, &diag_pos);
-        add_more_info_list(dp, &diag_list);
-        end_diagnostic(dp);
+        error_with_notes(ec_template_constraint_not_satisfied, &diag_pos,
+                         &diag_list);
       } else {
         discard_more_info_list(&diag_list);
       }  /* if */
@@ -12511,7 +12562,6 @@ type; otherwise, parent_type is NULL.
     } else {
       result = FALSE;
       if (diag_pos != NULL) {
-        a_diagnostic_ptr  dp;
         a_diag_list       lead_note;
         clear_diag_list(&lead_note);
         more_info_type_diagnostic(ec_type_constraint_failed,
@@ -12519,9 +12569,8 @@ type; otherwise, parent_type is NULL.
                                   &lead_note);
         splice_diag_list(&lead_note, p_diag_list,
                          /*insert_after=*/(a_diagnostic_ptr)NULL);
-        dp = pos_start_error(ec_template_constraint_not_satisfied, diag_pos);
-        add_more_info_list(dp, p_diag_list);
-        end_diagnostic(dp);
+        error_with_notes(ec_template_constraint_not_satisfied, diag_pos,
+                         p_diag_list);
       }  /* if */
     }  /* if */
   }  /* if */
@@ -16865,13 +16914,40 @@ If there is an error in the copying, set *copy_error to TRUE.
              template <typename T = int, typename S = C<T> > class A {};
       */
       if (new_list != NULL && tpp->def_arg_involves_template_param) {
+        a_boolean           pushed_rescan_scope = FALSE;
+        a_ctws_options_set  def_arg_options = options;
+        if (depth_innermost_instantiation_scope != NO_SCOPE_DEPTH &&
+            scope_stack[depth_innermost_instantiation_scope].is_rescan &&
+            scope_stack[depth_innermost_instantiation_scope].template_sym !=
+                                                                template_sym) {
+          /* The default argument belongs to template_sym, so names in it
+             must be looked up in the context of template_sym, not in the
+             context of an enclosing rescan (e.g., of a partial
+             specialization declared before entities that the default
+             argument refers to). */
+          push_instantiation_scope_for_rescan(template_sym);
+          pushed_rescan_scope = TRUE;
+          if (scope_is(&scope_stack_top(), sck_function_access)) {
+            /* A default template argument is not part of the template, so
+               the friends of the template do not have access to it. */
+            scope_stack_top().template_sym = NULL;
+          }  /* if */
+          /* Pushing an instantiation scope clears the expression stack.
+             Also, a deduced pack would already have been added to the new
+             template argument list. */
+          def_arg_options &= ~(CTWS_INSIDE_EXPR_RESCAN |
+                               CTWS_PRESERVE_DEDUCED_PACKS);
+        }  /* if */
         substitute_template_argument(tap, tpp, new_list,
                                      param_list_for_copy,
                                      new_list, param_list_for_copy,
                                      source_pos,
-                                     options,
+                                     def_arg_options,
                                      is_generic,
                                      copy_error, ctws_state);
+        if (pushed_rescan_scope) {
+          pop_instantiation_scope_for_rescan();
+        }  /* if */
         if (*copy_error) goto done;
       }  /* if */
       if (new_list == NULL) {
@@ -20209,6 +20285,12 @@ from template declaration processing, and is NULL otherwise.
       } else if (sym->variant.routine.pending_mapped_exc_spec) {
         resolve_pending_mapped_exc_spec(sym, esp);
       }  /* if */
+    } else if (tssp->variant.function.exception_spec_arg_cache->decl_info ==
+                                                                        NULL &&
+               in_expansion_prototype_without_enclosing_template()) {
+      /* Expansion-only prototypes keep the operand in the class fixup cache,
+         not a template declaration cache. */
+      early_eh_spec_fixup(rp, esp);
     } else if (!is_artifact_of_failing_instantiation(tip)) {
       /* The template function has an exception specification that is still in
          a "cached" state. */
@@ -22121,8 +22203,7 @@ mode in-class specialization.
   a_type_ptr	      		    parent_class;
   a_boolean			    trans_unit_pushed;
   a_boolean			    is_deduction_guide;
-  a_symbol_list_entry_ptr	    saved_deferred_instantiations;
-  a_symbol_list_entry_ptr	    saved_deferred_instantiations_tail;
+  a_symbol_list_segment		    saved_deferred_instantiations;
 
   db_enter(4, "make_template_function");
 #if CHECKING
@@ -22146,10 +22227,7 @@ mode in-class specialization.
      instance.  This is done to make sure a second reference to this routine
      is not attempted before the routine is completed. */
   defer_instantiations++;
-  saved_deferred_instantiations = deferred_instantiations;
-  saved_deferred_instantiations_tail = deferred_instantiations_tail;
-  deferred_instantiations = NULL;
-  deferred_instantiations_tail = NULL;
+  save_deferred_instantiations(&saved_deferred_instantiations);
   parent_class = templ_sym->is_class_member ? sym_parent_class(templ_sym)
                                             : (a_type_ptr)NULL;
   rp = alloc_routine();
@@ -22197,7 +22275,7 @@ mode in-class specialization.
        too. */
     if (in_class_specialization) {
       rp->is_in_class_specialization = TRUE;
-      if (is_prototype_instantiation_context()) {
+      if (is_prototype_instantiation_or_expansion_context()) {
         ps_options |= PS_PROTOTYPE_INSTANTIATION;
       }  /* if */
     }  /* if */
@@ -22682,18 +22760,7 @@ mode in-class specialization.
   /* Do any instantiations that were deferred while this routine was being
      created. */
   process_deferred_class_fixups_and_instantiations(/*for_instantiation=*/TRUE);
-  if (saved_deferred_instantiations == NULL) {
-    /* The current values should be used as the list was previously empty. */
-  } else {
-    /* Add the new list to the end of the previous list. */
-    saved_deferred_instantiations_tail->next = deferred_instantiations;
-    deferred_instantiations = saved_deferred_instantiations;
-    if (deferred_instantiations_tail == NULL) {
-      /* If the new list is non-NULL, it now already points to the list to be
-         used. */
-      deferred_instantiations_tail = saved_deferred_instantiations_tail;
-    }  /* if */
-  }  /* if */
+  restore_deferred_instantiations(saved_deferred_instantiations);
   if (special_kind_is(rp, sfk_deduction_guide)) {
     /* Don't do exception specification processing for deduction guides. */
   } else if (ms_version_is(<1920) || !rp->source_corresp.is_class_member) {
@@ -25293,13 +25360,10 @@ system headers.
     an_attribute_ptr ap = find_attribute(ak_no_specializations, attributes);
     if (ap != NULL && !seq_is_in_system_header(err_pos->seq)) {
       a_diag_list       diag_list;
-      a_diagnostic_ptr  dp;
       clear_diag_list(&diag_list);
-      dp = pos_start_error(ec_cannot_be_specialized, err_pos);
       more_info_diagnostic(ec_attribute_declared_here, &ap->position,
                            &diag_list);
-      add_more_info_list(dp, &diag_list);
-      end_diagnostic(dp);
+      error_with_notes(ec_cannot_be_specialized, err_pos, &diag_list);
     }  /* if */
   }  /* if */
 #endif /* GNU_EXTENSIONS_ALLOWED */
@@ -32532,8 +32596,9 @@ a real instantiation.
         /* Set the declaration sequence number of this declaration based on
            the value from the prototype friend declaration. */
         proto_friend_tssp = template_supplement_for_symbol(proto_friend_sym);
-        decl_state->decl_info->decl_seq =
-           proto_friend_tssp->variant.function.decl_cache->decl_info->decl_seq;
+        decl_state->decl_info->definition_info.decl_seq =
+             proto_friend_tssp->variant.function.decl_cache->decl_info->
+                                                      definition_info.decl_seq;
       }  /* if */
     }  /* if */
   }  /* if */
@@ -32657,7 +32722,7 @@ instantiation.
         /* Record the declaration sequence number for the default argument.
            This is done here because the value for the containing declaration
            has not been set yet. */
-        decl_state->decl_info->decl_seq = ++decl_seq_counter;
+        decl_state->decl_info->definition_info.decl_seq = ++decl_seq_counter;
         default_arg_prototype_instantiation(
                                           template_sym, curr_default_args,
                                           decl_state->prototype_scope_symbols,
@@ -34271,7 +34336,8 @@ alias
         keep_token_cache = FALSE;
         /* Set the declaration sequence number based on the value from the
            prototype template. */
-        tdip->decl_seq = cache_for_template(tssp)->decl_info->decl_seq;
+        tdip->definition_info.decl_seq =
+                 cache_for_template(tssp)->decl_info->definition_info.decl_seq;
       }  /* if */
     }  /* if */
   }  /* if */
@@ -34905,12 +34971,13 @@ parameter lists that were scanned.
   if (decl_state->decl_info != NULL) {
     /* Record the current declaration sequence number.  This is used
        to restrict name visibility during template instantiation. */
-    if (decl_state->decl_info->decl_seq == NO_DECL_SEQUENCE_NUMBER) {
+    if (decl_state->decl_info->definition_info.decl_seq ==
+                                                   NO_DECL_SEQUENCE_NUMBER) {
       /* Only set it if it was not already set.  For subordinate function
          templates, it will have been set based on the prototype (but note
          that this is only used for the decl_cache, the body cache is
          actually used directly from the prototype template). */
-      decl_state->decl_info->decl_seq = ++decl_seq_counter;
+      decl_state->decl_info->definition_info.decl_seq = ++decl_seq_counter;
     }  /* if */
   }  /* if */
   /* Extract the bodies of any member functions, nested classes, or
@@ -38142,7 +38209,7 @@ with the lambda declarator.
   /* Record the default name linkage at the point of declaration. */
   template_decl_info->name_linkage =
         enum_cast<a_name_linkage_kind>(scope_stack_top().default_name_linkage);
-  template_decl_info->decl_seq = ++decl_seq_counter;
+  template_decl_info->definition_info.decl_seq = ++decl_seq_counter;
   push_template_declaration_scope(template_decl_info,
                                   /*is_template_param_rescan=*/FALSE);
   templ_state->number_of_template_decl_scopes += 1;
@@ -40770,11 +40837,7 @@ unless the SIR_CLEAR_VALUE flag is set in "options".
     slep = alloc_symbol_list_entry();
     slep->symbol = sym;
     /* Add this entry to the end of the deferred instantiations list. */
-    if (deferred_instantiations == NULL) deferred_instantiations = slep;
-    if (deferred_instantiations_tail != NULL) {
-      deferred_instantiations_tail->next = slep;
-    }  /* if */
-    deferred_instantiations_tail = slep;
+    deferred_instantiations.append(slep);
     check_assertion(!defer_instantiation); /* Suppress set-but-never-used. */
     defer_instantiation = TRUE;
   } else {
@@ -41013,16 +41076,16 @@ update_instantiation_required_flag to do the appropriate processing.
       curr_class_fixup_header(/*for_instantiation=*/TRUE)->
                                               pending_class_definitions == 0) {
     deferred_instantiations_in_process = TRUE;
-    for (slep = deferred_instantiations; slep != NULL; slep = slep->next) {
+    for (slep = deferred_instantiations.head; slep != NULL;
+         slep = slep->next) {
       a_template_instance_ptr	tip;
       a_symbol_ptr		sym = slep->symbol;
       tip = template_instance_for_symbol(sym);
       update_instantiation_required_flag(tip, /*value=*/TRUE, SIR_NONE);
     }  /* for */
     /* Free any list entries that were used. */
-    free_list_of_symbol_list_entries(deferred_instantiations);
-    deferred_instantiations = NULL;
-    deferred_instantiations_tail = NULL;
+    free_list_of_symbol_list_entries(deferred_instantiations.head);
+    deferred_instantiations.clear();
     deferred_instantiations_in_process = FALSE;
   }  /* if */
 }  /* process_deferred_instantiation_requests */
@@ -43902,7 +43965,7 @@ assumed if the return type is omitted.
 
   /* Ignore an instantiation pragma in a prototype instantiation.  It will
      be evaluated in a real instantiation. */
-  if (is_prototype_instantiation_context()) goto done;
+  if (is_prototype_instantiation_or_expansion_context()) goto done;
   /* The instantiation mode is set to "none" while the pragma processing is
      performed to ensure that no other instantiations are implicitly
      requested as a consequence of scanning the pragma. */
@@ -44044,7 +44107,7 @@ directive_start_pos points to the beginning of the directive (e.g., for
     /* If a Microsoft class-scope "extern template" is present, ignore it
        if we are in prototype instantiation. */
     discard = severity == es_error ||
-              is_prototype_instantiation_context();
+              is_prototype_instantiation_or_expansion_context();
   }  /* if */
   if (discard) {
     flush_tokens();
@@ -45571,7 +45634,8 @@ identical).
                                                ctor_sym, orig_ct_sym);
   sym->decl_position = ctor_sym->decl_position;
   sym->decl_seq = ctor_sym->decl_seq;
-  sym->variant.template_info->cache->decl_info->decl_seq = sym->decl_seq;
+  sym->variant.template_info->cache->decl_info->definition_info.decl_seq =
+                                                                 sym->decl_seq;
   /* Add the template parameters of the class to the new template parameter
      list that is being created. */
   orig_class_templ_params = tcp->decl_info->parameters,
@@ -46368,6 +46432,10 @@ On success, return the symbol for the new guide; otherwise return NULL.
     a_routine_ptr         rout;
     a_ctws_state          ctws_state;
     a_boolean             copy_error = FALSE;
+    /* ctws_state.alias_parameter_pack_mapping points to one of these and is
+       still used for the requires clauses after the block below. */
+    Dyn_array<a_template_param_ptr>
+                          pack_mapping, alias_pack_mapping;
 
     if (guide_template_params != NULL) {
       a_symbol_ptr          class_sym = symbol_for(ret_type)
@@ -46379,8 +46447,6 @@ On success, return the symbol for the new guide; otherwise return NULL.
       a_template_arg_ptr    alias_proto_args;
       size_t                number_of_guide_params = 0;
       Dyn_array<a_boolean>  nondeduced_args, used_parameters;
-      Dyn_array<a_template_param_ptr>
-                            pack_mapping, alias_pack_mapping;
 
       /* Substitute the prototype arguments of the template alias into each of
          the deduced template arguments to record which template parameters of
@@ -47425,8 +47491,7 @@ Initializations for template.
 {
   curr_default_args = NULL;
   defer_instantiations = 0;
-  deferred_instantiations = NULL;
-  deferred_instantiations_tail = NULL;
+  deferred_instantiations.clear();
   avail_partial_order_candidates = NULL;
   avail_variadic_param_infos = NULL;
 #if MICROSOFT_EXTENSIONS_ALLOWED

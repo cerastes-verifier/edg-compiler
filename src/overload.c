@@ -320,19 +320,6 @@ declaration, when friend injection is turned off.
   ((sym)->is_invisible && !(sym)->is_class_member)
 
 
-static a_boolean is_non_rescan_prototype_instantiation_context(void)
-/*
-Return TRUE if we are in a template prototype instantiation context, but
-exclude contexts where a member template of a real instantiation of the
-enclosing class or a constraint expression are being rescanned.
-*/
-{
-  return is_prototype_instantiation_context() &&
-         !scope_stack_top().in_concept_rescan &&
-         !is_nested_in_real_instantiation();
-}
-
-
 static void clear_overload_set_traversal_block(
                           a_candidate_function_ptr        *candidate_functions,
                           ARG_UNUSED a_symbol_ptr         *inaccessible_match,
@@ -5217,7 +5204,7 @@ point of call, FALSE otherwise.
       is_nonspecialized_instantiation_context() &&
       (!from_arg_dep_lookup ||
        (defer_function_prototype_instantiations &&
-        is_prototype_instantiation_context() &&
+        is_prototype_instantiation_or_expansion_context() &&
         !(is_namespace_projection &&
           in_generic_lambda_in_class_template_friend()))) &&
       !function_symbol->is_class_member &&
@@ -11362,7 +11349,6 @@ a_symbol_ptr select_overloaded_function(
                         a_conv_context_set       conv_context,
                         a_boolean                do_arg_dep_lookup,
                         a_boolean                use_pure_arg_dep_lookup,
-                        a_boolean                use_std_for_arg_dep_lookup,
                         an_overload_context      ovl_context,
                         a_source_position        *call_position,
                         a_token_sequence_number  paren_tok_seq_number,
@@ -11391,9 +11377,7 @@ is TRUE, overloaded_function_symbol may be an sk_undefined symbol, indicating
 that nothing was found on a normal id lookup of the function name.  When
 use_pure_arg_dep_lookup is TRUE, only argument-dependent lookup is used (and
 overloaded_function_symbol must be an sk_undefined symbol whose symbol header
-is used to identify the function being looked up).  When using
-argument-dependent lookup, use_std_for_arg_dep_lookup can be set to TRUE to
-add the std namespace as an associated namespace (e.g., for range-based-for).
+is used to identify the function being looked up).
 If init_list_ctor_arg_list is non-NULL, it points to a braced-init-list that
 we should try to match as a single argument for an initializer-list
 constructor (see [over.match.list] in the C++11 standard) in addition to
@@ -11621,7 +11605,7 @@ reprocess_with_notes:
       goto in_instantiation;
     }  /* if */
   } else if (do_dependent_name_processing &&
-             is_nonspecialized_instantiation_context()) {
+             is_nondependent_call_reuse_context()) {
     /* In a real (not prototype) instantiation, and doing dependent
        name processing.  Look up this call to see whether it was a
        dependent call in the prototype instantiation.  If it was a
@@ -11751,8 +11735,7 @@ in_instantiation:
                                                     overloaded_function_symbol;
       symbol_list = argument_dependent_lookup(normal_lookup_function_symbol,
                                               &locator, &type_list,
-                                              &ns_list, &class_list,
-                                              use_std_for_arg_dep_lookup);
+                                              &ns_list, &class_list);
       if (single_function != NULL && symbol_list != NULL) {
         /* If the function is a single non-overloaded function, overload
            resolution is not required. */
@@ -12108,7 +12091,7 @@ normal_no_function_matches:
   }  /* if */
 have_function:
   if (do_dependent_name_processing &&
-      is_non_rescan_prototype_instantiation_context() &&
+      is_nondependent_call_recording_context() &&
       !dependent_call && do_arg_dep_lookup &&
       !(function_symbol != NULL && is_block_extern_symbol(function_symbol))) {
     /* Record the outcome of overload resolution for a nondependent call
@@ -15816,7 +15799,6 @@ a_boolean select_and_prepare_to_call_overloaded_function(
                            an_arg_list_elem_ptr    *arg_list,
                            a_boolean               do_arg_dep_lookup,
                            a_boolean               use_pure_arg_dep_lookup,
-                           a_boolean               use_std_for_arg_dep_lookup,
                            a_boolean               try_surrogate_functions,
                            a_boolean               is_property,
                            a_boolean               compiler_generated,
@@ -15861,17 +15843,15 @@ TRUE, overloaded_function_symbol may be an sk_undefined symbol, indicating that
 nothing was found on a normal id lookup of the function name.  When
 use_pure_arg_dep_lookup is TRUE, only argument-dependent lookup is used (and
 overloaded_function_symbol must be an sk_undefined symbol whose symbol header
-is used to identify the function being looked up).  When using
-argument-dependent lookup, use_std_for_arg_dep_lookup can be set to TRUE to add
-the std namespace as an associated namespace for the lookup (e.g., for
-range-based-for).  try_surrogate_functions is TRUE if surrogate functions
-should be tried; that means looking for conversion functions from the selector
-object to pointers to function type.  overloaded_function_symbol can be NULL in
-that case.  is_property is TRUE if this call results from the expansion of a
-Microsoft property reference.  compiler_generated is TRUE if the function
-reference is compiler-generated.  paren_tok_seq_number is the token sequence
-number of the opening parenthesis of the argument list, but it's required only
-when do_arg_dep_lookup is TRUE; it can be zero otherwise.
+is used to identify the function being looked up).
+try_surrogate_functions is TRUE if surrogate functions should be tried; that
+means looking for conversion functions from the selector object to pointers to
+function type.  overloaded_function_symbol can be NULL in that case.
+is_property is TRUE if this call results from the expansion of a Microsoft
+property reference.  compiler_generated is TRUE if the function reference is
+compiler-generated.  paren_tok_seq_number is the token sequence number of the
+opening parenthesis of the argument list, but it's required only when
+do_arg_dep_lookup is TRUE; it can be zero otherwise.
 closing_paren_position is the position of the closing parenthesis in the call;
 it is used only when orig_function_operand is non-NULL.  If the call is
 dependent, and the function to be called cannot be determined, set
@@ -15917,7 +15897,6 @@ in C++ mode.  arg_list is not freed by this routine.
                                        CCO_DEFAULT,
                                        do_arg_dep_lookup,
                                        use_pure_arg_dep_lookup,
-                                       use_std_for_arg_dep_lookup,
                                        ovl_context,
                                        call_position,
                                        paren_tok_seq_number,
@@ -16506,7 +16485,10 @@ not_direct_binding_case:
         }  /* if */
       } else if (conv_context & CCO_ALLOW_EXPLICIT_CONV_FUNCTIONS) {
         /* We've been told specifically to allow explicit conversion
-           functions. */
+           functions (possibly only those that return a reference). */
+        if (conv_context & CCO_EXPLICIT_CONV_FUNCTIONS_RETURN_REF) {
+          require_reference_return = TRUE;
+        }  /* if */
       } else {
         goto reject_function;
       }  /* if */
@@ -19734,7 +19716,7 @@ except that it was inaccessible because of hide-by-sig lookup.
     }  /* if */
     /* candidate_functions will contain the list of viable functions. */
     candidate_functions = NULL;
-    if (is_prototype_instantiation_context()) {
+    if (is_prototype_instantiation_or_expansion_context()) {
       /* In a prototype instantiation.  If the operands are dependent,
          the code above should have spotted that and generated a generic
          expression operator.  Note that nonreal instantiations are
@@ -19745,8 +19727,8 @@ except that it was inaccessible because of hide-by-sig lookup.
                           "select_overloaded_operator: dep operand");
 #endif /* EXPENSIVE_CHECKING */
     } else if (do_dependent_name_processing &&
-               is_nonspecialized_instantiation_context()) {
-      /* In a real (not prototype) instantiation, and doing dependent
+               is_nondependent_call_reuse_context()) {
+      /* In a real instantiation or expansion element, and doing dependent
          name processing.  Look up this call to see whether it was a
          dependent call in the prototype instantiation.  If it was a
          nondependent call, it was recorded, along with (usually) the
@@ -20017,8 +19999,7 @@ find_more_operator_candidates:
          be considered as candidate functions. */
       symbol_list = argument_dependent_lookup(proj_normal_sym, &locator,
                                               &type_list,
-                                              &ns_list, &class_list,
-                                              /*include_std_namespace=*/FALSE);
+                                              &ns_list, &class_list);
       for (slep = symbol_list; slep != NULL; slep = slep->next) {
         nonmember_functions_symbol = slep->symbol;
         if (is_template_dependent_context() &&
@@ -20505,7 +20486,7 @@ reprocess_with_notes:
                                          operator_tok_seq_number,
                                          operator_position_2);
           check_assertion(!dependent_call);
-          if (is_non_rescan_prototype_instantiation_context()) {
+          if (is_nondependent_call_recording_context()) {
             /* Make sure this call is treated as a nondependent call in
                a real instantiation. */
             record_nondependent_call((a_symbol_ptr)NULL,
@@ -20777,12 +20758,13 @@ no_applicable_operator_function:
                                candidate_functions->overloaded_function_symbol;
             check_assertion(overloaded_function_symbol != NULL);
             if (do_dependent_name_processing &&
-                is_non_rescan_prototype_instantiation_context()) {
+                operator_tok_seq_number != NO_TOKEN_SEQUENCE_NUMBER &&
+                is_nondependent_call_recording_context()) {
               /* Record the outcome of overload resolution for a nondependent
                  call in a prototype instantiation, excluding rescan contexts.
-                 Dependent calls in such a context don't get here. */
-              check_assertion(!dependent_call &&
-                              operator_tok_seq_number != 0);
+                 Dependent calls in such a context don't get here.  Synthetic
+                 operations have no token position and cannot be replayed. */
+              check_assertion(!dependent_call);
               record_nondependent_call(
                     candidate_functions->best_proj_function_symbol,
                     operator_tok_seq_number, call_depth,
@@ -23523,7 +23505,7 @@ is_transparent.  conv_context describes the context of the conversion.
       an_operand      src_copy, *src_to_test;
       a_boolean       constant_src = FALSE;
       a_constant_ptr  con = local_constant(), con_to_test = NULL;
-      if (!is_prototype_instantiation_context()) {
+      if (!is_prototype_instantiation_or_expansion_context()) {
         force_operand_to_constant_if_possible_full(
                               source_operand, /*is_constant_evaluated=*/TRUE);
       }  /* if */
@@ -24265,7 +24247,7 @@ happen only in C++ mode.
               !expr_stack->template_deduction_context &&
               (microsoft_mode ||
                (gpp_mode &&
-                (is_prototype_instantiation_context() ||
+                (is_prototype_instantiation_or_expansion_context() ||
                  is_nonspecialized_instantiation_context()))) &&
               is_any_reference_type(
                                 il_return_type_of(conversion_routine->type))) {
@@ -25403,7 +25385,7 @@ direct binding is "possible" and not whether it is "valid".
        if the operand has a class type, and using that interpretation
        allows for clearer error messages later. */
     if (!is_class_struct_union_type(unqual_source_type) && !template_case) {
-      if (gpp_mode && is_prototype_instantiation_context()) {
+      if (gpp_mode && is_prototype_instantiation_or_expansion_context()) {
         /* g++ appears to allow such binding in prototype instantiations. */
         template_case = TRUE;
       } else {
@@ -25530,23 +25512,39 @@ non-const to the indicated (rvalue) operand.
 }  /* microsoft_can_bind_ref_to_rvalue */
 
 
-static void check_for_returning_reference_to_local_entity(an_operand *operand)
+static void check_for_returning_reference_to_local_entity(
+                                          an_operand  *operand,
+                                          a_boolean   similar_lvalue_source)
 /*
 operand is the entity being bound to a reference in a return statement.
-Issue a warning if it is a local entity.
+Issue a warning if it is a local entity.  Binding the returned reference to
+a temporary is an error in C++26 (P2748).  similar_lvalue_source is TRUE if
+the original initializer was an lvalue of a type similar to the referenced
+type; the reference should then bind to it directly (Core issue 2352), so
+a temporary found here only gets the warning.
 */
 {
   a_boolean is_temp;
 
   if (is_expression_operand(operand)) {
-    if (is_glvalue_for_auto_object(operand->variant.expression, &is_temp) ||
+    if (is_glvalue_for_auto_object_or_temp_subobject(
+                                    operand->variant.expression, &is_temp) ||
         is_prvalue_for_auto_object(operand->variant.expression, &is_temp)) {
       /* The expression is a glvalue or class prvalue (object) for a local
-         entity.  Use a different message for temporaries and local
-         variables. */
-      expr_pos_warning(is_temp ? ec_return_ref_init_requires_temp :
-                                 ec_returning_ref_to_local_variable,
-                       &operand->position);
+         entity (possibly a subobject of a temporary).  Use a different
+         message for temporaries and local variables. */
+      if (!is_temp) {
+        expr_pos_warning(ec_returning_ref_to_local_variable,
+                         &operand->position);
+      } else if (cpp26_mode && !similar_lvalue_source &&
+                 !gpp_version_is(<140000) && !clangcpp_version_is(<190000)) {
+        /* GCC 14 and Clang 19 implement P2748.  Earlier versions only issue
+           a warning. */
+        expr_pos_error(ec_return_ref_init_requires_temp, &operand->position);
+      } else {
+        expr_pos_warning(ec_return_ref_init_requires_temp,
+                         &operand->position);
+      }  /* if */
     }  /* if */
   }  /* if */
 }  /* check_for_returning_reference_to_local_entity */
@@ -25719,6 +25717,7 @@ the conversion.
   a_boolean    ref_to_const = FALSE;
   a_boolean    ref_to_const_volatile = FALSE;
   a_boolean    operand_was_rvalue, operand_is_function_lvalue;
+  a_boolean    similar_lvalue_source;
   a_boolean    warn = FALSE, template_case = FALSE;
   a_boolean    initializing_variable =
                        (conv_context & CCO_INITIALIZING_VARIABLE) != 0;
@@ -25816,6 +25815,11 @@ the conversion.
   }  /* if */
   base_dest_type = type_pointed_to(dest_type);
   operand_was_rvalue = is_an_rvalue(source_operand);
+  /* An lvalue whose type is similar to the referenced type, e.g., an "int **"
+     lvalue for a "const int *const *const &".  The reference binds directly
+     to it (Core issue 2352). */
+  similar_lvalue_source = !operand_was_rvalue &&
+                          types_are_similar(orig_source_type, base_dest_type);
   operand_is_function_lvalue = is_a_function_designator(source_operand);
   adj_base_dest_type = base_dest_type;
   if (bitwise_assignment_param) {
@@ -26275,7 +26279,7 @@ the conversion.
                  (microsoft_bugs &&
                   microsoft_can_bind_ref_to_rvalue(source_operand)) ||
                  ((microsoft_mode || gpp_version_is(any_version)) &&
-                  is_prototype_instantiation_context() &&
+                  is_prototype_instantiation_or_expansion_context() &&
                   !expr_stack->template_deduction_context))) {
       /* A temporary cannot be used when binding a reference to non-const,
          except as an anachronism, or in some template contexts in Microsoft
@@ -26382,7 +26386,7 @@ the conversion.
           /* Allowed as an anachronism. */
           an_error_severity severity;
           if ((gpp_version_is(any_version) || microsoft_mode) &&
-              is_prototype_instantiation_context()) {
+              is_prototype_instantiation_or_expansion_context()) {
             /* Do not issue an error in template contexts in GNU and
                Microsoft modes.  E.g., "template<int> int &r = 42;" is accepted
                by GCC and MSVC. */
@@ -26419,9 +26423,14 @@ the conversion.
                                     source_operand,
                                     (conv_context & CCO_STATIC_LIFETIME) != 0);
   } else if ((conv_context & CCO_INITIALIZING_RETURN_VALUE) &&
+             (conv_context & CCO_TYPE_TRAITS_CHECK) == 0 &&
              !template_case) {
-    /* Check for returning a reference to a local entity. */
-    check_for_returning_reference_to_local_entity(source_operand);
+    /* Check for returning a reference to a local entity.  This is not done
+       for the invented function of the is_convertible check: P2748, which
+       makes binding a returned reference to a temporary ill-formed in C++26,
+       does not apply to it. */
+    check_for_returning_reference_to_local_entity(source_operand,
+                                                  similar_lvalue_source);
   }  /* if */
   if (!leave_as_object) {
     /* Final step: add the reference-to to turn the glvalue or class prvalue
@@ -28260,6 +28269,7 @@ will be an lvalue instead of the usual prvalue.
                                     (CCO_CAST | CCO_FUNC_NOTATION_CAST |
                                      CCO_SUPPRESS_USER_CONVERSIONS_IN_OVL_RES);
       a_boolean          rmake_lvalue_temp = FALSE;
+      a_boolean          rmake_xvalue_temp = FALSE;
       a_type_ptr         underlying_type = type_pointed_to(dest_type);
       if (!is_class_struct_union_type(underlying_type) &&
           is_lvalue_reference_type(dest_type) &&
@@ -28270,6 +28280,45 @@ will be an lvalue instead of the usual prvalue.
            sense and is probably unobservable, and it avoids a problem
            in reproducing the source when the cp_gen_be is used. */
         rmake_lvalue_temp = TRUE;
+      } else if (is_rvalue_reference_type(dest_type) &&
+                 list != NULL && next_elem(list) != NULL &&
+                 (is_vector_type(underlying_type)
+#if C99_IL_EXTENSIONS_SUPPORTED
+                  || is_complex_type(underlying_type)
+#endif /* C99_IL_EXTENSIONS_SUPPORTED */
+                  )) {
+        /* Likewise for an rvalue reference to a GNU vector or complex type
+           initialized from a list of elements, as in "R{1, 2, 3, 4}" with R
+           being "V&&", except that the temporary is then made an xvalue so
+           the reference can bind to it directly. */
+        rmake_lvalue_temp = TRUE;
+        rmake_xvalue_temp = TRUE;
+      }  /* if */
+      if (is_direct_init &&
+          (clang_version_is(any_version) || gnu_version_is(<90000) ||
+           ms_version_is(<1929) ||
+           (ms_version_is(any_version) && ms_permissive))) {
+        /* Core issue 2267 clarified that the temporary is copy-list-
+           initialized even when the reference is direct-list-initialized,
+           and so explicit conversion functions cannot be used to initialize
+           it.  For example:
+              struct A { explicit operator int(); } a;
+              int &&r{a};  // Error.
+           Clang, g++ before version 9, and MSVC in permissive mode (and
+           before version 19.29 also in non-permissive mode) accept such
+           cases, though. */
+        rconv_context |= CCO_ALLOW_EXPLICIT_CONV_FUNCTIONS;
+      } else if (is_direct_init && gnu_version_is(>= 140000)) {
+        /* g++ 14 and later bind the reference directly to the result of a
+           conversion function that returns a reference (a proposed resolution
+           of Core issue 1996), and that binding may use an explicit conversion
+           function:
+              struct B { explicit operator int&&(); };
+              int &&r{B{}};  // Okay with g++ 14.
+           Approximate that by allowing such conversion functions for the
+           initialization of the temporary. */
+        rconv_context |= CCO_ALLOW_EXPLICIT_CONV_FUNCTIONS |
+                         CCO_EXPLICIT_CONV_FUNCTIONS_RETURN_REF;
       }  /* if */
       /* The cost of a reference initialization in overload resolution is the
          cost of the underlying initialization of the temporary, so pass
@@ -28279,7 +28328,7 @@ will be an lvalue instead of the usual prvalue.
                             /*is_direct_init=*/FALSE,
                             /*check_narrowing=*/TRUE,
                             /*warning_on_narrowing=*/FALSE,
-                            rconv_context | CCO_ALLOW_EXPLICIT_CONV_FUNCTIONS,
+                            rconv_context,
                             /*fill_in_dtor=*/TRUE,
                             /*force_temp=*/TRUE,
                             rmake_lvalue_temp,
@@ -28320,11 +28369,20 @@ will be an lvalue instead of the usual prvalue.
           dest_type = make_reference_type_of_same_kind(underlying_type,
                                                        dest_type);
         }  /* if */
+        if (rmake_xvalue_temp) {
+          conv_rvalue_reference_result_to_xvalue(&operand);
+        }  /* if */
         prep_reference_initializer_operand(&operand, dest_type,
                                            (a_conv_descr *)NULL,
                                            leave_as_object,
                                            conv_context,
                                            ec_bad_initializer_type);
+        if (is_cast && is_rvalue_reference_type(dest_type) &&
+            is_expression_operand(&operand)) {
+          /* The temporary comes back as an lvalue, but a cast to an
+             rvalue reference type, like T{x}, produces an xvalue. */
+          conv_rvalue_reference_result_to_xvalue(&operand);
+        }  /* if */
       }  /* if */
       braced_init = FALSE;
     } else if (list == NULL) {
@@ -28433,7 +28491,7 @@ will be an lvalue instead of the usual prvalue.
     } else {
       force_operand_to_constant_if_possible(&operand);
       if (is_expression_operand(&operand) &&
-          is_prototype_instantiation_context()) {
+          is_prototype_instantiation_or_expansion_context()) {
         /* In prototype instantiation contexts, we allow nonconstant
            expressions.  A diagnostic will most likely be issued if a real
            instantiation is performed. */
@@ -31172,7 +31230,6 @@ set to TRUE and FALSE is returned.
                                         conv_context,
                                         /*do_arg_dep_lookup=*/FALSE,
                                         /*use_pure_arg_dep_lookup=*/FALSE,
-                                        /*use_std_for_arg_dep_lookup=*/FALSE,
                                         oc_ctad,
                                         source_pos,
                                         (a_token_sequence_number)0,

@@ -727,6 +727,10 @@ static void gen_initializer_expr(an_expr_node_ptr expr,
                                  a_type_ptr       type,
                                  a_boolean        need_parens,
                                  a_boolean        mbr_fcn_default_arg_expr);
+static a_boolean gen_argument_list_no_parens(an_expr_node_ptr arg,
+                                             a_type_ptr       rout_type,
+                                             int              skip_num);
+static void handle_braced_init_list_ctor(an_expr_node_ptr arg);
 static void gen_dynamic_init(a_dynamic_init_ptr dip,
                              a_type_ptr         init_entity_type,
                              an_expr_node_ptr   assoc_expr,
@@ -986,7 +990,7 @@ static constexpr a_byte generated_precedence[(int)eok_last+1] = {
   PREC_POSTFIX,		/* eok_va_start_single_operand */
   PREC_LOWEST,		/* eok_lvalue */
   PREC_PREFIX,		/* eok_await */
-  PREC_PREFIX,		/* eok_yield */
+  PREC_ASSIGNMENT,	/* eok_yield */
   PREC_PRIMARY,		/* eok_splice */
   PREC_LOWEST,		/* eok_error */
   PREC_LOWEST		/* eok_last */
@@ -7260,14 +7264,12 @@ successfully emitted.
 #endif /* TEMPLATE_INSTANTIATIONS_IN_SOURCE_SEQUENCE_LISTS */
 #if BUILTIN_FUNCTIONS_ENABLED
     if (use_name_reference &&
-        (nrp->special_kind ==
-                (a_special_function_kind)sfk_builtin_operator_new ||
-         nrp->special_kind ==
-                (a_special_function_kind)sfk_builtin_operator_delete ||
-         nrp->special_kind ==
-                (a_special_function_kind)sfk_gnu_atomic_nongeneric_function ||
-         nrp->special_kind ==
-                   (a_special_function_kind)sfk_gnu_sync_concrete_function)) {
+        (special_kind_is(nrp, sfk_builtin_operator_new) ||
+         special_kind_is(nrp, sfk_builtin_operator_delete) ||
+         special_kind_is(nrp, sfk_builtin_current_exception) ||
+         special_kind_is(nrp, sfk_builtin_uncaught_exceptions) ||
+         special_kind_is(nrp, sfk_gnu_atomic_nongeneric_function) ||
+         special_kind_is(nrp, sfk_gnu_sync_concrete_function))) {
       /* These are special cases handled by gen_name_from_routine_node. */
       use_name_reference = FALSE;
     }  /* if */
@@ -7438,7 +7440,9 @@ qualified is TRUE, force the generation of a qualified name.
         (special_kind_is(nrp, sfk_gnu_sync_concrete_function) ||
          special_kind_is(nrp, sfk_gnu_atomic_nongeneric_function) ||
          special_kind_is(nrp, sfk_builtin_operator_new) ||
-         special_kind_is(nrp, sfk_builtin_operator_delete))) {
+         special_kind_is(nrp, sfk_builtin_operator_delete) ||
+         special_kind_is(nrp, sfk_builtin_current_exception) ||
+         special_kind_is(nrp, sfk_builtin_uncaught_exceptions))) {
       switch (nrp->special_kind) {
         case sfk_gnu_sync_concrete_function:
         case sfk_gnu_atomic_nongeneric_function:
@@ -7483,6 +7487,12 @@ qualified is TRUE, force the generation of a qualified name.
           break;
         case sfk_builtin_operator_delete:
           write_tok_str("__builtin_operator_delete");
+          break;
+        case sfk_builtin_current_exception:
+          write_tok_str("__builtin_current_exception");
+          break;
+        case sfk_builtin_uncaught_exceptions:
+          write_tok_str("__builtin_uncaught_exceptions");
           break;
         default:
           unexpected_condition();
@@ -7900,6 +7910,7 @@ compound literal.
 {
   a_boolean is_aggregate = FALSE, is_compound_literal_string = FALSE;
   a_boolean embed_directive_in_output = FALSE;
+  a_type_ptr initializer_type = literal_type;
 
 #if GNU_EXTENSIONS_ALLOWED
   check_assertion(dip == NULL || dip->is_compound_literal ||
@@ -7907,6 +7918,13 @@ compound literal.
 #else /* !GNU_EXTENSIONS_ALLOWED */
   check_assertion(dip == NULL || dip->is_compound_literal);
 #endif /* GNU_EXTENSIONS_ALLOWED */
+  if (literal_con == NULL && dip->is_creation_of_initializer_list_object) {
+    /* Use the backing array's initializer to recover the list elements.
+       Keep the literal type for the cast. */
+    dip = effective_dynamic_init_for_initializer_list_object(
+                                                       dip, &initializer_type);
+    dip = skip_constexpr_init_folding(dip);
+  }  /* if */
   if (literal_con != NULL) {
     if (literal_con->expr != NULL) {
       an_expr_node_ptr expr = skip_parens(literal_con->expr);
@@ -7920,6 +7938,7 @@ compound literal.
       }  /* if */
     }  /* if */
     literal_type = literal_con->type;
+    initializer_type = literal_type;
   } else if (dip->kind == (a_dynamic_init_kind)dik_constant ||
              dip->kind == (a_dynamic_init_kind)dik_nonconstant_aggregate) {
     /* Constant dynamic initializations are handled as constants. */
@@ -7970,8 +7989,7 @@ compound literal.
     }  /* if */
   }  /* if */
   if (!is_aggregate && !is_compound_literal_string) {
-    /* Scalar initialization.  Put an extra set of braces around the
-       initializer. */
+    /* Supply the braces for scalar and constructor initializers. */
     write_tok_ch('{');
   }  /* if */
   if (literal_con != NULL) {
@@ -7991,16 +8009,24 @@ compound literal.
         sub_con->explicit_cast_applied = FALSE;
       }  /* if */
     }  /* if */
-    gen_initializer_constant(literal_con, literal_type, transparent_case,
+    gen_initializer_constant(literal_con, initializer_type, transparent_case,
                              /*suppress_delims=*/FALSE);
     if (sub_con != NULL) {
       /* Restore the explicit-cast flags cleared above. */
       dip2->is_explicit_cast = TRUE;
       sub_con->explicit_cast_applied = TRUE;
     }  /* if */
+  } else if (dyn_init_is(dip, dik_constructor)) {
+    a_routine_ptr    ctor = dip->variant.constructor.ptr;
+    an_expr_node_ptr args = dip->variant.constructor.args;
+    handle_braced_init_list_ctor(args);
+    (void)gen_argument_list_no_parens(args, ctor == NULL ? NULL : ctor->type,
+                                      /*skip_num=*/0);
+  } else if (dyn_init_is(dip, dik_zero)) {
+    /* An empty braced initializer represents zero initialization. */
   } else {
     a_boolean parens_needed;
-    check_assertion(dip->kind == (a_dynamic_init_kind)dik_expression);
+    check_assertion(dyn_init_is(dip, dik_expression));
     parens_needed = expr_has_comma_operation(dip->variant.expression);
     gen_expr(dip->variant.expression, parens_needed,
              /*obj_expr_of_mfunc_operator=*/FALSE);
@@ -8535,6 +8561,20 @@ which constant is the value.
     /* Figure out the kind of aggregate so we can track the type as we
        work through constants. */
     type = skip_typerefs(type);
+    if (is_any_reference_type(type)) {
+      a_type_ptr  referenced_type = skip_typerefs(type_pointed_to(type));
+      if (type_is(referenced_type, tk_array) ||
+          is_immediate_vector_type(referenced_type) ||
+#if C99_IL_EXTENSIONS_SUPPORTED
+          type_is(referenced_type, tk_complex) ||
+#endif /* C99_IL_EXTENSIONS_SUPPORTED */
+          is_immediate_class_type(referenced_type)) {
+        /* The aggregate initializes the object bound to the reference, as in
+           "R{1, 2}" with R being "const int(&)[2]" (or a reference to a
+           vector, complex, or class type). */
+        type = referenced_type;
+      }  /* if */
+    }  /* if */
     switch (type->kind) {
       case tk_array:
 #if GNU_VECTOR_TYPES_ALLOWED
@@ -10693,10 +10733,6 @@ current access mode in the class.  Otherwise, do nothing.
 
 static void gen_temp_init(an_expr_node_ptr expr,
                           a_boolean        obj_expr_of_mfunc_operator);
-
-static a_boolean gen_argument_list_no_parens(an_expr_node_ptr arg,
-                                             a_type_ptr       rout_type,
-                                             int              skip_num);
 
 static void gen_custom_ms_attribute(an_ms_attribute_ptr msap)
 /*
@@ -19955,6 +19991,7 @@ sizeof_cases:
 #endif /* BUILTIN_FUNCTIONS_ENABLED */
     case enk_yield:
       /* yield expression: generate "co_yield <expr>". */
+      if (need_parens) write_tok_ch('(');
       write_tok_str("co_yield ");
       expr = expr->variant.await_info.operand;
       /* Skip nodes implementing the binding of the operand to the call. */
@@ -19985,13 +20022,26 @@ sizeof_cases:
          operand (which corresponds to the actual operand of the yield
          statement). */
       expr = expr->next->next;
-      gen_expression(expr);
+      /* The operand of co_yield is an assignment-expression, so it needs
+         parentheses only if it is a comma operation, e.g.,
+         "co_yield (f(), g())". */
+      gen_expr(expr, parens_may_be_needed(PREC_COMMA, expr),
+               /*obj_expr_of_mfunc_operator=*/FALSE);
+      if (need_parens) write_tok_ch(')');
       break;
     case enk_await:
+      if (need_parens) write_tok_ch('(');
       write_tok_str((msvc_is_generated_code_target &&
                      msvc_target_version_number < 1900) ? "__await "
                                                         : "co_await ");
-      gen_expression(expr->variant.await_info.operand);
+      /* The operand of co_await is a cast-expression, like the operand of
+         a unary operator, so it may need parentheses, e.g.,
+         "co_await (c ? x : y)". */
+      gen_expr(expr->variant.await_info.operand,
+               parens_may_be_needed(PREC_PREFIX,
+                                    expr->variant.await_info.operand),
+               /*obj_expr_of_mfunc_operator=*/FALSE);
+      if (need_parens) write_tok_ch(')');
       break;
     case enk_fold:
       gen_fold_expression(expr);
@@ -20306,6 +20356,59 @@ Generate code for the indicated range-based-for statement.
   gen_statement(statement->variant.range_based_for_loop.statement);
 }  /* gen_range_based_for_statement */
 
+
+static void gen_expansion_statement(a_statement_ptr statement)
+/*
+Generate code for the indicated expansion statement.
+*/
+{
+  an_expansion_stmt_info_ptr  expn_info = expn_info_of(statement);
+
+  if (expn_info->expansion_scope != NULL) {
+    push_name_context(expn_info->expansion_scope);
+  }  /* if */
+  write_tok_str("template for (");
+  if (expn_info->initialization != NULL) {
+    /* Generate the initialization statement. */
+    gen_init_statement_or_statement(
+                            get_for_init_statement(expn_info->initialization));
+  }  /* if */
+  gen_variable_decl(/*is_condition=*/FALSE, /*is_iterator=*/TRUE,
+                    /*for_init=*/FALSE, /*suppress_specifiers=*/FALSE,
+                    (a_boolean *)NULL);
+  write_tok_str(" : ");
+  if (expn_info->initializer_is_list) {
+    /* Generate the initializer list. */
+    write_tok_ch('{');
+    for (an_expr_node_ptr expr = expn_info->initializer;
+         expr != NULL;
+         expr = expr->next) {
+      if (expr != expn_info->initializer) {
+        write_tok_str(", ");
+      }  /* if */
+      skip_embedded_declarations();
+      gen_expr(expr, /*need_parens=*/expr_has_comma_operation(expr),
+               /*obj_expr_of_mfunc_operator=*/FALSE);
+    }  /* for */
+    write_tok_ch('}');
+  } else {
+    /* Generate the initializer expression. */
+    check_assertion(expn_info->initializer != NULL);
+    gen_expression(expn_info->initializer);
+  }  /* if */
+  write_tok_str(") ");
+  /* The body is a template definition even outside an ordinary template;
+     generate it in prototype form. */
+  Value_saver<a_boolean>  prototype_context_saver(
+                                    &in_prototype_instantiation_context, TRUE);
+  if (expn_info->iterator_scope != NULL) {
+    push_name_context(expn_info->iterator_scope);
+  }  /* if */
+  gen_statement(statement->variant.expansion_statement.statement);
+  if (expn_info->iterator_scope != NULL) pop_name_context();
+  if (expn_info->expansion_scope != NULL) pop_name_context();
+}  /* gen_expansion_statement */
+
 #if MICROSOFT_EXTENSIONS_ALLOWED
 
 static void gen_for_each_statement(a_statement_ptr statement)
@@ -20530,17 +20633,13 @@ Generate one of the predefined UPC pragmas.
 
 #endif /* UPC_EXTENSIONS_ALLOWED */
 
-static void gen_pragma(void)
+static void gen_pragma_entry(a_pragma_ptr pp)
 /*
-Generate a declaration for a pragma.  The current source sequence entry
-is the one associated with the pragma.
+Generate a declaration for the pragma pp.
 */
 {
-  a_pragma_ptr pp = ss_entry_ptr(curr_source_sequence_entry, a_pragma_ptr);
   a_boolean    saved_suppress_line_breaking = octl.suppress_line_breaking;
 
-  /* Advance past the source sequence entry for the pragma. */
-  adv_curr_source_sequence_entry();
   /* Ignore this entry if told to do so. */
   if (!pp->ignore_in_back_end) {
     octl.suppress_line_breaking = TRUE;
@@ -20614,7 +20713,64 @@ is the one associated with the pragma.
     }  /* if */
     octl.suppress_line_breaking = saved_suppress_line_breaking;
   }  /* if */
+}  /* gen_pragma_entry */
+
+
+static void gen_pragma(void)
+/*
+Generate a declaration for a pragma.  The current source sequence entry
+is the one associated with the pragma.
+*/
+{
+  a_pragma_ptr pp = ss_entry_ptr(curr_source_sequence_entry, a_pragma_ptr);
+
+  /* Advance past the source sequence entry for the pragma. */
+  adv_curr_source_sequence_entry();
+#if GNU_EXTENSIONS_ALLOWED
+  if (pp->kind == pk_gcc_next_statement) {
+    /* A GCC loop pragma (e.g., "#pragma GCC unroll") is generated in front
+       of the statement to which it is bound (see gen_gcc_statement_pragmas)
+       instead. */
+  } else
+#endif /* GNU_EXTENSIONS_ALLOWED */
+  /* Do not insert code here. */
+  {
+    gen_pragma_entry(pp);
+  }
 }  /* gen_pragma */
+
+
+#if GNU_EXTENSIONS_ALLOWED
+
+static void gen_gcc_statement_pragmas(a_statement_ptr statement)
+/*
+Generate any GCC loop pragmas (e.g., "#pragma GCC unroll") that are bound to
+the given statement.  These must be next to the statement (see
+gen_statement_full for their order relative to its attributes), so they are
+generated here rather than at their source sequence entries (see gen_pragma).
+*/
+{
+  if (!statement->has_associated_pragma) {
+    /* No pragmas are bound to the statement. */
+  } else if (innermost_function_scope == NULL ||
+             in_file_scope(statement)) {
+    /* The pragmas are on the list of a file or namespace scope, which
+       find_assoc_pragma locates through the front end's scope stack.  That
+       stack is no longer valid here. */
+  } else {
+    a_pragma_ptr pp = NULL;
+    while ((pp = find_assoc_pragma((char *)statement, iek_statement,
+                                   innermost_function_scope, pp)) != NULL) {
+      if (pp->kind == pk_gcc_next_statement) {
+        gen_pragma_entry(pp);
+        /* Resume the output at the position of the statement. */
+        set_output_position(&statement->position);
+      }  /* if */
+    }  /* while */
+  }  /* if */
+}  /* gen_gcc_statement_pragmas */
+
+#endif /* GNU_EXTENSIONS_ALLOWED */
 
 
 static void write_tok_str_if_nonnull(a_const_char *str)
@@ -22471,7 +22627,20 @@ one that yields the value) of a statement expression.
     /* Adjust the output position to match the statement position. */
     set_output_position(&statement->position);
   }  /* if */
+#if GNU_EXTENSIONS_ALLOWED
+  /* Generate any GCC loop pragmas bound to the statement.  Clang requires
+     them to precede the attributes of the loop, but GCC requires them to
+     follow those attributes (e.g., "[[likely]] #pragma GCC unroll 4 for"). */
+  if (clang_is_generated_code_target) {
+    gen_gcc_statement_pragmas(statement);
+  }  /* if */
+#endif /* GNU_EXTENSIONS_ALLOWED */
   gen_attributes(statement->attributes, al_prefix, /*primary_only=*/FALSE);
+#if GNU_EXTENSIONS_ALLOWED
+  if (!clang_is_generated_code_target) {
+    gen_gcc_statement_pragmas(statement);
+  }  /* if */
+#endif /* GNU_EXTENSIONS_ALLOWED */
   switch (kind) {
     case stmk_empty:
       write_tok_ch(';');
@@ -22586,6 +22755,10 @@ one that yields the value) of a statement expression.
     case stmk_range_based_for:
       /* range-based-for statement. */
       gen_range_based_for_statement(statement);
+      break;
+    case stmk_expansion_statement:
+      /* Expansion statement. */
+      gen_expansion_statement(statement);
       break;
 #if MICROSOFT_EXTENSIONS_ALLOWED
     case stmk_for_each:
@@ -23212,6 +23385,12 @@ when possible.
       use_func_notation_cast = FALSE;
       unnamed_type_case = TRUE;
     }  /* if */
+    if (dip->is_auto_cast) {
+      /* The cast was written "auto(x)" or "auto{x}", so put it out that way
+         (the type might not be nameable, e.g., if it is a closure type). */
+      use_func_notation_cast = TRUE;
+      unnamed_type_case = FALSE;
+    }  /* if */
     /* We've now decided whether or not we want to use a functional-notation
        cast.  Change that decision in some cases to deal with deficiencies
        in some target compilers. */
@@ -23266,9 +23445,13 @@ when possible.
       /* Use a functional-notation cast. */
 output_functional_notation_cast:
       octl.suppress_template_args = suppress_template_args;
-      gen_type_reference(init_entity_type, /*suppress_typename_kwd=*/FALSE,
-                         /*is_declaration=*/FALSE,
-                         /*suppress_elab_type_spec=*/TRUE);
+      if (dip->is_auto_cast) {
+        write_tok_str("auto");
+      } else {
+        gen_type_reference(init_entity_type, /*suppress_typename_kwd=*/FALSE,
+                           /*is_declaration=*/FALSE,
+                           /*suppress_elab_type_spec=*/TRUE);
+      }  /* if */
       octl.suppress_template_args = saved_suppress_template_args;
       /* In a case like "auto x = T{};", braced-init will be FALSE,
          reflecting the use of the "=" in the initializer.  However, if T
@@ -23377,18 +23560,9 @@ output_functional_notation_cast_arguments:
   } else if (dip->is_compound_literal) {
     /* This is a compound literal, a C99 feature that is also available
        in some C++ modes. */
-    if (dip->kind == (a_dynamic_init_kind)dik_constructor) {
-      /* Handle this case directly, since we'll need the logic below for
-         generating the constructor invocation.  Just generate the cast
-         part of the compound literal notation and fall through to process
-         the constructor call. */
-      gen_cast(init_entity_type);
-    } else {
-      /* Handle non-constructor cases. */
-      gen_compound_literal((a_constant_ptr)NULL, dip, init_entity_type,
-                           /*transparent_case=*/FALSE);
-      goto end_of_routine;
-    }  /* if */
+    gen_compound_literal((a_constant_ptr)NULL, dip, init_entity_type,
+                         /*transparent_case=*/FALSE);
+    goto end_of_routine;
   }  /* if */
   /* Now put out an expression for the dynamic init entry.  For a cast, the
      cast prefix has been put out above, and the code below is putting out
@@ -23404,9 +23578,11 @@ output_functional_notation_cast_arguments:
       /* Constant (simple or aggregate). */
       con = dip->variant.constant.ptr;
       if (is_reference_type(init_entity_type) &&
+          !con->explicit_cast_applied &&
           !((assoc_expr != NULL && is_glvalue_node(assoc_expr)) ||
             is_reference_type(con->type))) {
-        /* A reference initialized by a prvalue. */
+        /* A reference initialized by a prvalue (other than by a cast like
+           "R{1, 2}", which is put out with the reference type). */
         a_type_ptr referred_to_type = type_pointed_to(init_entity_type);
         if (is_array_type(referred_to_type) ||
             (is_class_struct_union_type(referred_to_type) &&
@@ -23927,7 +24103,12 @@ Output the initializer, if any, for the indicated variable.
             }  /* if */
           } else {
             dip = expr->variant.init.dynamic_init;
-            init_type = expr->type;
+            /* As in gen_temp_init, use the type of a braced cast as written
+               (e.g., a reference type, as in "R{1, 2}"). */
+            init_type = expr->variant.init.source.type;
+            if (init_type == NULL) {
+              init_type = expr->type;
+            }  /* if */
             goto handle_dynamic_init;
           }  /* if */
         } else if (con->explicit_parentheses_on_aggregate &&
@@ -24631,7 +24812,8 @@ this one is such a continuation.
     adjust_current_namespace(orig_scope, common_scope);
   }  /* if */
   var->declaration_has_been_put_out = TRUE;
-  if (var->declared_with_auto_type_specifier && !for_init &&
+  if (var->declared_with_auto_type_specifier &&
+      !for_init && !is_condition && !is_iterator &&
       is_immediate_class_type(unqual_var_type) &&
       unqual_var_type->variant.class_struct_union.extra_info->
                                                      is_lambda_closure_class &&

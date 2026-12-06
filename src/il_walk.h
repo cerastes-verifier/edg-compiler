@@ -179,9 +179,9 @@ typedef void a_type_list_processing_routine(a_type_ptr type_list);
 typedef a_type_list_processing_routine *a_type_list_processing_routine_ptr;
 
 extern void process_local_types(
-                   a_scope_ptr                        scope,
-                   a_type_list_processing_routine_ptr list_processing_routine);
-
+         a_scope_ptr                        scope,
+         a_type_list_processing_routine_ptr list_processing_routine,
+         a_boolean                          skip_expansion_prototypes = FALSE);
 
 /*
 Types for expression and statement traversal routines.
@@ -356,6 +356,11 @@ typedef struct an_expr_or_stmt_traversal_block {
 			   including by process_expr, or by traverse_expr on
 			   a type that is not pointed-to directly by the
 			   expression passed to traverse_expr.) */
+  /* Field used by expansion_initializer_is_dependent: */
+  a_boolean	ignore_retained_expansion_operands;
+			/* If TRUE, a generic designator constant and an
+			   overload set retained for target-directed
+			   resolution do not make an expression dependent. */
   /* Fields used by examine_expr_for_unordered_temp_inits: */
   a_boolean	set_unordered_on_dynamic_inits;
 			/* If TRUE, set the "unordered" flag in dynamic
@@ -387,9 +392,16 @@ typedef struct an_expr_or_stmt_traversal_block {
 			/* TRUE if expr_complete_object_type was called
 			   to determine the object type for a virtual function
 			   call. */
-  /* Fields used by is_glvalue_for_auto_object: */
+  /* Fields used by is_glvalue_for_auto_object and
+     is_address_of_auto_object: */
   a_boolean	is_temp;
 			/* TRUE if the underlying object is a temporary. */
+  a_boolean	look_for_temporaries;
+			/* TRUE if a temporary anywhere on the addressing
+			   path (e.g., in either operand of a "?" operator,
+			   a class prvalue whose member is selected, or an
+			   array prvalue) should be reported in preference
+			   to a local variable. */
 #if HANDLE_VIRTUAL_BASES_IN_COMPLETE_CTOR_DTORS
   a_variable_ptr
 		orig_params;

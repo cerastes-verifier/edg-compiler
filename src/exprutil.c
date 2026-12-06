@@ -73,6 +73,9 @@ static a_boolean is_unmodifiable_initonly_field_operand(
 static void mark_init_component_as_permanently_allocated(
                                                        an_init_component *icp);
 static void prep_generic_init_component_list(an_arg_list_elem_ptr list);
+static void make_template_param_object_operand(a_constant_ptr  cp,
+                                               an_operand      *operand,
+                                               a_boolean       copy_constant);
 
 
 /*
@@ -1769,6 +1772,7 @@ as in a decltype.
   new_entry->range_based_for_range |= old_entry->range_based_for_range;
   new_entry->in_constant_array_dimension |=
                                        old_entry->in_constant_array_dimension;
+  new_entry->expansion_initializer |= old_entry->expansion_initializer;
   if (direct) {
     new_entry->evaluated = old_entry->evaluated;
     new_entry->potentially_evaluated = old_entry->potentially_evaluated;
@@ -1893,6 +1897,7 @@ is pushed regardless of any of the other factors.
   new_entry->range_based_for_range = FALSE;
   new_entry->in_constant_array_dimension = FALSE;
   new_entry->is_enumerator_value = FALSE;
+  new_entry->expansion_initializer = FALSE;
   new_entry->const_eval_reattempt_state = {};
   new_entry->dynamic_init_dtor_fixup_list = NULL;
   new_entry->nested_construct_depth = 0;
@@ -4890,6 +4895,31 @@ rescan_info is NULL or no default information is available, abort.
 }  /* get_expr_rescan_info */
 
 
+void make_operand_from_copied_expr(an_expr_node_ptr          expr,
+                                   an_expr_copy_options_set  options,
+                                   an_operand                *operand)
+/*
+Make *operand from expr, which has already been analyzed, copying it with
+options.  A copied constant remains a constant operand so that, e.g., null
+pointer constants and string literals keep their classification.  Any operand
+information recorded for a possible rescan is restored; the caller sets the
+operand position.
+*/
+{
+  an_expr_node_ptr               copy = copy_expr_tree(expr, options);
+  an_expr_rescan_info_entry_ptr  eriep = expr->extra.rescan_info;
+
+  if (is_constant_node(copy)) {
+    make_constant_operand(node_constant(copy), operand);
+  } else {
+    make_lvalue_or_rvalue_expression_operand(copy, operand);
+  }  /* if */
+  if (eriep != NULL) {
+    restore_operand_info_from_expr_rescan_info_entry(operand, eriep);
+  }  /* if */
+}  /* make_operand_from_copied_expr */
+
+
 void make_rescan_operand_full(
                              an_expr_node_ptr         expr,
                              a_rescan_control_block   *rcblock,
@@ -4913,6 +4943,8 @@ in *bound_function_selector.
   an_expr_node_ptr              orig_expr = expr;
   an_expr_node_ptr              expr_copy = NULL;
   a_boolean                     rescanned_case = FALSE;
+  a_boolean                     is_template_param_object = FALSE;
+  a_boolean                     is_template_param_lvalue = FALSE;
   a_constant_ptr                constant = local_constant();
   a_constant_ptr                alloc_con = NULL;
   an_expr_rescan_info_entry_ptr eriep;
@@ -4964,11 +4996,50 @@ in *bound_function_selector.
       /* The operand was already built above. */
     } else {
       if (expr_copy == NULL) {
-        /* The result is a constant, so return a constant operand. */
-        if (alloc_con != NULL) {
-          make_constant_operand(alloc_con, operand);
+        a_constant_ptr  cp = alloc_con != NULL ? alloc_con : constant;
+        if (is_constant_node(expr) &&
+            constant_is(node_constant(expr), ck_template_param) &&
+            tpck_is(node_constant(expr), tpck_param) &&
+            constant_is(cp, ck_aggregate)) {
+          /* A C++20 nontype template parameter of class type has been
+             replaced by its argument value.  As when such a parameter is
+             referenced in an instantiation (see make_sym_constant_operand),
+             the result is an lvalue designating the template parameter
+             object.  That object is identified by the argument value
+             itself, i.e., without the "const" that substitution adds to
+             the value. */
+          if (cp != constant) {
+            /* cp may be the template argument itself (if the argument value
+               was produced by an earlier substitution), so it must not be
+               modified. */
+            copy_constant(cp, constant);
+            cp = constant;
+          }  /* if */
+          if (cp->variant.aggregate.added_const_for_template_param) {
+            cp->type = remove_qualifiers(cp->type, TQ_CONST);
+            cp->variant.aggregate.added_const_for_template_param = FALSE;
+          }  /* if */
+          make_template_param_object_operand(cp, operand,
+                                             /*copy_constant=*/TRUE);
+          is_template_param_object = TRUE;
         } else {
-          make_constant_operand(constant, operand);
+          /* The result is a constant, so return a constant operand. */
+          make_constant_operand(cp, operand);
+          if (constant_is(cp, ck_template_param) &&
+              is_operation_node(orig_expr) &&
+              node_operator_is(orig_expr, eok_lvalue) &&
+              orig_expr->variant.operation.operands == expr) {
+            /* A reference to a C++20 nontype template parameter of class
+               type that is still a template parameter after substitution
+               (e.g., when an enclosing template is instantiated): Keep it
+               an lvalue, as it was originally (see make_sym_constant_operand),
+               so that it can later be identified as an id-expression
+               designating the template parameter object. */
+            change_template_param_constant_operand_to_lvalue(
+                                        operand,
+                                        !is_template_dependent_type(cp->type));
+            is_template_param_lvalue = TRUE;
+          }  /* if */
         }  /* if */
       } else {
         /* Return an expression operand. */
@@ -4991,6 +5062,16 @@ in *bound_function_selector.
     } else {
       /* Normal case: restore everything. */
       restore_operand_info_from_expr_rescan_info_entry(operand, eriep);
+    }  /* if */
+    if ((is_template_param_object || is_template_param_lvalue) &&
+        orig_expr->extra.rescan_info != NULL) {
+      /* The rescan information on the template parameter constant was
+         saved before the reference was identified as an id-expression
+         (possibly parenthesized).  That is recorded on the node that makes
+         the reference an lvalue (see make_sym_constant_operand), and it
+         matters, e.g., for decltype. */
+      restore_operand_id_details(operand,
+                                 &orig_expr->extra.rescan_info->saved_operand);
     }  /* if */
   }  /* if */
   release_local_constant(&constant);
@@ -5786,6 +5867,21 @@ information on the template parameter substitutions to be done.
 }  /* rescan_expr_as_arg_list_elem */
 
 
+an_init_component_ptr copy_designator_init_component(an_init_component_ptr icp)
+/*
+Return a newly allocated copy of the designator component icp.  Field and
+array designations can be shared with the original component because they
+do not require substitution.
+*/
+{
+  an_init_component_ptr  copy_icp = alloc_init_component(ick_designator);
+
+  check_assertion(is_designator_component(icp));
+  copy_icp->variant.designator = icp->variant.designator;
+  return copy_icp;
+}  /* copy_designator_init_component */
+
+
 static an_init_component_ptr rescan_init_component_list(
                                             an_init_component_ptr  list_icp,
                                             a_rescan_control_block *rcblock)
@@ -5819,9 +5915,7 @@ list, not an argument list, so it may include designators.
            in terms of a name (symbol header pointer) it doesn't need to
            be substituted.  Likewise the array designator just has an index
            number (or two), which isn't changed by substitution. */
-        copy_icp = alloc_init_component(
-                                      (an_init_component_kind)ick_designator);
-        copy_icp->variant.designator = icp->variant.designator;
+        copy_icp = copy_designator_init_component(icp);
       } else {
         /* Other kinds of entries; rescan in the usual way. */
         copy_icp = rescan_init_component(icp, rcblock);
@@ -6317,7 +6411,7 @@ the current context.
      expression will need to be successfully interpreted later on anyway. */
   if (!expr_stack->suppress_constexpr_call_folding &&
       ((curr_expr_is_evaluated() &&
-        ((!is_prototype_instantiation_context() &&
+        ((!is_prototype_instantiation_or_expansion_context() &&
           curr_expr_kind() >= (int)ek_template_arg) ||
          scope_is(&scope_stack_top(), sck_template_declaration))) ||
        (expr_stack->in_noexcept_operand_expression &&
@@ -6440,12 +6534,8 @@ the given operand to a prvalue (without updating the original expression tree).
     }  /* if */
     restore_operand_details(operand, &orig_operand);
     result = TRUE;
-  } else if ((is_prototype_instantiation_context() ||
-             (microsoft_mode && in_ms_nonreal_class_instantiation()) ||
-              scope_stack_top().alias_in_template_decl ||
-              (scope_stack_top().in_nonreal_instantiation &&
-               !scope_stack_top().is_rescan)) &&
-               operand_is_instantiation_dependent(operand)) {
+  } else if (is_uninstantiated_dependent_expr_context() &&
+             operand_is_instantiation_dependent(operand)) {
     /* In template-dependent contexts, assume the expression might become
        constant after instantiation. */
     make_template_param_expr_constant_operand(operand);
@@ -6454,10 +6544,7 @@ the given operand to a prvalue (without updating the original expression tree).
     result = FALSE;
     if (must_be_constant) {
       if (expr_error_should_be_issued()) {
-        a_diagnostic_ptr  dp;
-        dp = pos_start_error(ec_expr_not_constant, &operand->position);
-        add_more_info_list(dp, &diag_list);
-        end_diagnostic(dp);
+        error_with_notes(ec_expr_not_constant, &operand->position, &diag_list);
       }  /* if */
       make_error_operand(operand);
     }  /* if */
@@ -6764,20 +6851,14 @@ Extract the constant value from the operand *operand and place it in
           if (!curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
             constant->expr = NULL;
           }  /* if */
-        } else if ((is_prototype_instantiation_context() ||
-                    (microsoft_mode && in_ms_nonreal_class_instantiation()) ||
-                    scope_stack_top().alias_in_template_decl ||
-                   (scope_stack_top().in_nonreal_instantiation &&
-                     !scope_stack_top().is_rescan)) &&
+        } else if (is_uninstantiated_dependent_expr_context() &&
                    operand_is_instantiation_dependent(operand)) {
           make_template_param_constant_from_operand(operand, constant,
                                                     (a_type_ptr)NULL);
         } else {
           if (expr_error_should_be_issued()) {
-            a_diagnostic_ptr  dp;
-            dp = pos_start_error(ec_expr_not_constant, &operand->position);
-            add_more_info_list(dp, &diag_list);
-            end_diagnostic(dp);
+            error_with_notes(ec_expr_not_constant, &operand->position,
+                             &diag_list);
           }  /* if */
           set_error_constant(constant);
         }  /* if */
@@ -7233,7 +7314,8 @@ the description of the remaining parameters.
        /* Exclude constant-expressions, because those will be handled when
           the expression is complete. */
        (!curr_expr_kind_is_const() || check_constexpr)) ||
-      ctor->is_consteval) {
+      (ctor->is_consteval &&
+       !is_prototype_instantiation_or_expansion_context())) {
     a_boolean need_backing_expr =
                      curr_expr_kind_is_one_in_which_const_exprs_are_recorded();
     if (fold_constexpr_ctor(ctor_dip, need_backing_expr, check_constexpr,
@@ -8467,11 +8549,15 @@ STATIC_THREAD a_template_param_object_map
 			   object. */
 
 static void make_template_param_object_operand(a_constant_ptr  cp,
-                                               an_operand      *operand)
+                                               an_operand      *operand,
+                                               a_boolean       copy_constant)
 /*
 Make operand an lvalue expression operand for the template parameter object
 associated with the constant cp.  If needed, create that object (as a variable
-entry).
+entry).  copy_constant is TRUE if cp is a local constant (rather than an
+allocated IL constant): If the object is created, its value is then a copy of
+cp, including its subconstants (which may be shared with other constants),
+allocated in the file scope memory region.
 */
 {
   a_constant_handle  ch = { cp };
@@ -8480,6 +8566,15 @@ entry).
   if (vp == NULL) {
     a_symbol_ptr  sym = make_template_param_object_sym(&error_position);
     a_type_ptr    vtp = cp->type;
+    if (copy_constant) {
+      a_memory_region_number  region_to_switch_back_to;
+      switch_to_file_scope_region(&region_to_switch_back_to);
+      cp = copy_constant_full(cp, (a_constant *)NULL,
+                              CE_SRC_CONSTANT_IS_NOT_ALLOC_IN_IL);
+      switch_back_to_original_region(region_to_switch_back_to);
+      break_constant_source_corresp(cp);
+      ch.ptr = cp;
+    }  /* if */
     vp = make_variable(vtp, sc_unspecified, DEPTH_OF_FILE_SCOPE);
     vp->is_template_param_object = TRUE;
     vp->is_constexpr = TRUE;
@@ -8490,6 +8585,18 @@ entry).
     template_param_objects->map(ch, vp);
     sym->variant.variable.ptr = vp;
   }  /* if */
+  make_template_param_object_variable_operand(vp, operand);
+}  /* make_template_param_object_operand */
+
+
+void make_template_param_object_variable_operand(a_variable_ptr  vp,
+                                                 an_operand      *operand)
+/*
+Make operand a (const) lvalue expression operand for the template parameter
+object vp.
+*/
+{
+  check_assertion(vp->is_template_param_object);
   /* Making an operand for the object is a use of it and because the object
      is an inline variable its definition must then be emitted here.  The
      usual symbol reference path does not record that because the object is
@@ -8503,7 +8610,7 @@ entry).
   check_assertion(is_expression_operand(operand));
   operand->variant.expression->type = operand->type;
   (void)make_node_from_operand(operand);
-}  /* make_template_param_object_operand */
+}  /* make_template_param_object_variable_operand */
 
 
 void make_sym_constant_operand(a_symbol_ptr sym,
@@ -8541,7 +8648,8 @@ The position of the current token will be used as the operand position.
     /* A C++20 nontype template parameter instantiated with a class type
        constant.  Create a variable operand referring to the underlying
        template parameter object. */
-    make_template_param_object_operand(con_ptr, operand);
+    make_template_param_object_operand(con_ptr, operand,
+                                       /*copy_constant=*/FALSE);
   } else {
     /* Normal (non-reference) case. */
     make_constant_operand(&constant, operand);
@@ -10112,15 +10220,15 @@ Convert the indicated operand (which must be an indefinite function) to
 a constant operand representing an unknown dependent function.  The
 value category of the operand is preserved unless force_to_rvalue is
 TRUE, in which case the result is a prvalue.  This is used in
-prototype instantiations when the function to be selected is not
-known.
+prototype instantiations and retained expansion initializers when the
+function to be selected is not known.  An expansion initializer need not be
+in a template-dependent context, so only the operand kind is checked here.
 */
 {
   a_boolean  was_lvalue = is_a_function_designator(operand);
   an_operand orig_operand;
 
-  check_assertion(is_indefinite_function_operand(operand) &&
-                  is_template_dependent_context());
+  check_assertion(is_indefinite_function_operand(operand));
   orig_operand = *operand;
   make_unknown_dependent_function_operand(operand->symbol,
                                           (a_boolean)operand->is_template_id,
@@ -14130,7 +14238,7 @@ lvalue.  If there is an error, change the operand to an error operand.
       (!is_const_qualified_type(type) ||
        ((gpp_version_is(<140000) || clang_version_is(<100000) ||
          microsoft_mode) &&
-        is_prototype_instantiation_context()))) {
+        is_prototype_instantiation_or_expansion_context()))) {
 #if MICROSOFT_EXTENSIONS_ALLOWED
     a_boolean is_static_initonly_field;
     if (cli_or_cx_enabled &&
@@ -15600,29 +15708,28 @@ of a subscript operation).
                     operand_2->variant.constant.folded_statement_expression;
         }  /* if */
       }  /* if */
-    } else if (op == eok_lor && constexpr_enabled &&
+    } else if ((op == eok_lor || op == eok_land) && constexpr_enabled &&
                !expr_stack->possible_rescan_context &&
                is_constant_operand(operand_1) &&
                constant_bool_value_known_at_compile_time(
                                                &operand_1->variant.constant) &&
-               !op_is_false_constant(operand_1)) {
-      /* (1 || nonconstant) produces true in C++11. */
-      eliminate_stmt_expr_refs_if_operand_dropped(operand_2);
+               op_is_false_constant(operand_1) == (op == eok_land)) {
+      /* The left operand determines the value of the operation.  Preserve
+         statement-expression entries if the right operand will appear in
+         the backing expression. */
+      a_boolean  record_backing_expr =
+                     curr_expr_kind_is_one_in_which_const_exprs_are_recorded();
+      if (!record_backing_expr) {
+        eliminate_stmt_expr_refs_if_operand_dropped(operand_2);
+      }  /* if */
       discard_operand(operand_2);
-      make_integer_constant_operand(result, (a_host_large_integer)1);
+      make_integer_constant_operand(result,
+                                    (a_host_large_integer)(op == eok_lor));
       cast_operand(result_type, result, /*is_implicit_cast=*/TRUE);
-      did_not_fold = FALSE;
-    } else if (op == eok_land && constexpr_enabled &&
-               !expr_stack->possible_rescan_context &&
-               is_constant_operand(operand_1) &&
-               constant_bool_value_known_at_compile_time(
-                                               &operand_1->variant.constant) &&
-               op_is_false_constant(operand_1)) {
-      /* (0 && nonconstant) produces false in C++11. */
-      eliminate_stmt_expr_refs_if_operand_dropped(operand_2);
-      discard_operand(operand_2);
-      make_integer_constant_operand(result, (a_host_large_integer)0);
-      cast_operand(result_type, result, /*is_implicit_cast=*/TRUE);
+      if (record_backing_expr) {
+        result->variant.constant.folded_statement_expression =
+                                         expr_stack->statement_expression_seen;
+      }  /* if */
       did_not_fold = FALSE;
 #if GNU_EXTENSIONS_ALLOWED
     } else if ((op == eok_pdiff || op == eok_eq || op == eok_ne) &&
@@ -16362,14 +16469,38 @@ enclosed list.
 }  /* make_braced_init_list_operand */
 
 
-static an_expr_node_ptr make_braced_init_expr_from_arg_list_elem(
-                                                     an_arg_list_elem_ptr alep)
+void make_braced_init_operand_from_list(
+                                      an_init_component_ptr  list,
+                                      an_operand             *position_operand,
+                                      an_operand             *operand)
 /*
-Make an enk_braced_init_list expression node from the given argument list
-entry (which is an ick_braced entry) and return a pointer to it.
-enk_braced_init_list nodes are used in template prototype
-instantiations; in other contexts initializer lists always resolve to
-some other kind of expression (e.g., a constructor call).
+Make an ok_braced_init_list operand whose brace-enclosed list is list.  The
+brace positions are taken from position_operand, the saved operand for the
+corresponding enk_braced_init_list expression.
+*/
+{
+  an_init_component_ptr  icp = alloc_init_component(ick_braced);
+
+  /* Rescan information can subsequently replace the original braced-init-list
+     operand with an expression operand. */
+  if (is_braced_init_list_operand(position_operand)) {
+    icp->contains_designator = position_operand->variant.braced_init_list
+                                               ->contains_designator;
+  }  /* if */
+  icp->variant.braced.list = list;
+  icp->variant.braced.start_pos = position_operand->position;
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+  icp->variant.braced.end_pos = position_operand->end_position;
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  make_braced_init_list_operand(icp, operand);
+}  /* make_braced_init_operand_from_list */
+
+
+an_expr_node_ptr alloc_braced_init_list_expr(an_arg_list_elem_ptr alep)
+/*
+Allocate an enk_braced_init_list expression node for the braced init
+component alep and set its type, positions, pack-expansion indication, and
+rescan information.  The caller fills in the element list.
 */
 {
   an_expr_node_ptr   node;
@@ -16380,9 +16511,7 @@ some other kind of expression (e.g., a constructor call).
 
   check_assertion(is_braced_init_component(alep));
   node = alloc_expr_node((an_expr_node_kind)enk_braced_init_list);
-  node->variant.braced_init_list =
-              make_expr_list_from_argument_list(alep->variant.braced.list,
-                                                /*dependent_expression=*/TRUE);
+  node->variant.braced_init_list = NULL;
   node->type = type_of_unknown_templ_param_nontype;
   if (alep->pack_expansion_descr != NULL) {
     node->is_pack_expansion = TRUE;
@@ -16396,6 +16525,22 @@ some other kind of expression (e.g., a constructor call).
     dummy_operand.pack_expansion_descr = alep->pack_expansion_descr;
     save_operand_info_in_expr_rescan_info_entry(&dummy_operand, node);
   }  /* if */
+  return node;
+}  /* alloc_braced_init_list_expr */
+
+
+static an_expr_node_ptr make_braced_init_expr_from_arg_list_elem(
+                                                     an_arg_list_elem_ptr alep)
+/*
+Make an enk_braced_init_list expression node from the braced argument list
+entry alep for a template prototype instantiation and return a pointer to it.
+*/
+{
+  an_expr_node_ptr  node = alloc_braced_init_list_expr(alep);
+
+  node->variant.braced_init_list =
+              make_expr_list_from_argument_list(alep->variant.braced.list,
+                                                /*dependent_expression=*/TRUE);
   return node;
 }  /* make_braced_init_expr_from_arg_list_elem */
 
@@ -17663,6 +17808,12 @@ be returned for a C mode const variable.
        specializations (but not out-of-class definitions) so to more
        closely match their behavior we accept out-of-class definitions if
        they are constexpr. */
+  } else if (var->is_expansion_iterator &&
+             scope_stack_top().in_expansion_statement_body) {
+    /* A name introduced by the for-range-declaration of an expansion statement
+       is value-dependent (N5050 [temp.dep.constexpr]/2.4). */
+    con_val = alloc_constant(ck_template_param);
+    make_template_param_expr_constant(var_rvalue_expr(var), con_val);
   } else if ((!C_mode() || allow_C_mode_const_var) &&
               is_potentially_constant_valued_variable(var)) {
     if (var->source_corresp.is_class_member &&
@@ -17680,7 +17831,7 @@ be returned for a C mode const variable.
        function-local as well). */
     con_val = initializer_constant(var);
     if (con_val == NULL && gpp_mode &&
-        var->init_kind == (an_init_kind)initk_none &&
+        var->init_kind == initk_none &&
         var->source_corresp.is_class_member &&
         !var->is_member_constant &&
         parent_class_of(var)->variant.class_struct_union.is_nonreal_class &&
@@ -17689,7 +17840,18 @@ be returned for a C mode const variable.
          in-class initializer as a constant-expression during the prototype
          instantiation of its class.  In a real instantiation, the out-of-class
          definition must be present. */
-      con_val = alloc_constant((a_constant_repr_kind)ck_template_param);
+      con_val = alloc_constant(ck_template_param);
+      make_template_param_expr_constant(var_rvalue_expr(var), con_val);
+    } else if (con_val == NULL && !constexpr_enabled && var->is_nonreal &&
+               var->init_kind == initk_none &&
+               var->template_info != NULL &&
+               var->template_info->template_arg_list != NULL) {
+      /* A variable template instance with template-dependent arguments
+         (e.g., "vt<T>" in a template), whose value is not known until
+         instantiation.  A pre-C++11 constant expression (where variable
+         templates are an extension) requires a constant here, so treat
+         the reference as a template-dependent constant. */
+      con_val = alloc_constant(ck_template_param);
       make_template_param_expr_constant(var_rvalue_expr(var), con_val);
     }  /* if */
     if (!C_mode() && !constexpr_enabled && strict_ansi_mode &&
@@ -18635,8 +18797,9 @@ If it indicates a destructor, add it to the current object lifetime.
        on the assumption that a back end will generate the dead code, but we
        don't need to put the entry on the destructions list or generate the
        cleanup code. */
-    a_boolean  block_lifetime = expr_stack->range_based_for_range &&
-                                extended_range_based_for_lifetime;
+    a_boolean  block_lifetime = expr_stack->expansion_initializer ||
+                                (expr_stack->range_based_for_range &&
+                                 extended_range_based_for_lifetime);
     if (curr_expr_kind_is_const()) {
       /* In constant-expression contexts, we do not have to generate code for
          the destruction either.  (Pre-C++11 that is an error if the
@@ -19809,7 +19972,7 @@ set to reflect whether the call was folded or not.
         if (is_gnu_builtin_function(rp) &&
             is_foldable_gnu_builtin_function(rp, (a_boolean *)NULL)) {
           /* Some __builtin_xxx functions act as constant-expressions. */
-          if (!is_prototype_instantiation_context() ||
+          if (!is_prototype_instantiation_or_expansion_context() ||
               !operand_is_instantiation_dependent(result)) {
             call_folded_to_constant = fold_gnu_call_if_possible(
                                                   result, function_call_node);
@@ -24110,7 +24273,6 @@ If get_routine is non-NULL, *get_routine is set to a pointer to the
                                        &arg_list,
                                        /*do_arg_dep_lookup=*/FALSE,
                                        /*use_pure_arg_dep_lookup=*/FALSE,
-                                       /*use_std_for_arg_dep_lookup=*/FALSE,
                                        /*try_surrogate_functions=*/FALSE,
                                        /*is_property=*/TRUE,
                                        /*compiler_generated=*/TRUE,
@@ -24304,7 +24466,6 @@ to TRUE and *result becomes an error operand.
                                           &arg_list,
                                           /*do_arg_dep_lookup=*/FALSE,
                                           /*use_pure_arg_dep_lookup=*/FALSE,
-                                          /*use_std_for_arg_dep_lookup=*/FALSE,
                                           /*try_surrogate_functions=*/FALSE,
                                           /*is_property=*/FALSE,
                                           /*compiler_generated=*/TRUE,
@@ -24463,7 +24624,8 @@ void call_named_member_function(an_operand           *selector_operand,
                                 a_template_arg_ptr   templ_arg_list,
                                 an_arg_list_elem_ptr alep,
                                 an_operand           *orig_operand,
-                                an_operand           *result)
+                                an_operand           *result,
+                                a_boolean            *p_folded)
 /*
 Create in *result the representation of a call of the form
 
@@ -24478,6 +24640,7 @@ the explicit template arguments (if any) are represented by templ_arg_list,
 and a1, a2, ... is represented by alep (possibly NULL).  Operand details other
 than the bound_function and virtual_function flags will be copied from
 orig_operand to the function operand created before assembling the final call.
+If p_folded is non-NULL, *p_folded indicates whether the call was folded.
 */
 {
   a_type_ptr        class_type;
@@ -24487,6 +24650,7 @@ orig_operand to the function operand created before assembling the final call.
   an_expr_node_ptr  arg_node_list = NULL;
   an_operand        function_operand;
 
+  if (p_folded != NULL) *p_folded = FALSE;
   class_type = skip_typerefs_not_dependent_decltypes(selector_operand->type);
   if (class_type->kind == (a_type_kind)tk_typeref) {
     /* A dependent "decltype": Use an associated proxy class. */
@@ -24542,7 +24706,6 @@ orig_operand to the function operand created before assembling the final call.
                                     &alep,
                                     /*do_arg_dep_lookup=*/FALSE,
                                     /*use_pure_arg_dep_lookup=*/FALSE,
-                                    /*use_std_for_arg_dep_lookup=*/FALSE,
                                     /*try_surrogate_functions=*/FALSE,
                                     /*is_property=*/FALSE,
                                     /*compiler_generated=*/TRUE,
@@ -24579,8 +24742,7 @@ orig_operand to the function operand created before assembling the final call.
                              /*start_position=*/&null_source_position,
                              /*operator_position=*/&selector_operand->position,
                              /*end_position=*/&null_source_position,
-                             result, /*p_folded=*/(a_boolean*)NULL,
-                             &func_call_node);
+                             result, p_folded, &func_call_node);
       if (nonreal_case && func_call_node != NULL &&
           node_operator_is(func_call_node, eok_call)) {
         func_call_node->variant.operation.kind =
@@ -24657,7 +24819,6 @@ call.
                                      &alep,
                                      /*do_arg_dep_lookup=*/TRUE,
                                      /*use_pure_arg_dep_lookup=*/TRUE,
-                                     /*use_std_for_arg_dep_lookup=*/TRUE,
                                      /*try_surrogate_functions=*/FALSE,
                                      /*is_property=*/FALSE,
                                      /*compiler_generated=*/TRUE,
@@ -25174,6 +25335,24 @@ C mode.
 }  /* still_an_lvalue */
 
 
+static void record_local_auto_object(
+                                   an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called from examine_expr_for_auto_object when the addressing path leads to a
+local variable or parameter.  Normally that ends the traversal.  When
+tblock->look_for_temporaries is TRUE, keep going, so that a temporary on
+another part of the path (e.g., the other operand of a "?" operator) is
+still found and reported instead.
+*/
+{
+  if (!tblock->is_temp) {
+    tblock->result = TRUE;
+    tblock->is_temp = FALSE;
+    if (!tblock->look_for_temporaries) tblock->terminate = TRUE;
+  }  /* if */
+}  /* record_local_auto_object */
+
+
 static void examine_expr_for_auto_object(
                                     an_expr_node_ptr                    expr,
                                     an_expr_or_stmt_traversal_block_ptr tblock)
@@ -25186,9 +25365,11 @@ that identifies an object or a prvalue that is a pointer to an object.
 {
   if (is_glvalue_node(expr) ||
       (tblock->follow_class_rvalue_addressing_path &&
-       is_class_struct_union_type(expr->type))) {
+       is_class_struct_union_type(expr->type)) ||
+      (tblock->look_for_temporaries && is_array_type(expr->type))) {
     /* The expression passed in is a glvalue for an object (or a class
-       prvalue object). */
+       prvalue object, or, when looking for temporaries, an array
+       prvalue). */
     /* Skip some operation nodes (like value casts) that do not affect the
        underlying object. */
     while (is_operation_node(expr)) {
@@ -25217,24 +25398,44 @@ that identifies an object or a prvalue that is a pointer to an object.
            from a scope enclosing a lambda), do not consider it local in this
            context. */
         if (var->source_corresp.enclosing_routine == curr_routine_or_null()) {
-          tblock->result = TRUE;
-          tblock->is_temp = FALSE;
-          tblock->terminate = TRUE;
+          record_local_auto_object(tblock);
         }  /* if */
       }  /* if */
     } else if (node_is(expr, enk_param_ref)) {
       /* An lvalue for a parameter outside an associated function
          definition.  An enk_param_ref for "this" won't get here because
          it's not an lvalue, but the answer would be right even if it did. */
-      tblock->result = TRUE;
-      tblock->is_temp = FALSE;
-      tblock->terminate = TRUE;
+      record_local_auto_object(tblock);
     } else if (node_is(expr, enk_temp_init)) {
       if (!expr->variant.init.dynamic_init->static_temp) {
         /* An lvalue for a nonstatic temporary. */
         tblock->result = TRUE;
         tblock->is_temp = TRUE;
         tblock->terminate = TRUE;
+      }  /* if */
+    } else if (tblock->look_for_temporaries && !is_glvalue_node(expr)) {
+      /* A class or array prvalue (e.g., a function call) on the addressing
+         path, for example the object expression of "f().x": a temporary is
+         materialized for it. */
+      tblock->result = TRUE;
+      tblock->is_temp = TRUE;
+      tblock->terminate = TRUE;
+    } else if (tblock->look_for_temporaries &&
+               is_operation_node(expr) &&
+               node_operator_is(expr, eok_indirect)) {
+      /* A reference bound to an array prvalue (e.g., "A{1, 2}" with "A" an
+         array type) is represented as "*" applied to the decayed array
+         temporary (under an eok_lvalue_adjust, skipped above). */
+      an_expr_node_ptr  ptr = expr->variant.operation.operands;
+      if (is_operation_node(ptr) &&
+          node_operator_is(ptr, eok_array_to_pointer)) {
+        an_expr_node_ptr  array = ptr->variant.operation.operands;
+        if (node_is(array, enk_temp_init) &&
+            !array->variant.init.dynamic_init->static_temp) {
+          tblock->result = TRUE;
+          tblock->is_temp = TRUE;
+          tblock->terminate = TRUE;
+        }  /* if */
       }  /* if */
     }  /* if */
   } else {
@@ -25254,13 +25455,14 @@ that identifies an object or a prvalue that is a pointer to an object.
 }  /* examine_expr_for_auto_object */
 
 
-a_boolean is_glvalue_for_auto_object(an_expr_node_ptr expr,
-                                     a_boolean        *is_temp)
+static a_boolean glvalue_for_auto_object(an_expr_node_ptr expr,
+                                         a_boolean        follow_prvalues,
+                                         a_boolean        *is_temp)
 /*
-Return TRUE if expr is a glvalue whose underlying object is known to
-be an automatic (stack-based) entity.  The safe answer is FALSE.  If the
-underlying entity is a temporary, return *is_temp set to TRUE.  
-is_temp can be NULL if that information is not needed.
+Do the work for is_glvalue_for_auto_object and
+is_glvalue_for_auto_object_or_temp_subobject.  If follow_prvalues is TRUE,
+the traversal continues through class prvalues, so that a subobject of a
+temporary (e.g., "S().x") is found.
 */
 {
   a_boolean is_auto_object = FALSE;
@@ -25271,12 +25473,40 @@ is_temp can be NULL if that information is not needed.
     clear_expr_or_stmt_traversal_block(&tblock);
     tblock.process_expr = examine_expr_for_auto_object;
     tblock.follow_addressing_path = TRUE;
+    tblock.follow_class_rvalue_addressing_path = follow_prvalues;
+    tblock.look_for_temporaries = follow_prvalues;
     traverse_expr(expr, &tblock);
     is_auto_object = tblock.result;
     if (is_temp != NULL) *is_temp = tblock.is_temp;
   }  /* if */
   return is_auto_object;
+}  /* glvalue_for_auto_object */
+
+
+a_boolean is_glvalue_for_auto_object(an_expr_node_ptr expr,
+                                     a_boolean        *is_temp)
+/*
+Return TRUE if expr is a glvalue whose underlying object is known to
+be an automatic (stack-based) entity.  The safe answer is FALSE.  If the
+underlying entity is a temporary, return *is_temp set to TRUE.  
+is_temp can be NULL if that information is not needed.
+*/
+{
+  return glvalue_for_auto_object(expr, /*follow_prvalues=*/FALSE, is_temp);
 }  /* is_glvalue_for_auto_object */
+
+
+a_boolean is_glvalue_for_auto_object_or_temp_subobject(
+                                                   an_expr_node_ptr expr,
+                                                   a_boolean        *is_temp)
+/*
+Like is_glvalue_for_auto_object, but also return TRUE (with *is_temp set to
+TRUE) if expr is a glvalue for a subobject of a class prvalue temporary,
+e.g., "S().x".
+*/
+{
+  return glvalue_for_auto_object(expr, /*follow_prvalues=*/TRUE, is_temp);
+}  /* is_glvalue_for_auto_object_or_temp_subobject */
 
 
 a_boolean is_prvalue_for_auto_object(an_expr_node_ptr expr,
@@ -25321,6 +25551,13 @@ underlying entity is a temporary, return *is_temp set to TRUE.
     clear_expr_or_stmt_traversal_block(&tblock);
     tblock.process_expr = examine_expr_for_auto_object;
     tblock.follow_addressing_path = TRUE;
+    /* A pointer into a prvalue.field xvalue (CWG 616) addresses a
+       subobject of the class prvalue, which is a temporary even when it
+       is not represented by an explicit temporary (e.g., for a trivially
+       destructible class). */
+    tblock.follow_class_rvalue_addressing_path =
+                                         selection_from_prvalue_is_xvalue;
+    tblock.look_for_temporaries = selection_from_prvalue_is_xvalue;
     traverse_expr(expr, &tblock);
     is_addr_of_auto = tblock.result;
     *is_temp = tblock.is_temp;  
@@ -25546,7 +25783,7 @@ conjunction of two constraints X and Y, if it is at least as constrained as
 each one separately (which matches intuition).  The second rule is similarly
 intuitive: For a disjunction of two constraints X and Y to be at least as
 constrained as a constraint Z, each alternative (X and Y) has to be as
-constrainted as Z.
+constrained as Z.
 
 Consider constraints E1 and E2 expressed through conjunctions (AND) and
 disjunctions (OR) of atomic constraints.  Let E1[k] be the set of all
@@ -27291,11 +27528,8 @@ p_fatal and p_copy_error are NULL by default.
   if (!result && *p_fatal && diagnose_here) {
     /* A non-SFINAE error occurred, and the caller will not emit the associated
        diagnostic.  So diagnose the issue here. */
-    a_diagnostic_ptr  dp;
-    dp = pos_start_error(ec_template_constraint_not_satisfied,
-                         &error_position);
-    add_more_info_list(dp, diag_list);
-    end_diagnostic(dp);
+    error_with_notes(ec_template_constraint_not_satisfied, &error_position,
+                     diag_list);
   }  /* if */
   if (p_copy_error != NULL) *p_copy_error = copy_error;
   return result;
@@ -27652,10 +27886,8 @@ subst_pairs is successful.  ctws_state is a substitution state block pointer
                                  /*force_prvalue=*/TRUE, cp, &diag_list)) {
                 result = !is_false_constant(cp);
               } else {
-                a_diagnostic_ptr  dp = pos_start_error(ec_expr_not_constant,
-                                                       &expr->position);
-                add_more_info_list(dp, &diag_list);
-                end_diagnostic(dp);
+                error_with_notes(ec_expr_not_constant, &expr->position,
+                                 &diag_list);
               }  /* if */
               release_local_constant(&cp);
             }  /* if */

@@ -154,6 +154,12 @@ STATIC_THREAD a_boolean
                            value of FALSE. */
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
+STATIC_THREAD a_boolean
+		constexpr_exceptions_flag_used;
+			/* TRUE if constexpr_exceptions_enabled was set or
+			   cleared by a --set_flag or --clear_flag option, so
+			   that the language mode does not determine it. */
+
 
 static void add_config_dependent_option_description(
 				an_option_kind		kind,
@@ -2546,6 +2552,7 @@ STATIC_THREAD a_flag_name
 #endif /* IL_SHOULD_BE_WRITTEN_TO_FILE */
   { "extended_float_types", &extended_float_types },
   { "use_predefined_macro_file", &use_predefined_macro_file },
+  { "constexpr_exceptions", &constexpr_exceptions_enabled },
   { NULL, NULL }  /* must be last */
 };
 
@@ -2569,6 +2576,9 @@ be given to the flag.
     str_command_line_error(ec_cl_invalid_flag_name, flag_name);
   }  /* if */
   *flag_var = value;
+  if (flag_var == &constexpr_exceptions_enabled) {
+    constexpr_exceptions_flag_used = TRUE;
+  }  /* if */
 }  /* set_flag_value */
 
 
@@ -4301,6 +4311,13 @@ default mode (e.g., exception handling).
   std_override_modifiers_enabled = value;
   constexpr_implies_const = value;
   register_is_deprecated = TRUE;
+  if (value && rvalue_references_enabled &&
+      (cpp14_mode || gpp_mode || clang_mode) &&
+      !gpp_version_is(<90000) && !clangcpp_version_is(<40000)) {
+    /* A field selection on a class prvalue is an xvalue (CWG 616).  GCC 9+
+       and Clang 4+ also do that in C++11 mode. */
+    selection_from_prvalue_is_xvalue = TRUE;
+  }  /* if */
   if (cpp14_mode) {
     /* Features enabled in C++14 mode. */
     if (auto_type_specifier_enabled) {
@@ -4316,9 +4333,6 @@ default mode (e.g., exception handling).
     binary_literals_allowed = TRUE;
     if (!option_kind_used[(int)optk_digit_separators]) {
       digit_separators_enabled = TRUE;
-    }  /* if */
-    if (rvalue_references_enabled && !gpp_mode && !clang_mode) {
-      selection_from_prvalue_is_xvalue = TRUE;
     }  /* if */
     relaxed_constexpr_enabled = TRUE;
     sized_deallocation_enabled = RUNTIME_SUPPORTS_SIZED_DEALLOCATION;
@@ -4449,6 +4463,10 @@ default mode (e.g., exception handling).
     embed_enabled = TRUE;
     struct_binding_packs_enabled = TRUE;
     pack_indexing_enabled = TRUE;
+    if (!constexpr_exceptions_flag_used) {
+      constexpr_exceptions_enabled = TRUE;
+    }  /* if */
+    expansion_statements_enabled = TRUE;
   }  /* if */
   /* Disable "false" as a null pointer constant in C++11 mode (as per Core
      issue 903). */
@@ -6472,8 +6490,8 @@ file.
 /* Print a banner. */
   fprintf(f_error,
           "/* Configuration data for Edison Design Group C/C++ Front End */\n"
-          "/* version %s, built on %s at %s. */\n\n",
-          VERSION_NUMBER, build_date, build_time);
+          "/* version %s (%s). */\n\n",
+          VERSION_NUMBER, build_stamp);
 /* Print the values of all configuration macros. */
 #if defined(ABI_CHANGES_FOR_ARRAY_NEW_AND_DELETE)
   define_numeric_valued_macro(ABI_CHANGES_FOR_ARRAY_NEW_AND_DELETE);
@@ -6718,6 +6736,11 @@ file.
 #else /* !defined(BOOL_ENABLING_POSSIBLE) */
   comment_undefined_macro_name(BOOL_ENABLING_POSSIBLE);
 #endif /* defined(BOOL_ENABLING_POSSIBLE) */
+#if defined(BUILD_IDENTIFIER)
+  define_string_valued_macro(BUILD_IDENTIFIER);
+#else /* !defined(BUILD_IDENTIFIER) */
+  comment_undefined_macro_name(BUILD_IDENTIFIER);
+#endif /* defined(BUILD_IDENTIFIER) */
 #if defined(BUILTIN_FUNCTIONS_ENABLED)
   define_string_valued_macro(BUILTIN_FUNCTIONS_ENABLED);
 #else /* !defined(BUILTIN_FUNCTIONS_ENABLED) */
@@ -7819,11 +7842,6 @@ file.
 #else /* !defined(DELETE_CAN_BE_FOLDED_INTO_DTOR) */
   comment_undefined_macro_name(DELETE_CAN_BE_FOLDED_INTO_DTOR);
 #endif /* defined(DELETE_CAN_BE_FOLDED_INTO_DTOR) */
-#if defined(DEMO_VERSION_ID)
-  define_string_valued_macro(DEMO_VERSION_ID);
-#else /* !defined(DEMO_VERSION_ID) */
-  comment_undefined_macro_name(DEMO_VERSION_ID);
-#endif /* defined(DEMO_VERSION_ID) */
 #if defined(DIRECTORY_SEPARATOR)
   define_string_valued_macro(DIRECTORY_SEPARATOR);
 #else /* !defined(DIRECTORY_SEPARATOR) */
@@ -10790,12 +10808,10 @@ Process the arguments on the command line that invoked the compiler.
         /* Print out compiler version. */
         check_assertion(opt_value == TRUE);
         fprintf(f_error,
-                "Edison Design Group C/C++ Front End, version %s (%s %s)\n",
-                VERSION_NUMBER, build_date, build_time);
-        fprintf(f_error, "Copyright 1988-2026 Edison Design Group, Inc.\n");
-#ifdef DEMO_VERSION_ID
-        fprintf(f_error, "Demonstration version for %s\n", DEMO_VERSION_ID);
-#endif /* ifdef DEMO_VERSION_ID */
+                "Edison Design Group C/C++ Front End, version %s (%s)\n",
+                VERSION_NUMBER, build_stamp);
+        fprintf(f_error, "Copyright 1988-2026 Edison Design Group, Inc. "
+                         "and Contributors\n");
         fputc('\n', f_error);
         source_file_name_optional = TRUE;
         break;
@@ -12391,6 +12407,17 @@ enable_microsoft_mode:
     }  /* if */
     nonclass_prototype_instantiations = TRUE;
   }  /* if */
+  if (!exceptions_enabled) {
+    /* Exceptions cannot be thrown during constant evaluation if they cannot be
+       thrown at all. */
+    constexpr_exceptions_enabled = FALSE;
+  }  /* if */
+  if (constexpr_exceptions_enabled) {
+    /* Catching exceptions during constant evaluation requires try-blocks in
+       constexpr functions (e.g., with --set_flag=constexpr_exceptions in
+       C++17 mode). */
+    constexpr_try_enabled = TRUE;
+  }  /* if */
   if (lambdas_enabled) {
     /* If lambdas are allowed, enable local types as template arguments too. */
     local_types_as_template_args_enabled = TRUE;
@@ -13866,6 +13893,9 @@ variables declared in cmd_line.h.
   embed_enabled = FALSE;
   struct_binding_packs_enabled = FALSE;
   pack_indexing_enabled = FALSE;
+  constexpr_exceptions_enabled = FALSE;
+  constexpr_exceptions_flag_used = FALSE;
+  expansion_statements_enabled = FALSE;
 }  /* cmd_line_static_var_init */
 
 

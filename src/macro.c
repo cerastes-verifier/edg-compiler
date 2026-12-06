@@ -4751,6 +4751,11 @@ STATIC_THREAD a_feature_support feature_support_list[] = {
     "201907L" },
   { "",
     0,
+    &constexpr_exceptions_enabled,
+    "__cpp_constexpr_exceptions",
+    "202411L" },
+  { "",
+    0,
     &constinit_enabled,
     "__cpp_constinit",
     "201907L" },
@@ -12465,7 +12470,7 @@ command line -D options.
     }  /* if */
     if (injection_enabled) {
       /* Likewise for token injection, which the EDG-provided
-         <experimental/meta.stdh> header uses to write token sequences. */
+         meta.stdh header uses to write token sequences. */
       (void)enter_predef_macro("1", "__EDG_INJECTION_ENABLED__",
                                /*cannot_be_redefined=*/TRUE,
                                /*ref_suppresses_pch_file=*/FALSE);

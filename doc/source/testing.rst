@@ -245,6 +245,19 @@ IFC file should be force-generated for (this is unusual).  These module
 source files are compiled under the ``--module_internal_partition`` flag to
 generate both an IFC and a ``.obj`` file.
 
+Note that when testing modules in a compiler emulation mode (e.g., with
+``--gnu_version=150100`` added to ``//options_all:``), the ``--modules``
+option must also be specified:  emulation modes disable the module keywords
+by default to match the emulated compiler (no version of g++ enables them
+without ``-fmodules-ts``).  For example:
+
+.. code:: text
+
+  //options_all:--c++20 --gnu_version=150100 --modules
+
+See the ``modules/eifc/modules/import-function-gnu`` and
+``modules/eifc/modules/export-float16-gnu`` tests for examples.
+
 If ``//script:`` is specified, that script is executed instead of any other
 commands.  In general, the test type does not matter for script files except
 for checking the return code.  For example, a ``cp`` test will expect a zero
@@ -281,6 +294,61 @@ return a non-zero status from ``eccp`` where a ``rn`` test is expected to
 return a zero status from ``eccp`` and a nonzero status when the program is
 executed.  If the ``//eccp_command:`` directive is used, the command
 specified is used instead of the ``eccp`` command.
+
+Testing IL Changes
+^^^^^^^^^^^^^^^^^^
+
+For any change that affects the intermediate language (IL), add or update a
+regression test that shows the affected part of the IL.  Use ``--il_display``
+to dump the IL and ``//filter:edg-il-filter`` to keep only the relevant
+entities and fields in the recorded output.  Add ``--no_il_lowering`` if
+the test needs to show the IL before lowering.
+
+Start by inspecting the unfiltered dump to find the entity headers and field
+labels you want to test.  Write the filter rules in an ``/* @filter ... */``
+comment in the test source.  For example, this test records the name and type
+of each defined file-scope routine:
+
+.. code:: c++
+
+  //type:fp
+  //options_all:--il_display --no_il_lowering
+  //filter:edg-il-filter
+  void f() {}
+
+  /* @filter
+  file-scope routine[defined==TRUE]
+    source_corresp/name, type
+  */
+
+Each rule starts on an unindented line with a scope and entity kind, such as
+``file-scope routine`` or ``func-scope variable``.  An optional bracketed
+condition on that line narrows the match:
+
+- ``field==value`` matches the field's displayed value exactly.  If the field
+  occurs more than once, any occurrence can satisfy the condition.
+- A bare ``field`` requires the field to be present, regardless of its value.
+- Commas require all conditions in a group; ``||`` separates alternative
+  groups.  For example, ``[defined==TRUE, source_corresp/name ||
+  builtin_function_kind]`` matches a defined, named entity or one with a
+  ``builtin_function_kind`` field.
+
+List the fields to keep on one or more indented lines, separated by commas.
+Use labels as shown in the dump, including dots in labels such as
+``position.seq``.  Use ``/`` to select a nested field, as in
+``source_corresp/name``, or list the section itself to keep its entire body.
+Blank lines and lines starting with ``#`` are ignored.
+
+The first matching rule supplies the field list for each entity.  Fields
+appear in dump order, with repeated occurrences preserved and absent fields
+omitted.  The filter replaces raw IL pointer addresses with numbered
+identifiers so that addresses do not cause spurious output mismatches.
+Review the recorded output to make sure it shows the intended change.
+
+To test the IL seen by the C++-generating first stage of ``cpfe-cp`` rather
+than the IL seen by the C-generating back end, add
+``//script:edg-first-stage-il`` to the test directives.  This routes
+``--il_display`` to the first stage when the test runs with ``cpfe-cp``.
 
 
 Testing Tools

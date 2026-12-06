@@ -30,10 +30,9 @@
 #   IMAGE            the image, pinned by digest (set by deploy-remote.py)
 #   FORGE_UID/GID    the host account owning STATE_DIR; every container runs
 #                    as it
-#   STATE_DIR        the deployment's state (ACKNOWLEDG_FORGE_HOME)
-#   SETTINGS_FILE    the service's settings (ACKNOWLEDG_FORGE_*)
+#   STATE_DIR        the deployment's state (home)
+#   SETTINGS_FILE    the TOML settings, shared read-only by all containers
 #   CREDENTIALS_DIR  the credentials systemd decrypted (the service's only)
-#   EDG_ACKNOWLEDG_{API,UI}_{HOST,PORT}  AcknowlEDG (set by deploy-remote.py)
 
 name: acknowledg-forge
 
@@ -56,26 +55,50 @@ x-environment: &environment
   HOME: /tmp
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUTF8: "1"
+  ACKNOWLEDG_FORGE_SETTINGS_FILE: /etc/acknowledg-forge.toml
+
+x-settings: &settings
+  type: bind
+  source: ${SETTINGS_FILE:?}
+  target: /etc/acknowledg-forge.toml
+  read_only: true
+  bind: {create_host_path: false}
 
 x-python: &python /edg/acknowledg-forge/${FORGE:-github}/bin/python
+
+# Every container's healthcheck: a GET of its /healthz
+# (edgacknowledg.forge.serving). Every server is a Quart app, and answers it
+# beside its WebSocket at /, so a probe never opens a connection.
+# Dependents wait until healthy, so a client's first connection finds its
+# server listening. (A runner's clean-up may kill a probe; the retries
+# cover it.)
+x-health-probe: &health_probe |-
+  import sys, urllib.request
+  urllib.request.urlopen(sys.argv[1], timeout = 3).close()
+
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+  start_interval: 1s
 
 services:
   service:
     <<: *container
-    command: ["acknowledg-forge-${FORGE:-github}"]
-    env_file:
-      - ${SETTINGS_FILE:?}
+    command:
+      - acknowledg-forge-${FORGE:-github}
+      # The web app: health checks, and webhooks with webhooks = true.
+      # Only on frontend (see networks). The wiring is set here, never in
+      # the shared settings, so the settings can't widen a listener.
+      - --service-bind=service-frontend:2728
+      - --builder-service-url=ws://builder:2730
+      - --publisher-service-url=ws://publisher:2731
     environment:
       <<: *environment
-      ACKNOWLEDG_FORGE_HOME: /var/lib/acknowledg-forge
       CREDENTIALS_DIRECTORY: /run/credentials
-      ACKNOWLEDG_FORGE_BUILDER_SERVICE_URL: ws://builder:2730
-      ACKNOWLEDG_FORGE_PUBLISHER_SERVICE_URL: ws://publisher:2731
-      EDG_ACKNOWLEDG_API_HOST: ${EDG_ACKNOWLEDG_API_HOST:-localhost}
-      EDG_ACKNOWLEDG_API_PORT: ${EDG_ACKNOWLEDG_API_PORT:-2727}
-      EDG_ACKNOWLEDG_UI_HOST: ${EDG_ACKNOWLEDG_UI_HOST:-localhost}
-      EDG_ACKNOWLEDG_UI_PORT: ${EDG_ACKNOWLEDG_UI_PORT:-5173}
     volumes:
+      - *settings
       # One bind for all of the state, so builds move into reviews by
       # rename. (Missing directories are an error, not created as root.)
       - type: bind
@@ -95,13 +118,23 @@ services:
       # is published.
       - 127.0.0.1:${WEBHOOK_PORT:-2728}:2728
     networks:
-      # For webhooks, bind only here: ACKNOWLEDG_FORGE_WEBHOOK_BIND=
-      # service-frontend:2728.
+      # The web app binds only here (--service-bind).
       frontend:
         aliases: [service-frontend]
       build: {}
       publish: {}
-    depends_on: [builder, publisher]
+    # Healthy once everything has started.
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - *python
+        - -c
+        - *health_probe
+        - http://service-frontend:2728/healthz
+    depends_on:
+      builder: {condition: service_healthy}
+      publisher: {condition: service_healthy}
     mem_limit: 2g
 
   builder:
@@ -112,8 +145,6 @@ services:
       # A runner server with the builder role (runner.roles: what it
       # allows, as without containers).
       - edgacknowledg.forge.builder
-      - --home=/var/lib/acknowledg-forge
-      - --tools-dir=/edg/tools
       # Its only network is the one it shares with its client.
       - --host=0.0.0.0
       - --port=2730
@@ -121,6 +152,7 @@ services:
     environment:
       <<: *environment
     volumes:
+      - *settings
       - type: bind
         source: ${STATE_DIR:?}/reviews
         target: /var/lib/acknowledg-forge/reviews
@@ -131,6 +163,9 @@ services:
         target: /var/lib/acknowledg-forge/build-staging
         bind: {create_host_path: false}
     networks: [build]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, *python, -c, *health_probe, "http://127.0.0.1:2730/healthz"]
     mem_limit: 2g
 
   publisher:
@@ -143,14 +178,11 @@ services:
       # runner's).
       - --host=publisher-publish
       - --port=2731
-      # Pool processes answering reviewers, and how long each may take on a
-      # request before it is replaced (the defaults).
-      - --processes=4
-      - --request-timeout=150
+      - --tools-service-url=ws://tools:2732
     environment:
       <<: *environment
-      ACKNOWLEDG_FORGE_TOOLS_SERVICE_URL: ws://tools:2732
     volumes:
+      - *settings
       - type: bind
         source: ${STATE_DIR:?}/reviews
         target: /var/lib/acknowledg-forge/reviews
@@ -161,7 +193,17 @@ services:
         aliases: [publisher-publish]
       tools: {}
       egress: {}
-    depends_on: [tools]
+    # Listening only once its pool has started.
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - *python
+        - -c
+        - *health_probe
+        - http://publisher-publish:2731/healthz
+    depends_on:
+      tools: {condition: service_healthy}
     # The server and its pool processes.
     mem_limit: 2g
 
@@ -172,8 +214,6 @@ services:
       - -m
       # A runner server with the tools role.
       - edgacknowledg.forge.tools
-      - --home=/var/lib/acknowledg-forge
-      - --tools-dir=/edg/tools
       # Its only network is the one it shares with its client.
       - --host=0.0.0.0
       - --port=2732
@@ -181,12 +221,16 @@ services:
     environment:
       <<: *environment
     volumes:
+      - *settings
       - type: bind
         source: ${STATE_DIR:?}/reviews
         target: /var/lib/acknowledg-forge/reviews
         read_only: true
         bind: {create_host_path: false}
     networks: [tools]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, *python, -c, *health_probe, "http://127.0.0.1:2732/healthz"]
 
 networks:
   # The service's: the forge, and webhooks from the host.

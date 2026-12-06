@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 import asyncio
+import contextlib
 import difflib
 import functools
 import json
@@ -15,20 +16,25 @@ import signal
 import sys
 import tempfile
 import traceback
+import weakref
 
 from datetime import datetime
 from pathlib import Path
+from types import TracebackType
 from typing import (
   Any,
   BinaryIO,
   Callable,
   Coroutine,
   Dict,
+  IO,
   Iterable,
+  Iterator,
   List,
   Optional,
   Set,
   Tuple,
+  Type,
   cast
 )
 
@@ -180,11 +186,61 @@ class CurrentWorkingDirectorySwap:
     os.chdir(self.dest_dir)
     return self
 
-  def __exit__(self, _type, _value, _tb):
+  def __exit__(self,
+               _type: Optional[Type[BaseException]],
+               _value: Optional[BaseException],
+               _tb: Optional[TracebackType]) -> None:
     os.chdir(self.original_cwd)
 
 def eprint(msg: str) -> None:
   print(msg, file = sys.stderr)
+
+def iter_line_pieces(handle: IO[str],
+                     limit: int) -> Iterator[Tuple[str, bool]]:
+  '''Yield ``(piece, at_line_start)`` for the text ``handle``, a line at a
+  time but never holding more than ``limit`` characters of one: a longer
+  line comes as several pieces, only the first of which has
+  ``at_line_start`` set. Concatenating the pieces gives back the text
+  exactly.
+  '''
+  at_line_start = True
+  while True:
+    piece = handle.readline(limit)
+    if not piece:
+      break
+    yield piece, at_line_start
+    at_line_start = piece.endswith('\n')
+
+class LineTooLongError(ValueError):
+  '''Raised by ``iter_limited_lines`` for a line over its limit.'''
+
+  def __init__(self, line_number: int, limit: int) -> None:
+    super().__init__(
+      f"line {line_number} is longer than {limit} characters"
+    )
+    self.line_number = line_number
+    self.limit = limit
+
+def iter_limited_lines(handle: IO[str], limit: int) -> Iterator[str]:
+  '''Yield each line of the text ``handle``, with its line end ('\\n') if
+  it has one; raise ``LineTooLongError`` for a line longer than ``limit``
+  characters (its end not counted), having read only ``limit + 1`` of
+  them.
+  '''
+  # Every piece up to an overlong line's first is a whole line.
+  for line_number, (line, _) in enumerate(
+    iter_line_pieces(handle, limit + 1),
+    start = 1
+  ):
+    text_length = len(line) - (1 if line.endswith('\n') else 0)
+    if text_length > limit:
+      raise LineTooLongError(line_number, limit)
+    yield line
+
+# The longest line a reader of untrusted line-oriented text (a pull
+# request's diff, a CI artifact's files) need hold: far more than any path,
+# test name, or status line, and small enough not to matter in memory.
+MAX_LINE_CHARS = 64 * 1024
 
 def indent_text_block(text_block: str, n_times: int = 1) -> str:
   indent = '  ' * n_times
@@ -222,6 +278,36 @@ def is_env_set(env_var: str) -> bool:
 def print_env_var(env_var: str) -> None:
   var_value = os.environ.get(env_var) or ''
   print(f"Using \"{env_var}\": \"{var_value}\"")
+
+def is_interactive_terminal() -> bool:
+  '''Return TRUE if standard input is attached to an interactive terminal.
+
+  On Windows, "os.isatty" (and "sys.stdin.isatty") returns TRUE for some
+  character devices that are not consoles (e.g., "NUL", which is used when
+  a caller passes "subprocess.DEVNULL" as standard input), which would
+  incorrectly request TTY attachment for a container.  A real console
+  handle can be identified by "GetConsoleMode", which fails for all other
+  devices.
+  '''
+  if platform.system() != 'Windows':
+    return os.isatty(sys.stdin.fileno())
+
+  import ctypes
+  import msvcrt
+
+  # Both "WinDLL" and "get_osfhandle" only exist on Windows; the type
+  # ignores cover typechecking on other platforms.
+  kernel32 = ctypes.WinDLL(  # type: ignore[attr-defined]
+                    'kernel32', use_last_error = True)
+  kernel32.GetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+  kernel32.GetConsoleMode.restype = ctypes.c_int
+  stdin_handle = msvcrt.get_osfhandle(  # type: ignore[attr-defined]
+                                    sys.stdin.fileno())
+  console_mode = ctypes.c_uint(0)
+  return bool(kernel32.GetConsoleMode(
+    stdin_handle,
+    ctypes.byref(console_mode)
+  ))
 
 def get_application_files_dir(app_name: str) -> Path:
   platform_name = platform.system()
@@ -406,11 +492,48 @@ if sys.version_info >= (3, 7):
 else:
   def _active_asyncio_tasks(
       loop: asyncio.AbstractEventLoop) -> Set[asyncio.Task]:
-    return asyncio.Task.all_tasks(loop)  # type: ignore[attr-defined]
+    # Unlike asyncio.all_tasks, Task.all_tasks includes tasks that are done.
+    return {
+      task
+      for task in asyncio.Task.all_tasks(loop)  # type: ignore[attr-defined]
+      if not task.done()
+    }
+
+# The tasks ``_stop_asyncio_loop`` canceled, which ``_finish_asyncio_tasks``
+# doesn't cancel again: that would cut their cleanup short.
+_stopped_asyncio_tasks: 'weakref.WeakSet[asyncio.Task]' = weakref.WeakSet()
 
 def _stop_asyncio_loop(loop: asyncio.AbstractEventLoop) -> None:
+  '''Cancel every task on ``loop``; again, should it be asked again (e.g. a
+  second SIGINT, to cut a stuck cleanup short).
+  '''
   for task in _active_asyncio_tasks(loop):
+    _stopped_asyncio_tasks.add(task)
     task.cancel()
+
+def _finish_asyncio_tasks(loop: asyncio.AbstractEventLoop) -> None:
+  '''Run ``loop`` until every task on it has finished, canceling those
+  ``_stop_asyncio_loop`` hasn't (e.g. those started as others cleaned up),
+  as ``asyncio.run`` does; report what failed other than by being
+  canceled.
+  '''
+  tasks = _active_asyncio_tasks(loop)
+  while tasks:
+    for task in tasks:
+      if task not in _stopped_asyncio_tasks:
+        _stopped_asyncio_tasks.add(task)
+        task.cancel()
+    loop.run_until_complete(
+      asyncio.gather(*tasks, return_exceptions = True)
+    )
+    for task in tasks:
+      if not task.cancelled() and task.exception() is not None:
+        loop.call_exception_handler({
+          'message': 'unhandled exception while stopping the loop',
+          'exception': task.exception(),
+          'task': task,
+        })
+    tasks = _active_asyncio_tasks(loop)
 
 @functools.lru_cache(maxsize = None)
 def lazy_init_event_loop() -> asyncio.AbstractEventLoop:
@@ -448,9 +571,11 @@ def run_asyncio_loop(
   task_consumer is a lambda function consuming the created loop and returning
   the initial async function asyncio.
 
-  If that task raises ``AsyncLoopFatalError``, remaining tasks are cancelled
-  the same way a SIGINT/SIGTERM would cancel them, those cancelled tasks are
-  awaited, and the error is re-raised to the caller.
+  If that task raises ``AsyncLoopFatalError``, remaining tasks are canceled
+  the same way a SIGINT/SIGTERM would cancel them, and the error is
+  re-raised to the caller.  Either way, once stopped, the loop runs until
+  every task has finished (canceling any started meanwhile), so each
+  canceled task's cleanup completes.
 
   Pass ``install_signal_handlers=False`` when the caller already registers
   process-level handlers and must not have them replaced by the event loop.
@@ -466,9 +591,33 @@ def run_asyncio_loop(
       _stop_asyncio_loop(loop)
       raise
 
-  return loop.run_until_complete(
-    asyncio.shield(loop.create_task(run_task_consumer()))
-  )
+  consumer = loop.create_task(run_task_consumer())
+  try:
+    return loop.run_until_complete(consumer)
+  finally:
+    if consumer in _stopped_asyncio_tasks:
+      _finish_asyncio_tasks(loop)
+
+async def async_terminate_within(process: asyncio.subprocess.Process,
+                                 allowance: float) -> int:
+  '''Terminate ``process`` (SIGTERM, so it may clean up, e.g. remove its
+  lock files), killing it should it not exit within ``allowance`` seconds;
+  return its exit status once it has exited.  A process that has already
+  exited is left alone.
+  '''
+  if process.returncode is None:
+    # Raised should asyncio already be done with it (its transport closed).
+    with contextlib.suppress(ProcessLookupError):
+      process.terminate()
+    try:
+      await asyncio.wait_for(process.wait(), allowance)
+    except BaseException as ex:
+      # Out of time, or canceled while waiting: kill it either way.
+      with contextlib.suppress(ProcessLookupError):
+        process.kill()
+      if not isinstance(ex, asyncio.TimeoutError):
+        raise
+  return await process.wait()
 
 def handle_proc_cancel(proc: Optional[asyncio.subprocess.Process]) -> bool:
   '''Terminate the given process prematurely.
@@ -493,7 +642,7 @@ def handle_proc_cancel(proc: Optional[asyncio.subprocess.Process]) -> bool:
 
 class AsyncJobLoop:
   def __init__(self, loop: asyncio.AbstractEventLoop, *, max_jobs: int,
-               max_update_interval = 1) -> None:
+               max_update_interval: float = 1) -> None:
     self.loop = loop
     self.max_jobs = max_jobs
     self.active_tasks: List[asyncio.Task] = []
@@ -612,7 +761,7 @@ class AsyncStatusReporter:
     self._print_status_line()
     sys.stdout.write('\n')
 
-  def print(self, string: str, end = '\n') -> None:
+  def print(self, string: str, end: str = '\n') -> None:
     # Setup to overwrite the status line if one is present. This is
     # particularly important for piped stdout as we don't want to pollute the
     # output stream with a bunch of nonsensical return characters.

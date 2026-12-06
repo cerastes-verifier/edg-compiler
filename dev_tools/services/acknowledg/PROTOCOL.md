@@ -3,7 +3,7 @@
 This document describes the WebSocket protocol used by the AcknowlEDG server,
 the Vue client, and the `edgy-review` / `edg-bench-review` /
 `edg-acknowledg-cli` providers.
-The current protocol revision is **19**.
+The current protocol revision is **21**.
 
 All frames are JSON text. Implementations live in `edgacknowledg`
 (`dev_tools/pylibs/edgacknowledg`) and must stay in sync with the JavaScript
@@ -74,15 +74,15 @@ work can flow immediately. Providers may optionally send identity updates at
 any time (on dedicated sockets or nested in `batch.event`):
 
 ```json
-{ "t": "meta.section.name", "r": 19, "v": "<tab label>" }
+{ "t": "meta.section.name", "r": 21, "v": "<tab label>" }
 ```
 
 ```json
-{ "t": "meta.review.name", "r": 19, "v": [ <rich name segments> ] }
+{ "t": "meta.review.name", "r": 21, "v": [ <rich name segments> ] }
 ```
 
 ```json
-{ "t": "meta.review.timestamp", "r": 19, "v": "<ISO-8601 datetime>" }
+{ "t": "meta.review.timestamp", "r": 21, "v": "<ISO-8601 datetime>" }
 ```
 
 - `meta.section.name` sets the display name for the section tab (shown in
@@ -184,7 +184,7 @@ Closing `/batch` cancels every subscription for that connection.
 
 | Tag | `v` | When |
 | --- | --- | --- |
-| `invalid` | unused / `null` | Malformed request, bad slug, failed handshake, or unexpected tag |
+| `invalid` | unused / `null`; from a provider, see [Failed requests](#failed-requests) | Malformed request, bad slug, failed handshake, or unexpected tag; from a provider, a reviewer's request it failed |
 | `outdated-proto` | `null` | Peer `r` does not match |
 | `role-occupied` | `null` | Another provider already holds this UUID + slug |
 | `illegal-access` | see [Illegal access](#illegal-access) | A reviewer requested a file outside the section |
@@ -267,7 +267,7 @@ adding `reviewer_id` so the reply can be routed back to this reviewer.
 | `test.src.show-diff-curr` | `{ "id", "configs": [string] }` | test source |
 | `test.src.show-output` | string test id | test source |
 | `test.src.list-assoc-files` | string test id | test source |
-| `test.src.show-src` | `{ "id", "assoc_file": string \| null }` | test source |
+| `test.src.show-src` | `{ "id", "assoc_file": string \| null, "line"?: int, "context"?: int }` | test source |
 | `test.edit.update-diff` | `{ "id", "configs": [string] }` | test editor |
 | `bench.src.list-statuses` | empty | bench source |
 | `bench.src.show-annotate` | string bench id | bench source |
@@ -329,7 +329,7 @@ content that isn't the provider user's own, one reached through a symlink),
 the provider doesn't answer the request. It reports the reviewer instead:
 
 ```json
-{ "t": "illegal-access", "r": 19, "v": { "reviewer_id": "<uuid>" } }
+{ "t": "illegal-access", "r": 21, "v": { "reviewer_id": "<uuid>" } }
 ```
 
 The server then closes that reviewer's socket with code **3001**, without
@@ -338,12 +338,45 @@ by itself. For a reviewer in a `/batch` `review` subscription that is the
 whole `/batch` socket, ending every subscription on it. A provider can only
 report reviewers of its own review.
 
+### Failed requests
+
+When a provider fails to handle a reviewer's request (other than for illegal
+access), it doesn't answer the request either. It tells the reviewer it
+failed, through the server, and keeps serving the section:
+
+```json
+{ "t": "invalid", "r": 21, "v": { "reviewer_id": "<uuid>" } }
+```
+
+The server sends `invalid` to that reviewer alone, with `v` `null` and `s`
+set to the provider's slug. As with illegal access, a provider can only reach
+reviewers of its own review. The server drops a provider's `invalid` whose
+`reviewer_id` is missing or isn't a UUID, without answering it: answering
+with another `invalid` could bounce between the two for as long as the
+section is served.
+
 ### Source `client_response` shapes (reviewer `v`)
 
 Display payloads that carry file text use `content` (string or `null` if
-missing) and may set `truncated: true` when the body exceeds 8 MiB
-(`MAX_DISPLAY_CONTENT_SIZE`). Protocol messages themselves are capped at
+missing) and may set `truncated: true` when the content or the text consumed
+while reading exceeds `MAX_DISPLAY_CONTENT_SIZE` (8 MiB for ASCII text;
+the implementation counts characters). The read budget counts text skipped
+before a requested range and text discarded by the line limit. Protocol
+messages themselves are capped at
 10 MiB (`MAX_MESSAGE_SIZE`).
+
+Each line of `content` is at most 16 Ki characters
+(`MAX_DISPLAY_LINE_SIZE`). A provider cuts a longer line to that length and
+lists its 1-based line number in `lines_truncated` (sorted ascending, and
+omitted when no line was cut). Nothing in `content` itself marks a cut. The
+reviewer UI appends `…` (U+2026) to each listed line and shows a "Some Lines
+Truncated" notice. Line cuts happen before the 8 MiB cap, so `truncated` and
+`lines_truncated` may both be set; `lines_truncated` lists only lines
+present in `content`.
+
+Single-line labels (the `qualifier`, `variant`, and `status` of
+`test.src.list-statuses` lines, and its `remark`) are cut to 1 Ki characters
+(`MAX_DISPLAY_LABEL_SIZE`), ending in `…`.
 
 **`test.src.list-statuses`**
 
@@ -375,7 +408,12 @@ missing) and may set `truncated: true` when the body exceeds 8 MiB
 **`test.src.show-diff`**, **`test.src.show-output`**
 
 ```json
-{ "id": "<configured test id>", "content": "<text or null>", "truncated": false }
+{
+  "id": "<configured test id>",
+  "content": "<text or null>",
+  "truncated": false,
+  "lines_truncated": [1]
+}
 ```
 
 **`test.src.show-diff-curr`** — same as above, plus optional
@@ -385,8 +423,17 @@ match the representative.
 **`test.src.list-assoc-files`**
 
 ```json
-{ "id": "<test id>", "files": ["relative/posix/path", "..."] }
+{
+  "id": "<test id>",
+  "files": ["relative/posix/path", "..."],
+  "primary_name": "<name>"
+}
 ```
+
+`primary_name` is the file name the primary source appears under in
+diagnostics (`Test_name.c` unless the test's `//name:` directive overrides it;
+any Unicode name is allowed). The primary file itself is not in `files`; it is
+`assoc_file: null` in `test.src.show-src`.
 
 **`test.src.show-src`**
 
@@ -395,9 +442,20 @@ match the representative.
   "id": "<test id>",
   "assoc_file": "<path or null>",
   "content": "<text or null>",
-  "truncated": false
+  "truncated": false,
+  "lines_truncated": [1]
 }
 ```
+
+The request may carry `line` (1-based, ≥ 1) and `context` (0 to 50), both or
+neither (otherwise the server answers `invalid`). Then `content` holds only
+lines `line - context` through `line + context` (clamped to the file, joined
+with `\n`, no trailing newline), `line` and `context` are echoed back so the
+reviewer can match the reply, and the reply adds `first_line` (the 1-based
+number of the first requested line, `content` being empty should the file
+end before it). `truncated: true` is sent if the read budget stops reading
+before the window ends. `lines_truncated` numbers lines within `content`
+(1 for the line at `first_line`). A missing file still yields `content: null`.
 
 **`bench.src.list-statuses`**
 
@@ -417,7 +475,12 @@ match the representative.
 **`bench.src.show-annotate`**
 
 ```json
-{ "id": "<bench id>", "content": "<text or null>", "truncated": false }
+{
+  "id": "<bench id>",
+  "content": "<text or null>",
+  "truncated": false,
+  "lines_truncated": [1]
+}
 ```
 
 ### Editor `v` as seen by the reviewer
@@ -438,7 +501,7 @@ match the representative.
 
 | Tag | Direction |
 | --- | --- |
-| `invalid` | server → any |
+| `invalid` | server → any; source/edit → server |
 | `outdated-proto` | server → any |
 | `role-occupied` | server → source/edit (or nested in `batch.event`) |
 | `illegal-access` | source/edit → server |

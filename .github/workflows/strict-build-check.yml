@@ -9,14 +9,11 @@
 name: Strict Build Check
 
 on:
-  push:
-    branches:
-      - main
-    # The nightly collect-changes job's commits only move Changes entries.
-    paths-ignore:
-      - '**/Changes'
-      - '**/pending_changes/**'
   pull_request:
+  merge_group:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
@@ -30,6 +27,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Ninja
         run: choco install ninja -y
@@ -159,13 +158,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:
-      image: ghcr.io/edgcpp/ci-runner@sha256:14b3948c2ce12cfa5472e5a6c468393d15426f3a67685cc35d830ea5db2acdf8
+      image: ghcr.io/edgcpp/ci-runner@sha256:1a594bb42ba068c4b7e0194235770335107e5e12e9f7a561f726450173a02b3f
     defaults:
       run:
         shell: edg-container-exec "bash -eo pipefail {0}"
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Configure linux-gcc-release
         env:
@@ -184,13 +185,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:
-      image: ghcr.io/edgcpp/ci-runner@sha256:14b3948c2ce12cfa5472e5a6c468393d15426f3a67685cc35d830ea5db2acdf8
+      image: ghcr.io/edgcpp/ci-runner@sha256:1a594bb42ba068c4b7e0194235770335107e5e12e9f7a561f726450173a02b3f
     defaults:
       run:
         shell: edg-container-exec "bash -eo pipefail {0}"
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Configure linux-gcc-debug
         env:
@@ -209,13 +212,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:
-      image: ghcr.io/edgcpp/ci-runner@sha256:14b3948c2ce12cfa5472e5a6c468393d15426f3a67685cc35d830ea5db2acdf8
+      image: ghcr.io/edgcpp/ci-runner@sha256:1a594bb42ba068c4b7e0194235770335107e5e12e9f7a561f726450173a02b3f
     defaults:
       run:
         shell: edg-container-exec "bash -eo pipefail {0}"
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Configure linux-clang-release
         env:
@@ -234,13 +239,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:
-      image: ghcr.io/edgcpp/ci-runner@sha256:14b3948c2ce12cfa5472e5a6c468393d15426f3a67685cc35d830ea5db2acdf8
+      image: ghcr.io/edgcpp/ci-runner@sha256:1a594bb42ba068c4b7e0194235770335107e5e12e9f7a561f726450173a02b3f
     defaults:
       run:
         shell: edg-container-exec "bash -eo pipefail {0}"
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Configure linux-clang-debug
         env:

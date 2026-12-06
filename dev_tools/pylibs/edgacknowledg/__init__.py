@@ -121,12 +121,21 @@ ALLOWED_REVIEWER_REQUEST_TAGS = (
   ALLOWED_BENCH_EDIT_TAGS
 )
 
-PROTOCOL_REVISION = 19
+PROTOCOL_REVISION = 21
 
 # 10MiB
 MAX_MESSAGE_SIZE = 10485760
 # 8MiB
 MAX_DISPLAY_CONTENT_SIZE = 8388608
+# 16Ki characters: a longer line is cut for display (see lines_truncated).
+MAX_DISPLAY_LINE_SIZE = 16384
+# 1Ki characters: a longer label (e.g. a status line's variant, at most a few
+# hundred in practice) is cut for display, ending in an ellipsis.
+MAX_DISPLAY_LABEL_SIZE = 1024
+
+# Most lines shown on each side of the requested line by a ranged
+# ``test.src.show-src`` request.
+MAX_SOURCE_RANGE_CONTEXT = 50
 
 WebSocketsMessageType = Union[str, bytes]
 ProtocolMessage = Dict[str, Any]
@@ -330,7 +339,7 @@ def _parse_envelope(response_message: DecodableMessage) -> ProtocolMessage:
     revision = response_json.get('r')
 
   if revision != PROTOCOL_REVISION:
-    raise IncompatibleProtocolVersion()
+    raise IncompatibleProtocolVersion(revision)
   return response_json
 
 def decode_response(
@@ -347,7 +356,24 @@ def decode_response(
   return (tag, value, response_json.get('s'))
 
 class IncompatibleProtocolVersion(Exception):
-  pass
+  '''The peer speaks another protocol revision: ``revision``, as it said
+  (the server's ``outdated-proto`` carries its own), if it said.
+  '''
+
+  def __init__(self, revision: Any = None) -> None:
+    self.revision = revision
+    super().__init__(
+      f"the peer speaks protocol revision {revision!r}, not "
+      f"{PROTOCOL_REVISION}"
+    )
+
+  @property
+  def peer_is_newer(self) -> bool:
+    '''Whether the peer is newer (this side must be updated), rather than
+    older, or saying no revision it could be compared by.
+    '''
+    return (isinstance(self.revision, int) and
+            self.revision > PROTOCOL_REVISION)
 
 class UnexpectedResponseTag(Exception):
   pass

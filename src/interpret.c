@@ -77,6 +77,82 @@ certain large value, the interpretation is deemed too expensive.  Deeply nested
 recursion is also limited.
 
 
+Control Transfers and Exceptions
+--------------------------------
+A break, continue, or return statement, or a thrown exception, transfers
+control from the work item that initiates it to an enclosing one.  Such a
+transfer is recorded in the interpreter state while it is pending (see
+an_interpreter_state::transfer and a_control_transfer_kind).  run_pushed_work
+then pops the intervening work items without interpreting them any further,
+except for those that have cleanup to perform (e.g., a block whose local
+objects must be destroyed), and the target of the transfer (e.g., a loop, a
+call, or a try-block with a matching handler) completes it.  A failure of the
+interpretation (an_interpreter_state::failed) is different: The interpreted
+code cannot recover from it, and no transfer is pending after it.
+
+Exceptions can be thrown during constant evaluation if
+constexpr_exceptions_enabled is TRUE.  Their implementation involves the
+following:
+
+  - Exception objects.  A throw-expression creates an a_constexpr_exception on
+    the list of exceptions of the interpreter state (see create_exception),
+    initializes the exception object (which is stored in a block of its own),
+    and then starts the throw (see start_throw), which makes a ctk_throw
+    transfer pending.  The exception exists until it is no longer being thrown,
+    no handler for it is active, and no std::exception_ptr refers to it (see
+    the counts in a_constexpr_exception); its object is then destroyed (see
+    release_exception_if_unused).
+
+  - Stack unwinding.  The destructions of the objects whose lifetime ends with
+    a scope or a full-expression are recorded in a_constexpr_destruction
+    entries, which are performed by iwk_destructions work items when the scope
+    or full-expression is exited, including when an exception is thrown.  The
+    pending transfer is set aside while the destructors run; a destructor that
+    exits by throwing an exception during the unwinding for another one calls
+    std::terminate (see replace_deferred_transfer), which is a failure.  The
+    subobjects of an object under construction are registered in the same way
+    as they are initialized (see register_partial_destruction), so that they
+    are destroyed if the initialization exits by throwing an exception (see
+    end_partial_construction).
+
+  - Handlers.  When a ctk_throw transfer reaches the work item of a try-block
+    (see process_stmt_work), or of a constructor or destructor whose body is a
+    function-try-block (see process_ctor_work and process_dtor_work),
+    find_matching_handler selects the handler (if any) that catches the
+    exception (see exception_matches_handler in types.c).  enter_handler then
+    pushes the compound statement of the handler, which initializes the
+    handler parameter (if any) when it starts (see init_handler_parameter).
+    That activates the handler: The exception is pushed on the stack of handled
+    exceptions (see an_interpreter_state::handled_exceptions, whose entries of
+    type a_handled_exception are part of the work items of the try-blocks).  A
+    rethrow ("throw;") throws the exception of the top entry of that stack
+    again.  When the compound statement completes, leave_handler deactivates
+    the handler, which releases the exception if it is no longer used.
+
+  - Escaping exceptions.  An exception that escapes from a non-throwing
+    function calls std::terminate (see check_exception_escape), and one that
+    escapes from the outermost evaluation is not caught (see run_pushed_work).
+    Both are failures.  An exception that still exists at the end of the
+    evaluation (because a std::exception_ptr refers to it) is reported like a
+    dynamic allocation that was not deallocated (see
+    report_leftover_allocations).
+
+  - Library support.  std::current_exception, std::rethrow_exception, and
+    std::uncaught_exceptions are constexpr intrinsics (see, e.g.,
+    do_constexpr_std_current_exception), even if the library does not declare
+    them constexpr (see nonconstexpr_intrinsic_call_allowed for which calls can
+    then be evaluated), and std::exception_ptr is supported if it has a single
+    nonstatic data member that points to the exception object (see
+    exception_ptr_member_offset and adjust_exception_ref_count).  Failing
+    dynamic_cast and typeid operations and invalid array new-expressions throw
+    the exceptions specified by the standard (see throw_library_exception).
+
+  - Ignored evaluations.  When the failure of an evaluation is ignored (that of
+    an assumption expression or of the operand of __builtin_constant_p),
+    save_exception_state and restore_exception_state undo the effects of the
+    evaluation on the exceptions.
+
+
 Storage
 -------
 The interpreter manages several pools of storage:
@@ -385,7 +461,15 @@ typedef struct a_constexpr_destruction {
 		*next;	/* Next destruction to perform, or NULL if this is the
 			   last destruction on the list. */
   a_dynamic_init_ptr
-		dip;	/* An entry describing the destructor to execute. */
+		dip;	/* The dynamic initialization of the object, whose
+			   destructor field is the destructor to execute.  It
+			   also identifies the destruction on the run-time
+			   destruction list of an enclosing full-expression
+			   (see interpret_constexpr_call).  NULL for the
+			   destruction of a subobject of an object under
+			   construction (see register_partial_destruction),
+			   whose destructor is then determined by type (see
+			   nontrivial_destructor_for_type). */
   a_type	*type;	/* The type of the object to destroy.  It can be an
 			   array type. */
   a_byte	*sub_obj;
@@ -1132,18 +1216,120 @@ typedef struct a_call_frame {
 			/* When we're about to evaluate a call initializing
 			   a variable, the allocation sequence number of that
 			   variable plus one.  Otherwise, 0. */
-  a_bit_field	return_active:1;
-			/* TRUE while backtracking from a return statement. */
-  a_bit_field	loop_break_active:1;
-			/* TRUE while backtracking from a break statement
-			   that applies to a loop statement. */
-  a_bit_field	continue_active:1;
-			/* TRUE while backtracking from a continue
-			   statement. */
-  a_bit_field	switch_break_active:1;
-			/* TRUE while backtracking from a break statement
-			   that applies to a switch statement. */
+  a_boolean	returned_object_needs_destruction;
+			/* TRUE if a return statement has initialized the
+			   returned object at result_loc, whose class type
+			   has a nontrivial destructor, and that object is
+			   destroyed if a destruction for that return
+			   statement exits by throwing an exception (see
+			   push_returned_object_destruction). */
 } a_call_frame;
+
+
+/*
+Kinds of control transfers.  Instead of completing normally, the interpretation
+of a statement can transfer control elsewhere because of a break, continue, or
+return statement, and the interpretation of a statement or an expression can do
+so because an exception is thrown.  Such a transfer is recorded in the
+interpreter state (see an_interpreter_state::transfer) while it is pending:
+The work items between the origin of the transfer and its target are then
+visited only to perform their cleanup, and the target completes the transfer.
+*/
+typedef enum a_control_transfer_kind {
+  ctk_none,		/* No control transfer is pending. */
+  ctk_loop_break,	/* A break statement that applies to a loop. */
+  ctk_switch_break,	/* A break statement that applies to a switch
+			   statement. */
+  ctk_continue,		/* A continue statement. */
+  ctk_return,		/* A return statement.  The return value (if any) has
+			   been stored at the result location of the innermost
+			   call frame for a routine. */
+  ctk_throw		/* A thrown exception. */
+} a_control_transfer_kind;
+
+
+/*
+An exception object created by the constant evaluation of a throw-expression.
+These are maintained on a doubly-linked list in the interpreter state.  The
+object itself is stored in a block obtained like a dynamic allocation, but that
+block is not on the list of dynamic allocations (so it cannot be deallocated by
+a delete-expression, and it is not reported as a leftover allocation).
+*/
+typedef struct a_constexpr_exception *a_constexpr_exception_ptr;
+typedef struct a_constexpr_exception {
+  a_constexpr_exception_ptr
+		next, prev;
+			/* Next and previous exception on the list. */
+  a_constexpr_allocation_ptr
+		allocation;
+			/* The block holding the exception object. */
+  a_type_ptr	type;	/* The type of the exception object (without
+			   top-level cv-qualifiers). */
+  a_constexpr_address
+		address;
+			/* The address of the exception object (a complete
+			   object). */
+  a_routine_ptr	destructor;
+			/* The destructor that destroys the exception object,
+			   or NULL if none is needed. */
+  a_source_position
+		position;
+			/* The position of the throw-expression that created
+			   the exception. */
+  unsigned int	handler_count;
+			/* The number of handlers that are active for the
+			   exception (i.e., that caught it and have not yet
+			   exited). */
+  unsigned int	ref_count;
+			/* The number of std::exception_ptr objects that refer
+			   to the exception. */
+  unsigned int	throw_count;
+			/* The number of throws (or rethrows) of the exception
+			   that are in progress, i.e., that a handler has not
+			   yet caught (by completing the initialization of its
+			   parameter).  The sum of these counts is therefore
+			   the result of std::uncaught_exceptions.  (The
+			   pending control transfer for a throw is set aside
+			   while destructors run during the unwinding, so it
+			   cannot be used to determine this.  The count can
+			   exceed one because such a destructor can rethrow the
+			   exception that is being rethrown.) */
+  a_boolean	is_initialized;
+			/* TRUE once the initialization of the exception object
+			   has completed (so that it must be destroyed
+			   eventually). */
+} a_constexpr_exception;
+
+
+/*
+Description of a pending control transfer.
+*/
+typedef struct a_control_transfer {
+  a_control_transfer_kind
+		kind;	/* The kind of transfer (ctk_none if no transfer is
+			   pending). */
+  a_constexpr_exception_ptr
+		exception;
+			/* For ctk_throw, the exception being thrown. */
+} a_control_transfer;
+
+
+/*
+An entry on the stack of exceptions that are being handled, i.e., for which a
+handler is active (see an_interpreter_state::handled_exceptions).  The entry is
+embedded in the work item of the try-block whose handler is active.
+*/
+typedef struct a_handled_exception *a_handled_exception_ptr;
+typedef struct a_handled_exception {
+  a_constexpr_exception_ptr
+		exception;
+			/* The exception. */
+  a_handler_ptr	handler;
+			/* The handler that caught the exception. */
+  a_handled_exception_ptr
+		prev;	/* The entry for the exception that was handled when
+			   the handler became active, or NULL. */
+} a_handled_exception;
 
 
 /*
@@ -1156,7 +1342,11 @@ enum an_interpreter_work_kind {
   iwk_ctor,		/* Interpret a constructor dynamic-init. */
   iwk_dtor,		/* Interpret a destructor call. */
   iwk_stmt,		/* Interpret a statement. */
-  iwk_block		/* Interpret a block statement and its scope. */
+  iwk_block,		/* Interpret a block statement and its scope. */
+  iwk_destructions,	/* Perform the destructions registered in a storage
+			   stack state. */
+  iwk_expansion		/* Interpret the equivalent compound-statement of an
+			   expansion statement. */
 };
 
 
@@ -1168,7 +1358,9 @@ continuations that run when a pushed child has completed.
 enum an_interpreter_work_phase {
   iwp_start,		/* First visit: Set up and/or push children. */
   iwp_1st_resume,	/* First continuation. */
-  iwp_2nd_resume	/* Second continuation. */
+  iwp_2nd_resume,	/* Second continuation. */
+  iwp_3rd_resume,	/* Third continuation. */
+  iwp_4th_resume	/* Fourth continuation. */
 };
 
 
@@ -1245,6 +1437,12 @@ typedef struct an_expr_work {
   a_boolean	temp_lifetime;
 			/* TRUE if that temporary's lifetime is being tracked
 			   for a later destruction. */
+  a_storage_stack_state
+		*temp_extension_state;
+			/* If that temporary is lifetime-extended, the storage
+			   stack state in which its destruction is registered
+			   once it has been initialized (see
+			   register_extended_destruction); otherwise NULL. */
   a_saved_value_category
 		saved_result_opnd;
 			/* The operand that produces the result of the
@@ -1254,6 +1452,10 @@ typedef struct an_expr_work {
 			   the second operand of a comma-like operator --
 			   along with the value category to restore once it
 			   has been interpreted. */
+  a_constexpr_exception_ptr
+		exception;
+			/* For a throw-expression, the exception whose object
+			   is being initialized. */
 } an_expr_work;
 
 
@@ -1318,12 +1520,30 @@ typedef struct an_init_work {
   a_byte	*subobject;
 			/* The subobject to mark as initialized once the
 			   pending mem-initializer completes, or NULL. */
+  a_dynamic_init_ptr
+		sub_dip;
+			/* The initialization of that subobject. */
+  a_type_ptr	sub_type;
+			/* The type of that subobject. */
   unsigned long	up_front_cost;
 			/* The cost charged before the call. */
   an_alloc_seq_number
 		alloc_seq_number;
 			/* Allocation sequence number of the argument
 			   storage. */
+  a_constexpr_destruction
+		*saved_destructions;
+			/* When exceptions can be thrown during constant
+			   evaluation, the destructions of the subobjects that
+			   a constructor has constructed are registered (so
+			   that they are destroyed if the constructor exits by
+			   throwing an exception) ahead of this entry of the
+			   list of destructions. */
+  a_handled_exception
+		handled;
+			/* For a constructor whose body is a
+			   function-try-block, the same as the corresponding
+			   field of a_stmt_work. */
 } an_init_work;
 
 
@@ -1347,6 +1567,32 @@ typedef struct a_dtor_work {
 			/* Allocation sequence number of that storage. */
   a_boolean	nonvirtual;
 			/* TRUE if no virtual dispatch is to be performed. */
+  a_constructor_init_ptr
+		next_dtor_init;
+			/* The entry describing the subobject destructions to
+			   perform after those of the current entry. */
+  a_dynamic_init_ptr
+		sub_dip;
+			/* The destruction of the current entry. */
+  a_byte	*next_sub_bytes;
+			/* The next subobject of the current entry to
+			   destroy. */
+  a_byte_count	elem_size;
+			/* The size of the array elements of the current entry
+			   (0 if it is not an array). */
+  int		n_subobjects_left;
+			/* The number of subobjects of the current entry that
+			   remain to be destroyed. */
+  a_control_transfer
+		deferred_transfer;
+			/* The control transfer that exited the destructor
+			   body, if any, which is set aside while the
+			   subobjects are destroyed. */
+  a_handled_exception
+		handled;
+			/* For a destructor whose body is a function-try-block,
+			   the same as the corresponding field of
+			   a_stmt_work. */
 } a_dtor_work;
 
 
@@ -1359,16 +1605,44 @@ typedef struct a_stmt_work {
 		saved_stack;
 			/* The storage stack as it was before the statement
 			   allocated its temporaries. */
+  a_storage_stack_state
+		cond_saved_stack;
+			/* For a for-statement, the storage stack as it was
+			   before its condition variable was allocated. */
+  a_storage_stack_state
+		cond_iter_stack;
+			/* For a while-statement or a for-statement with a
+			   condition variable, the storage stack as it was
+			   before the current evaluation of the loop test (if
+			   cond_iter_saved is TRUE): Restoring it destroys the
+			   condition variable.  Similarly, for a range-based
+			   for-statement, the storage stack as it was before
+			   the variable of the for-range-declaration was
+			   initialized for the current iteration. */
   a_byte	*expr_value;
 			/* Storage for the value of the statement's
 			   expression or loop test. */
+  a_byte	*incr_value;
+			/* For a for-statement or a range-based for-statement,
+			   storage for the value of the increment
+			   expression. */
   a_boolean	has_cond_var;
 			/* TRUE if a condition variable was allocated. */
+  a_boolean	cond_iter_saved;
+			/* TRUE if cond_iter_stack holds a saved state. */
+  a_boolean	loop_vars_mapped;
+			/* For a range-based for-statement, TRUE if its
+			   iteration variables have been mapped. */
   a_boolean	restore_consteval;
 			/* TRUE if allow_consteval_routine_node must be
 			   restored when the statement completes. */
   a_boolean	saved_consteval;
 			/* The value to restore in that case. */
+  a_handled_exception
+		handled;
+			/* For a try-block whose handler is active, the entry
+			   for the caught exception on the stack of handled
+			   exceptions. */
 } a_stmt_work;
 
 
@@ -1390,6 +1664,52 @@ typedef struct a_block_work {
 			/* TRUE if the block allocated local storage that
 			   saved_stack must reclaim. */
 } a_block_work;
+
+
+/*
+The state that the handler for an iwk_destructions work item carries from one
+visit to the next.
+*/
+typedef struct a_destructions_work {
+  a_constexpr_destruction
+		*curr_destruction;
+			/* The destruction being performed. */
+  a_routine_ptr	dtor;	/* The destructor for that destruction. */
+  a_byte	*next_obj;
+			/* The next object of the current destruction to
+			   destroy. */
+  a_byte_count	elem_size;
+			/* The size of the array elements of the current
+			   destruction (0 if it is not an array). */
+  int		n_objects_left;
+			/* The number of objects of the current destruction
+			   that remain to be destroyed. */
+  a_control_transfer
+		deferred_transfer;
+			/* The control transfer that was pending when the
+			   destructions started or that a destructor exited by
+			   since, which is set aside while the destructors
+			   run. */
+} a_destructions_work;
+
+
+/*
+The state that the handler for an iwk_expansion work item carries from one
+visit to the next.
+*/
+typedef struct an_expansion_work {
+  a_scope_ptr	scope;
+			/* The expansion scope (containing the variables
+			   declared in the init-statement, if any). */
+  a_storage_stack_state
+		saved_stack;
+			/* The storage stack as it was before the expansion
+			   allocated its storage. */
+  a_statement_ptr
+		next_stmt;
+			/* The statement of the equivalent compound-statement
+			   to interpret next. */
+} an_expansion_work;
 
 
 /*
@@ -1429,13 +1749,16 @@ struct an_interpreter_work_item {
 			/* Which visit comes next. */
   void		*il_entry;
 			/* The IL entry being interpreted: an expression node,
-			   a statement, a dynamic initialization, or (for
-			   iwk_dtor) the destructor being called. */
+			   a statement, a dynamic initialization, (for
+			   iwk_dtor) the destructor being called, or (for
+			   iwk_destructions) the first a_constexpr_destruction
+			   to perform. */
   a_byte	*result_storage;
 			/* Interpreter storage that receives the result, or
 			   for iwk_dtor the object being destroyed.  Not used
-			   by iwk_dyn_init, iwk_ctor, iwk_stmt, or iwk_block,
-			   which record their destination elsewhere. */
+			   by iwk_dyn_init, iwk_ctor, iwk_stmt, iwk_block, or
+			   iwk_expansion, which record their destination
+			   elsewhere. */
   a_byte	*complete_object;
 			/* Complete object containing result_storage. */
   an_alloc_seq_number
@@ -1443,24 +1766,37 @@ struct an_interpreter_work_item {
 			/* Allocation sequence number of result_storage. */
   a_boolean	needs_cleanup;
 			/* TRUE if this item must still be visited after
-			   interpretation has failed, because it has to
-			   restore a saved storage stack, pop a call frame,
-			   or unmap parameters. */
+			   interpretation has failed or while a control
+			   transfer is pending, because it has to restore a
+			   saved storage stack, pop a call frame, unmap
+			   parameters, or because it can be the target of a
+			   control transfer. */
   union {
+    /* When kind == iwk_expr: */
     an_expr_work
 		expr;
+    /* When kind == iwk_call: */
     a_call_work
 		call;
+    /* When kind == iwk_dyn_init or kind == iwk_ctor: */
     an_init_work
 		init;
+    /* When kind == iwk_dtor: */
     a_dtor_work
 		dtor;
+    /* When kind == iwk_stmt: */
     a_stmt_work
 		stmt;
+    /* When kind == iwk_block: */
     a_block_work
 		block;
+    /* When kind == iwk_destructions: */
+    a_destructions_work
+		destructions;
+    /* When kind == iwk_expansion: */
+    an_expansion_work
+		expansion;
   } variant;
-			/* The payload of the item's kind. */
 };
 
 
@@ -1948,7 +2284,22 @@ typedef struct an_interpreter_state {
   a_bit_field
 		failed:1;
 			/* TRUE if the current work-stack interpretation has
-			   failed. */
+			   failed.  A failure cannot be recovered from by the
+			   interpreted code (unlike a control transfer), so
+			   transfer.kind is ctk_none whenever failed is
+			   TRUE. */
+  a_control_transfer
+		transfer;
+			/* The control transfer (break, continue, return, or
+			   exception) that is pending in the current work-stack
+			   interpretation, if any. */
+  a_statement_ptr
+		switch_entry;
+			/* While a switch statement transfers control to one of
+			   its case labels, the stmk_switch_case statement for
+			   that label; NULL otherwise.  The statements
+			   enclosing the label are entered (without running
+			   their initial parts) until the label is reached. */
   a_const_eval_reattempt_state
 		reattempt_state;
 			/* The associated reattempt information. */
@@ -1961,7 +2312,52 @@ typedef struct an_interpreter_state {
 		dyn_allocations;
 			/* Pointer to a doubly-linked list of allocations
 			   performed during the evaluation. */
+  a_constexpr_exception_ptr
+		exceptions;
+			/* Pointer to a doubly-linked list of the exception
+			   objects that exist, most recently created first. */
+  a_handled_exception_ptr
+		handled_exceptions;
+			/* The stack of exceptions for which a handler is
+			   active, innermost first.  The top entry is the
+			   exception rethrown by "throw;" and returned by
+			   std::current_exception(). */
+  a_handled_exception_ptr
+		entering_handler;
+			/* While the block of a handler is pushed for an
+			   exception that it caught, the entry that will be
+			   pushed on handled_exceptions; NULL otherwise.  The
+			   block initializes the handler parameter (if any)
+			   when it starts, which activates the handler. */
+  a_constexpr_exception_ptr
+		ignored_evaluation_exceptions;
+			/* While an evaluation whose failure is ignored is in
+			   progress (see save_exception_state), the list of
+			   exceptions when the innermost such evaluation
+			   started; NULL otherwise.  Those exceptions are not
+			   released during that evaluation. */
 } an_interpreter_state;
+
+
+/*
+Return TRUE if a control transfer is pending in the given interpreter state.
+*/
+#define transfer_pending(ips)  ((ips)->transfer.kind != ctk_none)
+
+/*
+Return TRUE if the work items pushed by the current work item of the given
+interpreter state completed normally, i.e., without failing and without
+initiating a control transfer.
+*/
+#define work_completed_normally(ips)                                         \
+  (!(ips)->failed && !transfer_pending(ips))
+
+/*
+Return TRUE if the given interpreter state has dynamic allocations that have
+not been freed or exception objects that have not been destroyed.
+*/
+#define has_leftover_allocations(ips)                                        \
+  ((ips)->dyn_allocations != NULL || (ips)->exceptions != NULL)
 
 
 STATIC_THREAD unsigned long
@@ -2057,14 +2453,16 @@ static INLINE void end_work_visit(an_interpreter_state  *ips,
                                   a_boolean             pop_when_done)
 /*
 End a visit to the top work item of the work stack of *ips.  The item is
-popped, and a result of FALSE then means that the interpretation has failed,
-unless pop_when_done is FALSE: The item stays on the stack in that case, to be
-visited again once the items it pushed have been interpreted, and result says
-nothing about it yet.
+popped, and a result of FALSE then means that the interpretation has failed
+-- unless a control transfer is pending, in which case the item has merely
+completed abnormally and the transfer propagates to the items below.  If
+pop_when_done is FALSE, the item stays on the stack, to be visited again once
+the items it pushed have been interpreted, and result says nothing about it
+yet.
 */
 {
   if (pop_when_done) {
-    if (!result) ips->failed = TRUE;
+    if (!result && !transfer_pending(ips)) ips->failed = TRUE;
     pop_work(ips);
   }  /* if */
 }  /* end_work_visit */
@@ -2328,10 +2726,7 @@ Macros to push and pop call frames.
     (p_frame)->result_loc = (result_cap);                                    \
     (p_frame)->entry_seq_number = (ips)->curr_alloc_seq_number;              \
     (p_frame)->dest_seq_number_plus_one = 0;                                 \
-    (p_frame)->return_active = FALSE;                                        \
-    (p_frame)->loop_break_active = FALSE;                                    \
-    (p_frame)->continue_active = FALSE;                                      \
-    (p_frame)->switch_break_active = FALSE;                                  \
+    (p_frame)->returned_object_needs_destruction = FALSE;                    \
     (ips)->curr_call_frame = (p_frame);                                      \
     (ips)->call_seen = TRUE;                                                 \
   }
@@ -2348,7 +2743,8 @@ a_statement_ptr function_body_block(a_scope_ptr  routine_scope)
 /*
 Return the compound statement that makes up the body of the routine whose
 scope is routine_scope.  For a function-try-block, that is the compound
-statement of the try-block: The interpreter does not handle the handlers.
+statement of the try-block (callers that need the handlers interpret the
+try-block statement instead).
 */
 {
   a_statement_ptr  block_stmt = routine_scope->assoc_block;
@@ -2385,10 +2781,7 @@ call frame).
     (p_frame)->variant.expr = (stmt_expr);                                   \
     (p_frame)->result_loc = (result_cap);                                    \
     (p_frame)->entry_seq_number = (ips)->curr_alloc_seq_number;              \
-    (p_frame)->return_active = FALSE;                                        \
-    (p_frame)->loop_break_active = FALSE;                                    \
-    (p_frame)->continue_active = FALSE;                                      \
-    (p_frame)->switch_break_active = FALSE;                                  \
+    (p_frame)->returned_object_needs_destruction = FALSE;                    \
     (ips)->curr_call_frame = (p_frame);                                      \
     (ips)->call_seen = FALSE;                                                \
   }
@@ -2987,10 +3380,41 @@ result of calls to std::is_constant_evaluated().
   ips->disallow_mutable_field_load = FALSE;
   ips->allow_consteval_routine_node = FALSE;
   ips->failed = FALSE;
+  ips->transfer.kind = ctk_none;
+  ips->switch_entry = NULL;
   ips->reattempt_state = {};
   ips->dyn_allocations = NULL;
+  ips->exceptions = NULL;
+  ips->handled_exceptions = NULL;
+  ips->entering_handler = NULL;
+  ips->ignored_evaluation_exceptions = NULL;
   n_active_interpreter_states += 1;
 }  /* init_interpreter_state */
+
+
+static void free_exception(an_interpreter_state       *ips,
+                           a_constexpr_exception_ptr  exc)
+/*
+Remove the given exception from the list of exceptions of *ips and release it,
+along with the storage of the exception object (which has already been
+destroyed, if needed).
+*/
+{
+  if (exc->prev == NULL) {
+    ips->exceptions = exc->next;
+  } else {
+    exc->prev->next = exc->next;
+  }  /* if */
+  if (exc->next != NULL) {
+    exc->next->prev = exc->prev;
+  }  /* if */
+  if (exc->allocation != NULL) {
+    remove_from_live_set(&ips->live_set, exc->allocation->alloc_seq_number);
+    free_for_interpreter((void*)exc->allocation,
+                         (sizeof_t)exc->allocation->total_size);
+  }  /* if */
+  free_for_interpreter((void*)exc, (sizeof_t)sizeof(*exc));
+}  /* free_exception */
 
 
 static void release_interpreter_state(an_interpreter_state  *ips)
@@ -3006,6 +3430,11 @@ Release the storage allocated for the given interpreter state.
     }  /* while */
     ips->work_stack = NULL;
   }  /* if */
+  while (ips->exceptions != NULL) {
+    /* Interpretation was abandoned while exceptions existed (or it leaked an
+       exception object, which has been diagnosed). */
+    free_exception(ips, ips->exceptions);
+  }  /* while */
   release_constexpr_stack(&ips->storage_stack);
   release_data_map_table(&ips->map);
   ips->map.table = NULL;
@@ -3337,32 +3766,50 @@ Macros to save and restore an allocation stack state.
 }
 
 
+/*
+Restore the storage stack state saved in state, after performing the
+destructions registered since it was saved.  That is done if result_flag is
+TRUE, but also if a control transfer is pending (that has not failed): The
+destructions are then part of unwinding the state.  result_flag is set to FALSE
+if a destruction fails or throws.
+*/
 #define restore_storage_stack(ips, state, result_flag)                       \
 {                                                                            \
-  a_byte  *curr_large_blocks;                                                \
-  if ((ips)->storage_stack.destructions != NULL && (result_flag)) {          \
-    (result_flag) = perform_destructions(ips);                               \
-  }  /* if */                                                                \
-  if ((result_flag)) {                                                       \
-    curr_large_blocks = (ips)->storage_stack.large_blocks;                   \
-    remove_from_live_set(&(ips)->live_set,                                   \
-                         (ips)->storage_stack.alloc_seq());                  \
-    (ips)->storage_stack = (state);                                          \
-    if (curr_large_blocks != NULL &&                                         \
-        curr_large_blocks != (state).large_blocks) {                         \
-      /* Delete large blocks no longer in the live set. */                   \
-      do {                                                                   \
-        a_byte  *large_block = curr_large_blocks;                            \
-        an_alloc_seq_number  seq = ((a_large_block_header*)large_block)      \
-                                                         ->alloc_seq_number; \
-        if (in_live_set(&(ips)->live_set, seq)) break;                       \
-        curr_large_blocks = ((a_large_block_header*)large_block)             \
-                                                        ->prev_large_block;  \
-        free_general(large_block,                                            \
-                     ((a_large_block_header*)large_block)->block_size);      \
-      } while (curr_large_blocks != NULL);                                   \
-      (ips)->storage_stack.large_blocks = curr_large_blocks;                 \
+  a_boolean  unwind_storage = (result_flag) ||                               \
+                              (!(ips)->failed && transfer_pending(ips));     \
+  if ((ips)->storage_stack.destructions != NULL && unwind_storage) {         \
+    if (!perform_destructions(ips)) {                                        \
+      (result_flag) = FALSE;                                                 \
+      unwind_storage = transfer_pending(ips);                                \
     }  /* if */                                                              \
+  }  /* if */                                                                \
+  if (unwind_storage) rewind_storage_stack((ips), (state));                  \
+}
+
+/*
+Restore the storage stack state saved in state, discarding everything that was
+allocated since it was saved.  The destructions registered since then have
+already been performed.
+*/
+#define rewind_storage_stack(ips, state)                                     \
+{                                                                            \
+  a_byte  *curr_large_blocks = (ips)->storage_stack.large_blocks;            \
+  remove_from_live_set(&(ips)->live_set, (ips)->storage_stack.alloc_seq());  \
+  (ips)->storage_stack = (state);                                            \
+  if (curr_large_blocks != NULL &&                                           \
+      curr_large_blocks != (state).large_blocks) {                           \
+    /* Delete large blocks no longer in the live set. */                     \
+    do {                                                                     \
+      a_byte  *large_block = curr_large_blocks;                              \
+      an_alloc_seq_number  seq = ((a_large_block_header*)large_block)        \
+                                                       ->alloc_seq_number;   \
+      if (in_live_set(&(ips)->live_set, seq)) break;                         \
+      curr_large_blocks = ((a_large_block_header*)large_block)               \
+                                                      ->prev_large_block;    \
+      free_general(large_block,                                              \
+                   ((a_large_block_header*)large_block)->block_size);        \
+    } while (curr_large_blocks != NULL);                                     \
+    (ips)->storage_stack.large_blocks = curr_large_blocks;                   \
   }  /* if */                                                                \
 }
 
@@ -4356,6 +4803,23 @@ given number of bytes.
   (((n_bytes)+CHAR_BIT-1)/CHAR_BIT)
 
 
+static EXPAND a_boolean has_tracked_subobjects(a_type_ptr tp)
+/*
+Return TRUE if type tp has subobjects whose initialization is tracked
+individually (i.e., if a complete object of that type needs an initialization
+bitmap in its prefix).
+*/
+{
+  a_boolean  result = is_immediate_class_type(tp) || type_is(tp, tk_array);
+#if GNU_VECTOR_TYPES_ALLOWED
+  if (type_is(tp, tk_vector)) {
+    result = TRUE;
+  }  /* if */
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
+  return result;
+}  /* has_tracked_subobjects */
+
+
 /*
 Given a type utp and the size n_bytes required to represent its value, compute
 the number of bytes needed as a bookkeeping prefix for a complete object of
@@ -4364,8 +4828,7 @@ that type.
 #define compute_prefix_size_for_type(utp, n_bytes, prefix_size)              \
 {                                                                            \
   a_byte_count  bitmap_size;                                                 \
-  if (is_immediate_class_type(utp) ||                                        \
-      utp->kind == (a_type_kind)tk_array) {                                  \
+  if (has_tracked_subobjects(utp)) {                                         \
     bitmap_size = compute_bitmap_size(n_bytes);                              \
   } else {                                                                   \
     bitmap_size = 0;                                                         \
@@ -4534,11 +4997,11 @@ static void mark_whole_subobject_initialized(
                                           a_byte                *complete_obj)
 /*
 If tp is a scalar type, this routine does the same work as
-mark_subobject_initialized.  If tp is a class or array type, it marks the
-indicated subobject and all its subobject as initialized.
+mark_subobject_initialized.  If tp is a class, array, or vector type, it marks
+the indicated subobject and all its subobjects as initialized.
 */
 {
-  if (is_immediate_class_type(tp) || tp->kind == (a_type_kind)tk_array) {
+  if (has_tracked_subobjects(tp)) {
     a_boolean     result = TRUE;
     a_byte_count  n_bytes = value_bytes_for_type(ips, tp, &result);
     a_byte_count  off = (a_byte_count)(subobj - complete_obj);
@@ -4585,15 +5048,15 @@ static a_boolean mark_whole_subobject_uninitialized(
                                           a_byte                *complete_obj)
 /*
 If tp is a scalar type, this routine does the same work as
-mark_subobject_uninitialized.  If tp is a class or array type, it marks the
-indicated subobject and all its subobjects as uninitialized.  Return TRUE if
-successful, FALSE if not (e.g., if the subobject type included a member with
-an error type).
+mark_subobject_uninitialized.  If tp is a class, array, or vector type, it
+marks the indicated subobject and all its subobjects as uninitialized.  Return
+TRUE if successful, FALSE if not (e.g., if the subobject type included a member
+with an error type).
 */
 {
   a_boolean  result = TRUE;
 
-  if (is_immediate_class_type(tp) || tp->kind == (a_type_kind)tk_array) {
+  if (has_tracked_subobjects(tp)) {
     a_byte_count  n_bytes = value_bytes_for_type(ips, tp, &result);
     if (result) {
       a_byte_count  off = (a_byte_count)(subobj - complete_obj);
@@ -4661,8 +5124,8 @@ within the given complete object).
         elem_size = value_bytes_for_type(ips, etp, &result);
         if (!result) goto done;
         for (k = 0; k<n_elems; k += 1) {
-          init_subobject_to_zero(ips, subobj, etp, complete_obj);
           mark_complete_class_object_if_needed(etp, subobj);
+          init_subobject_to_zero(ips, subobj, etp, complete_obj);
           subobj += elem_size;
         }  /* for */
       }
@@ -4695,8 +5158,8 @@ within the given complete object).
           a_type_ptr    ftp = skip_typerefs(fp->type);
           a_byte_count  offset;
           get_mapped_byte_count(&persistent_map, fp, offset);
-          init_subobject_to_zero(ips, subobj+offset, ftp, complete_obj);
           mark_complete_class_object_if_needed(ftp, subobj+offset);
+          init_subobject_to_zero(ips, subobj+offset, ftp, complete_obj);
         }  /* for */
         for (; bcp != NULL; bcp = bcp->next) {
           if (bcp->direct || bcp->is_virtual) {
@@ -4717,8 +5180,8 @@ within the given complete object).
           a_byte_count  offset;
           a_type_ptr    ftp = skip_typerefs(fp->type);
           get_mapped_byte_count(&persistent_map, fp, offset);
-          init_subobject_to_zero(ips, subobj+offset, ftp, complete_obj);
           mark_complete_class_object_if_needed(ftp, subobj+offset);
+          init_subobject_to_zero(ips, subobj+offset, ftp, complete_obj);
           /* Record the active field. */
           *(a_field_ptr*)subobj = fp;
         } else {
@@ -4786,6 +5249,36 @@ object) is initialized.
   get_init_bit_pos(off, byte_pos, bit_pos);
   return (complete_object[-(int)byte_pos] & (a_byte)(1<<bit_pos)) != 0;
 }  /* subobject_is_initialized */
+
+
+#if GNU_VECTOR_TYPES_ALLOWED
+static a_boolean vector_elements_are_initialized(
+                                          an_interpreter_state  *ips,
+                                          a_type_ptr            tp,
+                                          a_constexpr_address   *cap)
+/*
+Return TRUE if each element of the vector of type tp at the address described
+by *cap is initialized (or if the enclosing complete object is fully
+initialized).  The elements of a vector are tracked individually, so a whole
+vector value can only be read if none of them is uninitialized.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (!complete_object_is_initialized(cap->complete_object)) {
+    a_type_ptr     etp = skip_typerefs(tp->variant.vector.element_type);
+    a_targ_size_t  k, n_elems = num_vector_elements(tp);
+    a_byte_count   elem_size = value_bytes_for_type(ips, etp, &result);
+    for (k = 0; result && k<n_elems; k += 1) {
+      if (!subobject_is_initialized(cap->address+k*elem_size,
+                                    cap->complete_object)) {
+        result = FALSE;
+      }  /* if */
+    }  /* for */
+  }  /* if */
+  return result;
+}  /* vector_elements_are_initialized */
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
 
 
 static a_boolean mark_mutable_members_not_initialized(
@@ -5979,43 +6472,65 @@ static a_boolean do_constexpr_dynamic_init(
                               a_constexpr_address const  *implied_src = NULL);
 
 
-static a_boolean perform_destructions(an_interpreter_state  *ips)
+static a_boolean replace_deferred_transfer(an_interpreter_state  *ips,
+                                           a_control_transfer    *deferred)
 /*
-Perform the destructions for the current storage stack.
+Work that was interpreted while the control transfer *deferred (which can be
+ctk_none) was set aside has just completed without failing.  If that work
+exited by a control transfer of its own (i.e., by throwing an exception: a
+destructor, for example, cannot be exited by a break, continue, or return
+statement), the new transfer replaces *deferred -- unless *deferred is itself a
+throw: An exception that escapes from a destructor during stack unwinding
+causes std::terminate to be called, which is reported as a failure of the
+interpretation.  Return FALSE in that case.  ips->transfer is cleared.
 */
 {
   a_boolean  result = TRUE;
-  a_constexpr_destruction
-             *dlist = ips->storage_stack.destructions;
 
-  do {
-    int        n = 1;
-    a_byte     *sub_obj = dlist->sub_obj, *complete_obj = dlist->complete_obj;
-    a_routine  *dtor = dlist->dip->destructor;
-    a_type     *tp = dlist->type;
-    a_source_position
-               *pos = dlist->pos;
-    a_byte_count
-               size = 0;
-    a_boolean  nonvirtual = FALSE;
-    if (type_is(tp, tk_array)) {
-      n = (int)num_array_elements(tp);
-      tp = skip_typerefs(underlying_array_element_type(tp));
-      size = value_bytes_for_type(ips, tp, &result); 
-      check_assertion(result);
-      nonvirtual = TRUE;
+  if (transfer_pending(ips)) {
+    if (deferred->kind == ctk_throw && ips->transfer.kind == ctk_throw) {
+      info_with_pos(ec_constexpr_exception_during_unwinding,
+                    &ips->transfer.exception->position, ips);
+      deferred->kind = ctk_none;
+      result = FALSE;
+    } else {
+      *deferred = ips->transfer;
     }  /* if */
-    for (int k = 0; k<n; ++k, sub_obj += size) {
-      if (!do_constexpr_dtor(ips, dtor, pos, sub_obj, complete_obj,
-                             nonvirtual)) {
-        result = FALSE;
-        goto done;
-      }  /* if */
-    }  /* for */
-    dlist = dlist->next;
-  } while (dlist != NULL);
-done:
+    ips->transfer.kind = ctk_none;
+  }  /* if */
   return result;
+}  /* replace_deferred_transfer */
+
+
+static INLINE void push_destructions_work(an_interpreter_state     *ips,
+                                          a_constexpr_destruction  *dlist)
+/*
+Push a work item that performs the destructions on the list dlist.  The item is
+visited even while a control transfer is pending, since the destructions are
+then part of the unwinding for that transfer.
+*/
+{
+  push_work(ips, iwk_destructions, dlist)->needs_cleanup = TRUE;
+}  /* push_destructions_work */
+
+
+static a_boolean run_pushed_work(an_interpreter_state      *ips,
+                                 an_interpreter_work_item  *base);
+
+static a_boolean perform_destructions(an_interpreter_state  *ips)
+/*
+Perform the destructions for the current storage stack, and return TRUE if
+they all completed normally.  Return FALSE if one of them failed (in which case
+the remaining ones are abandoned) or exited by throwing an exception (in which
+case the remaining ones are still performed, while the exception propagates).
+A control transfer that is pending when this is called is preserved (see
+run_pushed_work).
+*/
+{
+  an_interpreter_work_item  *base = ips->work_stack->top;
+
+  push_destructions_work(ips, ips->storage_stack.destructions);
+  return run_pushed_work(ips, base);
 }  /* perform_destructions */
 
 
@@ -6201,21 +6716,224 @@ move, or NULL.
 }  /* push_dyn_init_work */
 
 
-static INLINE a_boolean control_transfer_active(an_interpreter_state  *ips)
+static a_routine_ptr nontrivial_destructor_for_type(a_type_ptr  tp)
 /*
-Return TRUE if the current call frame has an unresolved return, break, or
-continue.
+Return the destructor that destroys an object of type tp (or, if tp is an array
+type, its elements) if that destructor is nontrivial, and NULL otherwise.
+*/
+{
+  a_routine_ptr  dtor = NULL;
+
+  tp = skip_typerefs(tp);
+  if (type_is(tp, tk_array)) {
+    tp = skip_typerefs(underlying_array_element_type(tp));
+  }  /* if */
+  if (is_immediate_class_type(tp)) {
+    a_class_symbol_supplement_ptr  cssp = class_symbol_supp(symbol_for(tp));
+    if (cssp != NULL && has_nontrivial_destructor(cssp)) {
+      dtor = cssp->destructor->variant.routine.ptr;
+    }  /* if */
+  }  /* if */
+  return dtor;
+}  /* nontrivial_destructor_for_type */
+
+
+static a_boolean partial_destruction_needed(a_type_ptr  tp)
+/*
+Return TRUE if the destruction of a subobject of type tp (possibly an array
+type) that has been initialized as part of the initialization of an enclosing
+object must be registered (see register_partial_destruction), i.e., if
+exceptions can be thrown during constant evaluation and the subobject has a
+nontrivial destructor.
+*/
+{
+  return constexpr_exceptions_enabled &&
+         nontrivial_destructor_for_type(tp) != NULL;
+}  /* partial_destruction_needed */
+
+
+static a_boolean push_returned_object_destruction(an_interpreter_state  *ips)
+/*
+An exception is propagating from a destruction performed in the innermost
+routine call.  If a return statement of that routine has initialized the
+returned object, the exception was thrown during the destruction of the
+temporaries or local variables for that statement, and the returned object
+is destroyed before them (N5054 [except.ctor]).  In that case, push the
+destructor call for that object and return TRUE; otherwise, return FALSE.
 */
 {
   a_call_frame_ptr  frame = ips->curr_call_frame;
-  a_boolean         active = FALSE;
+  a_boolean         result = FALSE;
 
-  if (frame != NULL) {
-    active = frame->return_active || frame->loop_break_active ||
-             frame->continue_active || frame->switch_break_active;
+  /* Skip GNU statement expression frames. */
+  while (frame != NULL && frame->routine == NULL) frame = frame->parent;
+  if (frame != NULL && frame->returned_object_needs_destruction) {
+    a_type_ptr  rtp = skip_typerefs(frame->routine->type)->variant.routine
+                                                               .return_type;
+    frame->returned_object_needs_destruction = FALSE;
+    push_dtor_work(ips, nontrivial_destructor_for_type(rtp),
+                   frame->variant.position, frame->result_loc.address,
+                   frame->result_loc.complete_object, /*nonvirtual=*/TRUE);
+    result = TRUE;
   }  /* if */
-  return active;
-}  /* control_transfer_active */
+  return result;
+}  /* push_returned_object_destruction */
+
+
+static void note_returned_object(an_interpreter_state  *ips)
+/*
+A return statement of the innermost routine call has initialized the returned
+object (if any).  If that object needs to be destroyed when a destruction for
+the return statement exits by throwing an exception (see
+push_returned_object_destruction), record that in the routine's call frame.
+*/
+{
+  a_call_frame_ptr  frame = ips->curr_call_frame;
+
+  /* Skip GNU statement expression frames. */
+  while (frame != NULL && frame->routine == NULL) frame = frame->parent;
+  if (frame != NULL) {
+    a_type_ptr  rtp = skip_typerefs(frame->routine->type)->variant.routine
+                                                               .return_type;
+    frame->returned_object_needs_destruction =
+                                  nontrivial_destructor_for_type(rtp) != NULL;
+  }  /* if */
+}  /* note_returned_object */
+
+
+static void process_destructions_work(an_interpreter_state      *ips,
+                                      an_interpreter_work_item  *item)
+/*
+Perform the next visit to the given iwk_destructions work item, which performs
+the destructions on the list that starts with item->il_entry, pushing one
+destructor call per visit.  A control transfer that is pending when the
+destructions start (because they are part of the unwinding for it) is set aside
+while the destructors run, and is reinstated when they have completed.  If a
+destructor exits by throwing an exception, the remaining destructions are still
+performed, and the exception replaces the transfer set aside (see
+replace_deferred_transfer).  If interpretation fails, the remaining
+destructions are abandoned.
+*/
+{
+  a_destructions_work      *dw = &item->variant.destructions;
+  a_constexpr_destruction  *dlist;
+  a_boolean                result = TRUE;
+  a_boolean                pop_when_done = TRUE;
+
+  if (item->phase == iwp_start) {
+    dw->deferred_transfer = ips->transfer;
+    ips->transfer.kind = ctk_none;
+    dw->curr_destruction = NULL;
+    dw->n_objects_left = 0;
+    item->phase = iwp_1st_resume;
+  } else if (ips->failed ||
+             !replace_deferred_transfer(ips, &dw->deferred_transfer)) {
+    result = FALSE;
+    goto done;
+  } else if (dw->deferred_transfer.kind == ctk_throw &&
+             push_returned_object_destruction(ips)) {
+    pop_when_done = FALSE;
+    goto done;
+  }  /* if */
+  while (dw->n_objects_left == 0) {
+    a_type_ptr  tp;
+    dlist = dw->curr_destruction == NULL
+                ? (a_constexpr_destruction*)item->il_entry
+                : dw->curr_destruction->next;
+    if (dlist == NULL) {
+      /* All the destructions have been performed. */
+      ips->transfer = dw->deferred_transfer;
+      result = !transfer_pending(ips);
+      goto done;
+    }  /* if */
+    dw->curr_destruction = dlist;
+    dw->dtor = dlist->dip != NULL
+                 ? dlist->dip->destructor
+                 : nontrivial_destructor_for_type(dlist->type);
+    dw->next_obj = dlist->sub_obj;
+    dw->n_objects_left = 1;
+    dw->elem_size = 0;
+    tp = dlist->type;
+    if (type_is(tp, tk_array)) {
+      /* The elements of an array are destroyed in reverse order. */
+      dw->n_objects_left = (int)num_array_elements(tp);
+      tp = skip_typerefs(underlying_array_element_type(tp));
+      dw->elem_size = value_bytes_for_type(ips, tp, &result);
+      check_assertion(result);
+      if (dw->n_objects_left > 0) {
+        dw->next_obj += (a_byte_count)(dw->n_objects_left-1)*dw->elem_size;
+      }  /* if */
+    }  /* if */
+  }  /* while */
+  dlist = dw->curr_destruction;
+  /* The type of a registered object is its dynamic type, so no virtual
+     dispatch is needed (and none is possible for a base class subobject of an
+     object under construction). */
+  push_dtor_work(ips, dw->dtor, dlist->pos, dw->next_obj, dlist->complete_obj,
+                 /*nonvirtual=*/TRUE);
+  dw->n_objects_left -= 1;
+  if (dw->n_objects_left > 0) dw->next_obj -= dw->elem_size;
+  pop_when_done = FALSE;
+done:
+  end_work_visit(ips, result, pop_when_done);
+}  /* process_destructions_work */
+
+
+static void check_exception_escape(an_interpreter_state  *ips,
+                                   a_routine_ptr         callee)
+/*
+The interpretation of a call to callee is completing.  If it exits by throwing
+an exception although callee is non-throwing, std::terminate is called (N5054
+[except.handle]): Report that, and end the propagation of the exception, so
+that the interpretation fails.
+*/
+{
+  if (ips->transfer.kind == ctk_throw && !ips->failed &&
+      is_non_throwing_routine(callee)) {
+    info_with_pos_sym(ec_constexpr_exception_escapes_nonthrowing,
+                      &ips->transfer.exception->position, symbol_for(callee),
+                      ips);
+    ips->transfer.kind = ctk_none;
+    ips->failed = TRUE;
+  }  /* if */
+}  /* check_exception_escape */
+
+
+static a_boolean routine_body_completed(an_interpreter_state  *ips,
+                                        a_routine_ptr         callee)
+/*
+The body of callee, which was pushed as a work item, has just been interpreted.
+Complete a pending return statement, and return TRUE if the body completed
+normally or through such a return statement.  An exception that escapes from a
+non-throwing callee is reported (see check_exception_escape).
+*/
+{
+  if (ips->transfer.kind == ctk_return) {
+    ips->transfer.kind = ctk_none;
+  }  /* if */
+  check_exception_escape(ips, callee);
+  return work_completed_normally(ips);
+}  /* routine_body_completed */
+
+
+static INLINE void push_routine_body_work(an_interpreter_state  *ips,
+                                          a_scope_ptr           routine_scope)
+/*
+Push the work item for the body of the routine whose scope is routine_scope.
+If exceptions can be thrown during constant evaluation and the body is a
+function-try-block, that is the try-block itself, so that its handlers apply
+(for a constructor, the caller handles the handlers instead, since the
+mem-initializers are part of the try-block).
+*/
+{
+  a_statement_ptr  body = routine_scope->assoc_block;
+
+  if (body->kind == stmk_try_block && constexpr_exceptions_enabled) {
+    push_stmt_work(ips, body);
+  } else {
+    push_block_work(ips, function_body_block(routine_scope), routine_scope);
+  }  /* if */
+}  /* push_routine_body_work */
 
 
 static void process_expr_work(an_interpreter_state      *ips,
@@ -6232,6 +6950,8 @@ static void process_stmt_work(an_interpreter_state      *ips,
                               an_interpreter_work_item  *item);
 static void process_block_work(an_interpreter_state      *ips,
                                an_interpreter_work_item  *item);
+static void process_expansion_work(an_interpreter_state      *ips,
+                                   an_interpreter_work_item  *item);
 
 
 static void process_work_item(an_interpreter_state      *ips,
@@ -6265,6 +6985,12 @@ item itself stays valid across such pushes.
     case iwk_block:
       process_block_work(ips, item);
       break;
+    case iwk_destructions:
+      process_destructions_work(ips, item);
+      break;
+    case iwk_expansion:
+      process_expansion_work(ips, item);
+      break;
     default_is_unexpected();
   }  /* switch */
 }  /* process_work_item */
@@ -6274,30 +7000,65 @@ static a_boolean run_pushed_work(an_interpreter_state      *ips,
                                  an_interpreter_work_item  *base)
 /*
 Interpret the work items that were pushed on top of base, which is the item
-that was topmost before, and return TRUE if they all succeeded.  Once
-interpretation has failed, the remaining items are discarded without being
-interpreted, except for those that still have cleanup to perform.  ips->failed
-describes the interpretation that base belongs to and is left unchanged, so
-that a caller which recovers from a failure of the pushed work can continue.
+that was topmost before, and return TRUE if they all completed normally.  Once
+interpretation has failed, or while a control transfer is pending, the
+remaining items are discarded without being interpreted, except for those that
+still have cleanup to perform (or that can be the target of the transfer).
+ips->failed describes the interpretation that base belongs to and is left
+unchanged, so that a caller which recovers from a failure of the pushed work
+can continue.
+
+A control transfer that is pending on entry (e.g., while destructors run during
+the unwinding for that transfer) is set aside during the interpretation of the
+pushed items.  If they complete normally, it is reinstated, and TRUE is
+returned.  If they initiate a control transfer of their own that is not
+completed within them, FALSE is returned with that transfer pending, and it
+replaces the one set aside (see replace_deferred_transfer, which also covers
+the case of an exception that escapes during the unwinding for another
+exception).  If they fail, FALSE is returned with no transfer pending.  An
+exception that escapes from the outermost work (i.e., when base is the floor of
+the work stack) cannot be caught, which is a failure.
 */
 {
-  a_work_stack  *stack = ips->work_stack;
-  a_boolean     saved_failed = ips->failed;
-  a_boolean     result;
+  a_work_stack        *stack = ips->work_stack;
+  a_boolean           saved_failed = ips->failed;
+  a_control_transfer  saved_transfer = ips->transfer;
+  a_boolean           result;
 
   ips->failed = FALSE;
+  ips->transfer.kind = ctk_none;
   while (stack->top != base) {
     an_interpreter_work_item  *item = stack->top;
     /* The walk has to stay above base: Otherwise this loop would unwind the
        stack past its floor. */
     check_assertion(item->depth > base->depth);
-    if (ips->failed && !item->needs_cleanup) {
+    if ((ips->failed || transfer_pending(ips)) && !item->needs_cleanup) {
       pop_work(ips);
     } else {
       process_work_item(ips, item);
     }  /* if */
   }  /* while */
-  result = !ips->failed;
+  if (!ips->failed && ips->transfer.kind == ctk_throw &&
+      base == stack->floor) {
+    /* There is no enclosing work that could catch the exception. */
+    a_constexpr_exception_ptr  exc = ips->transfer.exception;
+    info_with_pos_type(ec_constexpr_uncaught_exception, &exc->position,
+                       exc->type, ips);
+    ips->failed = TRUE;
+  }  /* if */
+  if (ips->failed) {
+    ips->transfer.kind = ctk_none;
+    result = FALSE;
+  } else {
+    result = !transfer_pending(ips);
+    if (replace_deferred_transfer(ips, &saved_transfer)) {
+      ips->transfer = saved_transfer;
+    } else {
+      result = FALSE;
+      /* An std::terminate failure is propagated through the caller's failure
+         path. */
+    }  /* if */
+  }  /* if */
   ips->failed = saved_failed;
   return result;
 }  /* run_pushed_work */
@@ -6681,6 +7442,18 @@ ips->map, or a constructor frame provides *this.
 }  /* unknown_object_is_mapped */
 
 
+static a_boolean register_partial_destruction(
+                                           an_interpreter_state  *ips,
+                                           a_type_ptr            tp,
+                                           a_byte                *sub_obj,
+                                           a_byte                *complete_obj,
+                                           a_source_position     *pos);
+
+static a_boolean end_partial_construction(
+                                    an_interpreter_state     *ips,
+                                    a_constexpr_destruction  *saved_dlist,
+                                    a_boolean                result);
+
 static a_boolean extract_value_from_constant(
                                an_interpreter_state       *ips,
                                a_constant_ptr             con,
@@ -6697,6 +7470,8 @@ by implied_src.
   a_byte     *value = result_cap.address,
              *complete_object = result_cap.complete_object;
   a_boolean  result = TRUE;
+  a_constexpr_destruction
+             *saved_dlist = ips->storage_stack.destructions;
 
   if (con->implicit_cast) {
     if (con->is_reinterpret_cast &&
@@ -7157,7 +7932,9 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
           a_type_ptr           etp = tp->variant.array.element_type;
           a_constexpr_address  elem_dst = result_cap, implied_elem_src,
                                *p_implied_elem_src = NULL;
+          a_boolean            register_elems;
           etp = skip_typerefs(etp);
+          register_elems = partial_destruction_needed(etp);
           n_elems = tp->variant.array.variant.number_of_elements;
           elem_size = value_bytes_for_type(ips, etp, &result);
           if (!result) break;
@@ -7229,6 +8006,15 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
               }  /* if */
               elem_con = elem_con->next;
               mark_subobject_initialized(elem_dst.address, complete_object);
+              if (register_elems) {
+                a_targ_size_t  j;
+                for (j = 0; j<repeat && result; ++j) {
+                  result = register_partial_destruction(
+                                 ips, etp, elem_dst.address+j*elem_size,
+                                 complete_object, constant_pos(con, ips));
+                }  /* for */
+                if (!result) break;
+              }  /* if */
             }  /* if */
             k += repeat;
             elem_dst.address += repeat*elem_size;
@@ -7282,6 +8068,13 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
                                      complete_object);
             }  /* if */
             mark_subobject_initialized(sub_addr.address, complete_object);
+            if (partial_destruction_needed(bcp->type) &&
+                !register_partial_destruction(ips, bcp->type, sub_addr.address,
+                                              complete_object,
+                                              constant_pos(con, ips))) {
+              do_constexpr_fail(result);
+              break;
+            }  /* if */
             bcp = bcp->next;
           }  /* for */
           if (!result) break;
@@ -7360,7 +8153,22 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
                   unmap_stack_bytes(ips, dst_addr.address);
                 }  /* if */
                 mark_subobject_initialized(dst_addr.address, complete_object);
+#if GNU_VECTOR_TYPES_ALLOWED
+                if (type_is(ftp, tk_vector)) {
+                  /* A vector element can be accessed by itself (e.g., by
+                     subscripting the member), so mark each element
+                     initialized. */
+                  mark_whole_subobject_initialized(ips, dst_addr.address, ftp,
+                                                   complete_object);
+                }  /* if */
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
                 elem_con = elem_con->next;
+                if (partial_destruction_needed(ftp) &&
+                    !register_partial_destruction(ips, ftp, dst_addr.address,
+                                                  complete_object,
+                                                  constant_pos(con, ips))) {
+                  do_constexpr_fail(result);
+                }  /* if */
               }  /* if */
               if (this_bytes != NULL) {
                 /* Unmap "this" (possibly restoring a previously active
@@ -7473,14 +8281,16 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
           for (k = 0; k<n_elems; k += 1) {
             if (elem_con == NULL) {
               /* Not all elements are covered.  Zero the remainder. */
-              memzero(elem_addr.address, size_t_arg((n_elems-k)*elem_size));
-              break;
+              init_subobject_to_zero(ips, elem_addr.address, etp,
+                                     complete_object);
+            } else {
+              if (!extract_value_from_constant(ips, elem_con, elem_addr)) {
+                do_constexpr_fail(result);
+                break;
+              }  /* if */
+              elem_con = elem_con->next;
+              mark_subobject_initialized(elem_addr.address, complete_object);
             }  /* if */
-            if (!extract_value_from_constant(ips, elem_con, elem_addr)) {
-              do_constexpr_fail(result);
-              break;
-            }  /* if */
-            elem_con = elem_con->next;
             elem_addr.address += elem_size;
           }  /* for */
 #endif /* GNU_VECTOR_TYPES_ALLOWED */
@@ -7536,6 +8346,8 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
           a_byte_count         elem_size;
           a_constexpr_address  elem_addr = result_cap, implied_elem_src,
                                *p_implied_elem_src = NULL;
+          a_boolean            register_elems =
+                                             partial_destruction_needed(etp);
           n_elems = con->variant.init_repeat.count;
           elem_size = value_bytes_for_type(ips, etp, &result);
           if (!result) break;
@@ -7551,6 +8363,13 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
               break;
             }  /* if */
             mark_subobject_initialized(elem_addr.address, complete_object);
+            if (register_elems &&
+                !register_partial_destruction(ips, etp, elem_addr.address,
+                                              complete_object,
+                                              constant_pos(con, ips))) {
+              do_constexpr_fail(result);
+              break;
+            }  /* if */
             k  += 1;
             elem_addr.address += elem_size;
             if (implied_src != NULL) implied_elem_src.address += elem_size;
@@ -7575,6 +8394,9 @@ END_DISABLE_GCC_WARNING_STR_OVERFLOW
       }
   }  /* switch */
 done:
+  if (constant_is(con, ck_aggregate) || constant_is(con, ck_init_repeat)) {
+    result = end_partial_construction(ips, saved_dlist, result);
+  }  /* if */
   return result;
 }  /* extract_value_from_constant */
 
@@ -7693,6 +8515,25 @@ any subobject that is not initialized (the diagnostic is associated with pos).
         }  /* if */
       }
       break;
+#if GNU_VECTOR_TYPES_ALLOWED
+    case tk_vector:
+      { /* The elements of a vector are tracked individually: Handle each
+           element after the first (which shares the address of the vector
+           and was handled above). */
+        a_type_ptr      etp = skip_typerefs(tp->variant.vector.element_type);
+        a_targ_size_t   k, n_elems = num_vector_elements(tp);
+        a_byte_count    elem_size = value_bytes_for_type(ips, etp, &result);
+        for (k = 1; result && k<n_elems; ++k) {
+          if (subobject_is_initialized(src_bytes+k*elem_size, complete_src)) {
+            mark_subobject_initialized(dst_bytes+k*elem_size, complete_dst);
+          } else {
+            do_constexpr_fail(result);
+            info_with_pos(ec_object_not_initialized, pos, ips);
+          }  /* if */
+        }  /* for */
+      }
+      break;
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
     default:
       /* Nothing more to do. */
       break;
@@ -7852,6 +8693,32 @@ activations of the given variable.
 
 #endif /* DEBUG */
 
+static a_var_postfix *var_postfix_for(an_interpreter_state  *ips,
+                                      a_variable_ptr        vp,
+                                      a_byte                *var_storage)
+/*
+Return a pointer to the postfix of var_storage, the storage mapped to the
+variable vp.
+*/
+{
+  a_boolean     result = TRUE;
+  a_type_ptr    vtp = skip_typerefs(vp->type);
+  a_byte_count  n_bytes = value_bytes_for_type(ips, vtp, &result);
+
+  do_host_alignment(&n_bytes);
+  return (a_var_postfix*)(var_storage+n_bytes);
+}  /* var_postfix_for */
+
+
+/*
+Return TRUE if the variable storage with the given postfix was allocated in
+the current call frame (rather than for an activation of the variable that
+precedes it, such as in an outer recursive call).
+*/
+#define var_storage_is_in_curr_frame(ips, postfix)                           \
+  ((postfix)->alloc_seq_number >= (ips)->curr_call_frame->entry_seq_number)
+
+
 static void do_constexpr_unmap_variable(an_interpreter_state  *ips,
                                         a_variable_ptr        vp)
 /*
@@ -7863,13 +8730,8 @@ mapping if there was one.
 
   get_mapped_ptr(&ips->map, vp, var_storage);
   if (var_storage != NULL) {
-    a_boolean      result = TRUE;
-    a_type_ptr     vtp = skip_typerefs(vp->type);
-    a_byte_count   n_bytes = value_bytes_for_type(ips, vtp, &result);
-    a_var_postfix  *postfix;
-    do_host_alignment(&n_bytes);
-    postfix = (a_var_postfix*)(var_storage+n_bytes);
-    if (postfix->alloc_seq_number < ips->curr_call_frame->entry_seq_number) {
+    a_var_postfix  *postfix = var_postfix_for(ips, vp, var_storage);
+    if (!var_storage_is_in_curr_frame(ips, postfix)) {
       /* The current activation precedes the current call frame.  In other
          words, the given variable was not activated in this frame and hence
          its storage should not be unmapped. */
@@ -7901,6 +8763,8 @@ accordingly.  Associate diagnostics with the given position.
   a_constexpr_address  *src_addr;
   a_byte_count         n_lvalue_bytes;
   a_type_ptr           tp = skip_typerefs(array_expr->type), elem_type;
+  a_constexpr_destruction
+                       *saved_dlist = ips->storage_stack.destructions;
 
   if (!array_expr->is_lvalue && !array_expr->is_xvalue) {
     /* The array to copy may be an rvalue temporary.  By setting the is_lvalue
@@ -7954,8 +8818,13 @@ accordingly.  Associate diagnostics with the given position.
       src_addr->variant.base_address = src_addr->address;
     }  /* if */
     a_constexpr_address  dst_addr = cap;
+    a_boolean            register_elems =
+                                       partial_destruction_needed(elem_type);
     for (k = 0; k<length; ++k) {
-      if (!do_constexpr_ctor(ips, &dip_copy, pos, dst_addr, src_addr)) {
+      if (!do_constexpr_ctor(ips, &dip_copy, pos, dst_addr, src_addr) ||
+          (register_elems &&
+           !register_partial_destruction(ips, elem_type, dst_addr.address,
+                                         dst_addr.complete_object, pos))) {
         do_constexpr_fail(result);
         goto done;
       } else {
@@ -7965,6 +8834,9 @@ accordingly.  Associate diagnostics with the given position.
     }  /* for */
   }  /* if */
 done:
+  /* If the copy of an element exits by throwing an exception, the elements
+     already copied are destroyed. */
+  result = end_partial_construction(ips, saved_dlist, result);
   if (clear_lvalue) {
     array_expr->is_lvalue = FALSE;
   }  /* if */
@@ -8041,17 +8913,19 @@ stored at complete_obj.  Diagnostics should be associated with pos by default.
 
 
 static a_boolean register_extended_destruction(
-                                          an_interpreter_state  *ips,
-                                          a_dynamic_init_ptr    dip,
-                                          a_type                *type,
-                                          a_byte                *sub_obj,
-                                          a_byte                *complete_obj,
-                                          a_source_position     *pos)
+                                    an_interpreter_state   *ips,
+                                    a_storage_stack_state  *extension_state,
+                                    a_dynamic_init_ptr     dip,
+                                    a_type                 *type,
+                                    a_byte                 *sub_obj,
+                                    a_byte                 *complete_obj,
+                                    a_source_position      *pos)
 /*
-Register a destruction to be performed when the "extension" storage stack
-state is released.  dip describes the destruction, which is for an object of
-the given type stored at address sub_obj (part of the complete object stored
-at complete_obj).  Diagnostics should be associated with pos by default.
+Register a destruction to be performed when the "extension" storage stack state
+extension_state (in which the lifetime-extended object was allocated) is
+released.  dip describes the destruction, which is for an object of the given
+type stored at address sub_obj (part of the complete object stored at
+complete_obj).  Diagnostics should be associated with pos by default.
 */
 {
   a_boolean  result = TRUE;
@@ -8063,32 +8937,129 @@ at complete_obj).  Diagnostics should be associated with pos by default.
     /* Register the destruction in the extension storage stack state. */
     a_byte                   *d_bytes;
     a_constexpr_destruction  *destruction;
-    result = alloc_bytes(ips, ips->extension_state,
+    result = alloc_bytes(ips, extension_state,
                          sizeof(a_constexpr_destruction), d_bytes);
     if (result) {
       destruction = (a_constexpr_destruction*)d_bytes;
-      destruction->next = ips->extension_state->destructions;
+      destruction->next = extension_state->destructions;
       destruction->dip = dip;
       destruction->type = type;
       destruction->sub_obj = sub_obj;
       destruction->complete_obj = complete_obj;
       destruction->pos = pos;
-      ips->extension_state->destructions = destruction;
+      extension_state->destructions = destruction;
     }  /* if */
   }  /* if */
   return result;
 }  /* register_extended_destruction */
 
 
-static a_boolean do_constexpr_init_variable(an_interpreter_state   *ips,
-                                            a_variable_ptr         vp,
-                                            a_byte                 *storage,
-                                            a_source_position      *pos)
+static a_boolean register_partial_destruction(
+                                           an_interpreter_state  *ips,
+                                           a_type_ptr            tp,
+                                           a_byte                *sub_obj,
+                                           a_byte                *complete_obj,
+                                           a_source_position     *pos)
 /*
-Evaluate the (dynamic) initializer of the given variable.  Return FALSE if an
-error occurs and use pos as the default position for recorded diagnostics.
-If storage is non-NULL, it points to the storage occupied by the variable;
-otherwise, this routine will look up that storage in ips->map.
+The subobject of type tp (possibly an array type) located at sub_obj (within
+complete_obj) has just been initialized as part of the initialization of an
+enclosing object, and the caller has determined that its destruction must be
+registered (see partial_destruction_needed).  Register it: The destruction is
+performed if the initialization of the enclosing object exits by throwing an
+exception (see detach_partial_destructions).  Return FALSE if the registration
+fails.
+*/
+{
+  a_boolean  result = TRUE;
+  a_byte     *d_bytes;
+
+  if (alloc_stack_bytes(ips, sizeof(a_constexpr_destruction), d_bytes)) {
+    a_constexpr_destruction  *destruction = (a_constexpr_destruction*)d_bytes;
+    destruction->next = ips->storage_stack.destructions;
+    destruction->dip = NULL;
+    destruction->type = skip_typerefs(tp);
+    destruction->sub_obj = sub_obj;
+    destruction->complete_obj = complete_obj;
+    destruction->pos = pos;
+    ips->storage_stack.destructions = destruction;
+  } else {
+    result = FALSE;
+  }  /* if */
+  return result;
+}  /* register_partial_destruction */
+
+
+static a_constexpr_destruction *detach_partial_destructions(
+                                    an_interpreter_state     *ips,
+                                    a_constexpr_destruction  *saved_dlist)
+/*
+The initialization of an object, during which the destructions of its
+initialized subobjects were registered (by register_partial_destruction) ahead
+of the entry saved_dlist of the list of destructions, has ended.  Remove those
+registrations from the list (other destructions that were registered meanwhile,
+such as those of lifetime-extended temporaries, stay), and return them as a
+list of their own, in the order in which they are to be performed.
+*/
+{
+  a_constexpr_destruction  *partial = NULL, **p_tail = &partial,
+                           **p_dlist = &ips->storage_stack.destructions;
+
+  while (*p_dlist != saved_dlist) {
+    a_constexpr_destruction  *dlist = *p_dlist;
+    if (dlist->dip == NULL) {
+      *p_dlist = dlist->next;
+      *p_tail = dlist;
+      p_tail = &dlist->next;
+    } else {
+      p_dlist = &dlist->next;
+    }  /* if */
+  }  /* while */
+  *p_tail = NULL;
+  return partial;
+}  /* detach_partial_destructions */
+
+
+static a_boolean end_partial_construction(
+                                    an_interpreter_state     *ips,
+                                    a_constexpr_destruction  *saved_dlist,
+                                    a_boolean                result)
+/*
+The initialization of an object (not interpreted as a work item), which
+registered the destructions of its initialized subobjects ahead of the entry
+saved_dlist of the list of destructions, has ended with the given result.  Drop
+those registrations.  If the initialization exits by throwing an exception,
+perform the registered destructions first (in the reverse order of the
+initializations), while the exception propagates.  Return result, which is
+FALSE in that case.
+*/
+{
+  a_constexpr_destruction  *partial;
+
+  if (ips->storage_stack.destructions != saved_dlist) {
+    partial = detach_partial_destructions(ips, saved_dlist);
+    if (partial != NULL && !result && ips->transfer.kind == ctk_throw) {
+      an_interpreter_work_item  *base = ips->work_stack->top;
+      push_destructions_work(ips, partial);
+      (void)run_pushed_work(ips, base);
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* end_partial_construction */
+
+
+static a_boolean do_constexpr_init_variable(
+                                      an_interpreter_state   *ips,
+                                      a_variable_ptr         vp,
+                                      a_byte                 *storage,
+                                      a_source_position      *pos,
+                                      a_storage_stack_state  *enclosing = NULL)
+/*
+Evaluate the (dynamic) initializer of vp.  Return FALSE if an error occurs;
+use pos for diagnostics.  If storage is NULL, look up the variable in
+ips->map.  If enclosing is non-NULL, this initializer is part of a grouped
+full-expression: Leave its ordinary temporaries on the current stack and
+keep the variable's destruction and lifetime-extended temporaries in
+*enclosing.
 */
 {
   a_boolean              result = TRUE;
@@ -8109,14 +9080,17 @@ otherwise, this routine will look up that storage in ips->map.
       do_constexpr_fail(result);
       goto done;
     }  /* if */
-    save_storage_stack(ips, saved_stack_for_full_expr);
-    if (vp->extends_lifetime) {
-      /* Start a new stack for temporaries in this expression, but keep a
-         pointer to the original stack to allocate the lifetime-extended
-         temporary. */
-      init_constexpr_stack(&ips->storage_stack);
-      ips->storage_stack.set_alloc_seq(ips->curr_alloc_seq_number);
-      ips->extension_state = &saved_stack_for_full_expr;
+    if (enclosing == NULL) {
+      save_storage_stack(ips, saved_stack_for_full_expr);
+      if (vp->extends_lifetime) {
+        /* Separate the full-expression temporaries from the storage for
+           the lifetime-extended temporary. */
+        init_constexpr_stack(&ips->storage_stack);
+        ips->storage_stack.set_alloc_seq(ips->curr_alloc_seq_number);
+        ips->extension_state = &saved_stack_for_full_expr;
+      }  /* if */
+    } else if (vp->extends_lifetime) {
+      ips->extension_state = enclosing;
     }  /* if */
     if (storage == NULL) {
       get_stack_bytes(ips, vp, storage);
@@ -8148,15 +9122,23 @@ otherwise, this routine will look up that storage in ips->map.
       ips->is_constant_evaluated = saved_is_constant_evaluated;
     }  /* if */
     if (vp->extends_lifetime) {
-      /* Release the ordinary storage stack blocks for this expression.
-         The large blocks will be released by the call to
-         restore_storage_stack below. */
-      release_constexpr_stack(&ips->storage_stack);
+      if (enclosing == NULL) {
+        /* The large blocks are released separately by
+           restore_storage_stack. */
+        release_constexpr_stack(&ips->storage_stack);
+      }  /* if */
       ips->extension_state = NULL;
     }  /* if */
-    restore_storage_stack(ips, saved_stack_for_full_expr, result);
+    if (enclosing == NULL) {
+      restore_storage_stack(ips, saved_stack_for_full_expr, result);
+    }  /* if */
     if (result && dip->destructor != NULL) {
-      result = register_destruction(ips, dip, tp, storage, storage, pos);
+      if (enclosing == NULL) {
+        result = register_destruction(ips, dip, tp, storage, storage, pos);
+      } else {
+        result = register_extended_destruction(ips, enclosing, dip, tp,
+                                               storage, storage, pos);
+      }  /* if */
     }  /* if */
   }  /* if */
 done:
@@ -8256,15 +9238,17 @@ static a_boolean do_constexpr_condition(a_boolean             has_cond_var,
 Evaluate a condition expression (expr) of a statement (i.e., the <expr> in
 "if (<expr>) ...", "switch (<expr>) ...", etc.) and place the result in the
 storage pointed to by value.  If has_cond_var is TRUE, expr is an enk_condition
-node (such nodes are not handled by do_constexpr_expression).  expr_type is
-skip_typerefs(expr->type).
+node (such nodes are not handled by do_constexpr_expression), and the
+destructions of the variables it declares are registered on the current storage
+stack: They are performed when the statement completes (when the state saved by
+do_constexpr_condition_alloc is restored), or, for a loop, at the end of the
+iteration (see eval_loop_test).  expr_type is skip_typerefs(expr->type).
 */
 {
   a_boolean              result = TRUE;
   a_storage_stack_state  saved_stack_for_full_expr;
   an_expr_node_ptr       expr_to_evaluate;
 
-  save_storage_stack((ips), saved_stack_for_full_expr);
   if (has_cond_var) {
     a_condition_supplement_ptr  csp = expr->variant.condition;
     a_dynamic_init_ptr          cond_var_init = csp->dynamic_init;
@@ -8280,11 +9264,12 @@ skip_typerefs(expr->type).
             if (!do_constexpr_init_variable(
                                          ips, vp, (a_byte*)NULL,
                                          &vp->source_corresp.decl_position)) {
+              result = FALSE;
               break;
             }  /* if */
           }  /* if */
         }  /* for */
-      } else if (init->kind == (a_statement_kind)stmk_expr) {
+      } else if (init->kind == stmk_expr) {
         result = do_constexpr_statement(ips, init);
       } else {
         unexpected_condition();
@@ -8304,6 +9289,7 @@ skip_typerefs(expr->type).
         check_assertion(local_result);
         get_stack_bytes(ips, cond_var, var_bytes);
         memzero(var_bytes, size_t_arg(n_bytes));
+        result = FALSE;
       }  /* if */
     }  /* if */
     expr_to_evaluate = csp->expr;
@@ -8312,12 +9298,15 @@ skip_typerefs(expr->type).
     expr_to_evaluate = expr;
   }  /* if */
   if (result) {
+    save_storage_stack(ips, saved_stack_for_full_expr);
     if (do_constexpr_expression(ips, expr_to_evaluate, value, value)) {
       release_address_structures(expr, expr_type, value);
-      restore_storage_stack(ips, saved_stack_for_full_expr, result);
     } else {
       result = FALSE;
     }  /* if */
+    /* This only has an effect if the evaluation succeeded or a control
+       transfer is propagating out of it. */
+    restore_storage_stack(ips, saved_stack_for_full_expr, result);
   }  /* if */
   return result;
 }  /* do_constexpr_condition */
@@ -8412,23 +9401,1007 @@ be called for the local static variables associated with constructs like
 }  /* init_static_variables */
 
 
+static a_constexpr_allocation_ptr do_constexpr_dynamic_alloc(
+                                           an_interpreter_state  *ips,
+                                           a_type_ptr            elem_tp,
+                                           a_byte_count          alloc_length,
+                                           a_boolean             is_array,
+                                           a_source_position     *diag_pos,
+                                           a_constexpr_address   *cap,
+                                           a_byte_count          *p_elem_size);
+
+
+static a_constexpr_exception_ptr create_exception(
+                                              an_interpreter_state  *ips,
+                                              a_type_ptr            type,
+                                              a_routine_ptr         dtor,
+                                              a_source_position     *pos)
+/*
+Create an exception whose object, of the given type, is about to be initialized
+by the throw-expression at pos.  dtor is the destructor that destroys the
+exception object, or NULL if none is needed.  The storage for the exception
+object is allocated, but the object is not initialized.  Return NULL (with a
+diagnostic recorded) if that allocation fails.
+*/
+{
+  a_constexpr_exception_ptr   exc = NULL;
+  a_constexpr_allocation_ptr  saved_allocations = ips->dyn_allocations;
+  a_constexpr_allocation_ptr  alloc;
+  a_constexpr_address         cap;
+  a_byte_count                elem_size;
+
+  type = skip_typerefs(type);
+  /* Keep the allocation off the list of dynamic allocations. */
+  ips->dyn_allocations = NULL;
+  alloc = do_constexpr_dynamic_alloc(ips, type, 1, /*is_array=*/FALSE, pos,
+                                     &cap, &elem_size);
+  ips->dyn_allocations = saved_allocations;
+  if (alloc != NULL) {
+    exc = (a_constexpr_exception_ptr)malloc_for_interpreter(
+                                           (sizeof_t)sizeof(*exc));
+    exc->allocation = alloc;
+    exc->type = type;
+    exc->address = cap;
+    exc->destructor = dtor;
+    exc->position = *pos;
+    exc->handler_count = 0;
+    exc->ref_count = 0;
+    exc->is_initialized = FALSE;
+    exc->throw_count = 0;
+    exc->prev = NULL;
+    exc->next = ips->exceptions;
+    if (ips->exceptions != NULL) ips->exceptions->prev = exc;
+    ips->exceptions = exc;
+  }  /* if */
+  return exc;
+}  /* create_exception */
+
+
+static void start_throw(an_interpreter_state       *ips,
+                        a_constexpr_exception_ptr  exc)
+/*
+Start throwing the exception exc, whose object has been initialized (or which
+is being rethrown).
+*/
+{
+  ips->transfer.kind = ctk_throw;
+  ips->transfer.exception = exc;
+  exc->throw_count += 1;
+}  /* start_throw */
+
+
+static unsigned int uncaught_exception_count(an_interpreter_state  *ips)
+/*
+Return the number of exceptions that have been thrown (or rethrown) and not yet
+caught (see std::uncaught_exceptions).
+*/
+{
+  a_constexpr_exception_ptr  exc;
+  unsigned int               count = 0;
+
+  for (exc = ips->exceptions; exc != NULL; exc = exc->next) {
+    count += exc->throw_count;
+  }  /* for */
+  return count;
+}  /* uncaught_exception_count */
+
+
+static a_boolean predates_ignored_evaluation(an_interpreter_state       *ips,
+                                             a_constexpr_exception_ptr  exc)
+/*
+Return TRUE if an evaluation whose failure is ignored is in progress and the
+exception exc existed when the innermost such evaluation started.
+*/
+{
+  a_boolean                  result = FALSE;
+  a_constexpr_exception_ptr  old_exc;
+
+  for (old_exc = ips->ignored_evaluation_exceptions;
+       old_exc != NULL && !result; old_exc = old_exc->next) {
+    result = (old_exc == exc);
+  }  /* for */
+  return result;
+}  /* predates_ignored_evaluation */
+
+
+static a_boolean release_exception_if_unused(
+                                      an_interpreter_state       *ips,
+                                      a_constexpr_exception_ptr  exc,
+                                      a_boolean                  may_propagate)
+/*
+If the exception exc is no longer used -- i.e., no handler is active for it, no
+std::exception_ptr refers to it, and it is not being thrown -- destroy the
+exception object and release the exception.  A control transfer that is pending
+is preserved.  Return FALSE if the destruction fails or exits by throwing an
+exception.  In the latter case, if may_propagate is TRUE and the pending
+control transfer (if any) is not a throw, the new exception replaces that
+transfer and is left pending; otherwise, std::terminate is called (an exception
+that escapes from a destructor during stack unwinding), which is a failure.
+Also return FALSE, without releasing the exception, if it existed when the
+innermost evaluation whose failure is ignored started: Code outside that
+evaluation can still refer to the exception (e.g., the evaluation has called
+the destructor of a std::exception_ptr that it did not create), and the
+failure of the evaluation restores the exception's counts.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (exc->handler_count != 0 || exc->ref_count != 0 ||
+      exc->throw_count != 0) {
+    /* The exception is still used. */
+  } else if (predates_ignored_evaluation(ips, exc)) {
+    result = FALSE;
+  } else {
+    if (exc->is_initialized && exc->destructor != NULL) {
+      a_control_transfer  saved_transfer = ips->transfer;
+      ips->transfer.kind = ctk_none;
+      if (do_constexpr_dtor(ips, exc->destructor, &exc->position,
+                            exc->address.address,
+                            exc->address.complete_object,
+                            /*nonvirtual=*/TRUE)) {
+        ips->transfer = saved_transfer;
+      } else {
+        if (transfer_pending(ips) &&
+            (!may_propagate || saved_transfer.kind == ctk_throw)) {
+          info_with_pos(ec_constexpr_exception_from_exception_dtor,
+                        &ips->transfer.exception->position, ips);
+          ips->transfer.kind = ctk_none;
+        }  /* if */
+        result = FALSE;
+      }  /* if */
+    }  /* if */
+    free_exception(ips, exc);
+  }  /* if */
+  return result;
+}  /* release_exception_if_unused */
+
+
+/*
+The counts of an exception, as saved by save_exception_state.
+*/
+typedef struct a_saved_exception_counts {
+  unsigned int	handler_count;
+  unsigned int	ref_count;
+  unsigned int	throw_count;
+} a_saved_exception_counts;
+
+/*
+The state of the exceptions of an interpreter state, as saved by
+save_exception_state.
+*/
+typedef struct a_saved_exception_state {
+  a_constexpr_exception_ptr
+		exceptions;
+			/* The list of exceptions when the state was saved.
+			   Exceptions created later precede it on the list. */
+  a_saved_exception_counts
+		*counts;
+			/* The counts of each exception on that list (in list
+			   order), or NULL if the list is empty. */
+  a_handled_exception_ptr
+		handled_exceptions;
+			/* The stack of handled exceptions. */
+  a_constexpr_exception_ptr
+		enclosing_ignored_evaluation_exceptions;
+			/* The saved value of
+			   ips->ignored_evaluation_exceptions. */
+} a_saved_exception_state;
+
+
+static a_boolean save_exception_state(an_interpreter_state     *ips,
+                                      a_saved_exception_state  *saved)
+/*
+An evaluation whose failure is ignored (e.g., that of an assumption expression)
+is about to start: Save the state of the exceptions in *saved.  The evaluation
+runs with side effects disabled, so the only exceptions that code outside of it
+can refer to are the ones that exist now.  The counts of those exceptions are
+saved in the storage stack (and so they are released along with the storage of
+the enclosing full-expression or scope).  Return FALSE if that storage cannot
+be allocated.  Otherwise, the evaluation must end with a call of either
+restore_exception_state or end_ignored_evaluation.
+*/
+{
+  a_boolean                  result = TRUE;
+  a_constexpr_exception_ptr  exc;
+  a_byte_count               n_exceptions = 0;
+
+  saved->exceptions = ips->exceptions;
+  saved->handled_exceptions = ips->handled_exceptions;
+  saved->enclosing_ignored_evaluation_exceptions =
+                                            ips->ignored_evaluation_exceptions;
+  saved->counts = NULL;
+  for (exc = ips->exceptions; exc != NULL; exc = exc->next) {
+    n_exceptions += 1;
+  }  /* for */
+  if (n_exceptions != 0) {
+    a_byte  *counts_bytes;
+    if (!alloc_stack_bytes(ips,
+                           n_exceptions*(a_byte_count)
+                                         sizeof(a_saved_exception_counts),
+                           counts_bytes)) {
+      result = FALSE;
+    } else {
+      a_saved_exception_counts  *cp;
+      saved->counts = (a_saved_exception_counts*)counts_bytes;
+      for (exc = ips->exceptions, cp = saved->counts; exc != NULL;
+           exc = exc->next, ++cp) {
+        cp->handler_count = exc->handler_count;
+        cp->ref_count = exc->ref_count;
+        cp->throw_count = exc->throw_count;
+      }  /* for */
+    }  /* if */
+  }  /* if */
+  if (result) {
+    ips->ignored_evaluation_exceptions = ips->exceptions;
+  }  /* if */
+  return result;
+}  /* save_exception_state */
+
+
+static void end_ignored_evaluation(an_interpreter_state     *ips,
+                                   a_saved_exception_state  *saved)
+/*
+The evaluation for which save_exception_state saved *saved completed normally.
+*/
+{
+  ips->ignored_evaluation_exceptions =
+                              saved->enclosing_ignored_evaluation_exceptions;
+}  /* end_ignored_evaluation */
+
+
+static void restore_exception_state(an_interpreter_state     *ips,
+                                    a_saved_exception_state  *saved)
+/*
+The evaluation for which save_exception_state saved *saved did not complete
+normally, and that is ignored: Cancel the control transfer (if any) that exits
+from it, and undo its effects on the exceptions.  The exceptions it created are
+released without destroying their objects (just like the other objects it did
+not destroy because it failed), and the counts of the exceptions that existed
+before it are restored (a throw of such an exception that was in progress when
+it failed, for example, has ended).
+*/
+{
+  a_constexpr_exception_ptr  exc;
+  a_saved_exception_counts   *cp;
+
+  ips->transfer.kind = ctk_none;
+  while (ips->exceptions != saved->exceptions) {
+    free_exception(ips, ips->exceptions);
+  }  /* while */
+  for (exc = ips->exceptions, cp = saved->counts; exc != NULL;
+       exc = exc->next, ++cp) {
+    exc->handler_count = cp->handler_count;
+    exc->ref_count = cp->ref_count;
+    exc->throw_count = cp->throw_count;
+  }  /* for */
+  ips->handled_exceptions = saved->handled_exceptions;
+  ips->entering_handler = NULL;
+  end_ignored_evaluation(ips, saved);
+}  /* restore_exception_state */
+
+
+static a_boolean exception_ptr_member_offset(an_interpreter_state  *ips,
+                                             a_type_ptr            eptr_type,
+                                             a_byte_count          *p_offset)
+/*
+eptr_type is std::exception_ptr.  The interpreter supports library
+implementations in which that class has a single nonstatic data member, of
+pointer type, that points to the exception object (as in the GCC C++ standard
+library).  If eptr_type has that form, store the offset of that member in
+*p_offset and return TRUE; otherwise, return FALSE.
+*/
+{
+  a_boolean  result = FALSE;
+
+  eptr_type = skip_typerefs(eptr_type);
+  if (is_immediate_class_type(eptr_type)) {
+    a_boolean  layout_ok = TRUE;
+    (void)value_bytes_for_type(ips, eptr_type, &layout_ok);
+    if (layout_ok) {
+      a_field_ptr  fp = next_alloc_field(fields_of(eptr_type));
+      if (fp != NULL && is_pointer_type(skip_typerefs(fp->type)) &&
+          next_alloc_field(fp->next) == NULL) {
+        get_mapped_byte_count(&persistent_map, fp, *p_offset);
+        result = TRUE;
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* exception_ptr_member_offset */
+
+
+static a_constexpr_exception_ptr exception_at_address(
+                                                an_interpreter_state  *ips,
+                                                a_constexpr_address   *cap)
+/*
+Return the exception whose object is at the address *cap, or NULL if there is
+none.
+*/
+{
+  a_constexpr_exception_ptr  exc = NULL;
+
+  if (cap->address != NULL && !is_runtime_data_address(cap)) {
+    for (exc = ips->exceptions; exc != NULL; exc = exc->next) {
+      if (exc->address.address == cap->address) break;
+    }  /* for */
+  }  /* if */
+  return exc;
+}  /* exception_at_address */
+
+
+static a_boolean is_null_constexpr_address(a_constexpr_address  *cap)
+/*
+Return TRUE if *cap is a null pointer value (which is represented either
+without any address or as a null integer constant).
+*/
+{
+  return cap->address == NULL &&
+         (!is_runtime_data_address(cap) ||
+          (constant_is(cap->variant.addr_con, ck_integer) &&
+           is_zero_int(&cap->variant.addr_con->variant.integer_value)));
+}  /* is_null_constexpr_address */
+
+
+static a_boolean store_exception_ptr(
+                                    an_interpreter_state       *ips,
+                                    a_type_ptr                 eptr_type,
+                                    a_constexpr_exception_ptr  exc,
+                                    a_source_position          *pos,
+                                    a_byte                     *result_storage,
+                                    a_byte                     *complete_obj)
+/*
+Construct at result_storage (part of the complete object at complete_obj) a
+std::exception_ptr object (of type eptr_type) that refers to the exception exc,
+or a null std::exception_ptr if exc is NULL.  The new object counts as a
+reference to exc.  Return TRUE if successful; if eptr_type does not have the
+form expected by exception_ptr_member_offset, record a diagnostic (using pos)
+and return FALSE.
+*/
+{
+  a_boolean     result = TRUE;
+  a_byte_count  offset;
+
+  if (!exception_ptr_member_offset(ips, eptr_type, &offset)) {
+    info_with_pos(ec_constexpr_expression_cannot_be_interpreted, pos, ips);
+    do_constexpr_fail(result);
+  } else {
+    a_constexpr_address  *cap = (a_constexpr_address*)(result_storage+offset);
+    if (exc == NULL) {
+      clear_address(cap, (a_byte*)NULL);
+    } else {
+      *cap = exc->address;
+      exc->ref_count += 1;
+    }  /* if */
+    mark_whole_subobject_initialized(ips, result_storage,
+                                     skip_typerefs(eptr_type), complete_obj);
+    if (result_storage == complete_obj) {
+      mark_complete_object_initialized(complete_obj);
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* store_exception_ptr */
+
+
+static a_boolean adjust_exception_ref_count(an_interpreter_state  *ips,
+                                            a_constexpr_address   *cap,
+                                            a_host_large_integer  delta,
+                                            a_source_position     *pos)
+/*
+Implement __builtin_eh_ptr_adjust_ref (used by the GCC C++ standard library's
+implementation of std::exception_ptr during constant evaluation): add delta to
+the number of std::exception_ptr objects that refer to the exception whose
+object is at the address *cap, and release the exception if it is no longer
+used.  Return TRUE if successful; otherwise, record a diagnostic (using pos)
+and return FALSE.
+*/
+{
+  a_boolean                  result = TRUE;
+  a_constexpr_exception_ptr  exc = exception_at_address(ips, cap);
+  a_boolean                  valid = FALSE;
+
+  if (exc != NULL) {
+    /* Compute the magnitude of delta in unsigned arithmetic, so that neither
+       its negation nor the adjustment can overflow. */
+    a_host_large_unsigned  magnitude = delta < 0 ?
+                                        -(a_host_large_unsigned)delta :
+                                        (a_host_large_unsigned)delta;
+    if (delta < 0) {
+      valid = magnitude <= exc->ref_count;
+    } else {
+      valid = magnitude <= UINT_MAX - exc->ref_count;
+    }  /* if */
+    if (valid) {
+      exc->ref_count = delta < 0 ? exc->ref_count - (unsigned int)magnitude :
+                                   exc->ref_count + (unsigned int)magnitude;
+    }  /* if */
+  }  /* if */
+  if (!valid) {
+    info_with_pos(ec_constexpr_expression_cannot_be_interpreted, pos, ips);
+    do_constexpr_fail(result);
+  } else if (exc->ref_count == 0 &&
+             !release_exception_if_unused(ips, exc, /*may_propagate=*/FALSE)) {
+    do_constexpr_fail(result);
+  }  /* if */
+  return result;
+}  /* adjust_exception_ref_count */
+
+
+static a_boolean throw_library_exception(an_interpreter_state  *ips,
+                                         a_const_char          *class_name,
+                                         a_source_position     *pos)
+/*
+An operation evaluated at pos throws an exception of type std::class_name
+(e.g., std::bad_cast for a dynamic_cast to a reference type that fails).  If
+that class is complete and has a constexpr default constructor without
+parameters, create the exception object, initialize it with that constructor,
+start throwing it, and return TRUE.  The exception is then pending, unless its
+initialization failed or exited by throwing another exception (which then
+propagates instead).  Return FALSE (without doing anything) if exceptions
+cannot be thrown during constant evaluation or the class is not available, in
+which case the caller reports that the operation cannot be evaluated.
+*/
+{
+  a_boolean      result = FALSE;
+  a_symbol_ptr   sym;
+  a_type_ptr     class_type = NULL;
+  a_routine_ptr  ctor = NULL;
+
+  if (!constexpr_exceptions_enabled) {
+    /* The operation cannot throw the exception, and so it cannot be
+       evaluated. */
+    goto done;
+  }  /* if */
+  sym = look_up_name_string_in_std(class_name);
+  if (sym != NULL) {
+    sym = fundamental_symbol_of(sym);
+    if (is_class_symbol(sym)) {
+      class_type = skip_typerefs(type_symbol_type(sym));
+    }  /* if */
+  }  /* if */
+  if (class_type != NULL && !is_incomplete_type(class_type)) {
+    a_boolean  error_detected, err;
+    ctor = select_default_constructor_full(class_type, pos, class_type,
+                                           /*declarative_context=*/FALSE,
+                                           /*evaluated=*/TRUE,
+                                           /*check_access=*/FALSE,
+                                           /*no_explicit=*/FALSE,
+                                           &error_detected, &err);
+    if (error_detected || err ||
+        (ctor != NULL &&
+         (!ctor->is_constexpr ||
+          function_type_params(skip_typerefs(ctor->type)) != NULL))) {
+      ctor = NULL;
+    }  /* if */
+  }  /* if */
+  if (ctor != NULL) {
+    a_constexpr_exception_ptr  exc;
+    result = TRUE;
+    exc = create_exception(ips, class_type,
+                           nontrivial_destructor_for_type(class_type), pos);
+    if (exc != NULL) {
+      a_dynamic_init_ptr  dip = alloc_dynamic_init(dik_constructor);
+      dip->variant.constructor.ptr = ctor;
+      if (do_constexpr_ctor(ips, dip, pos, exc->address,
+                            (a_constexpr_address*)NULL)) {
+        exc->is_initialized = TRUE;
+        start_throw(ips, exc);
+      } else {
+        free_exception(ips, exc);
+      }  /* if */
+    }  /* if */
+  }  /* if */
+done:
+  return result;
+}  /* throw_library_exception */
+
+
+static a_handler_ptr find_matching_handler(a_handler_ptr              handlers,
+                                           a_constexpr_exception_ptr  exc)
+/*
+Return the first of the given list of handlers that matches the exception exc,
+or NULL if there is none.
+*/
+{
+  a_handler_ptr     handler;
+  a_base_class_ptr  bcp;
+
+  for (handler = handlers; handler != NULL; handler = handler->next) {
+    if (handler->parameter == NULL) {
+      /* "catch (...)". */
+      break;
+    } else if (exception_matches_handler(exc->type, handler->parameter->type,
+                                         &bcp)) {
+      break;
+    }  /* if */
+  }  /* for */
+  return handler;
+}  /* find_matching_handler */
+
+
+/* Defined later in this file. */
+static a_constant_ptr make_interpreter_copy_of_constant(
+                                                   an_interpreter_state  *ips,
+                                                   a_constant_ptr        con);
+
+
+static a_boolean convert_exception_pointer(an_interpreter_state  *ips,
+                                           a_type_ptr            ptp,
+                                           a_type_ptr            etp,
+                                           a_constexpr_address   *src,
+                                           a_base_class_ptr      bcp,
+                                           a_byte_count          offset,
+                                           a_byte                *storage,
+                                           a_source_position     *pos)
+/*
+Initialize the pointer or pointer-to-member of type ptp at storage (a complete
+object) from the exception object at *src, which has type etp (a pointer or
+pointer-to-member type that matches ptp, or std::nullptr_t).  If bcp is
+non-NULL, the (non-null) pointer is converted to point to that base class
+subobject, which is at the given offset in the interpreter's layout.  Return
+TRUE if successful.
+*/
+{
+  a_boolean            result = TRUE;
+  a_constexpr_address  *cap = (a_constexpr_address*)storage;
+
+  if (is_ptr_to_member_type(ptp)) {
+    a_constexpr_ptr_to_mem  *pm = (a_constexpr_ptr_to_mem*)storage;
+    if (is_nullptr_type(etp)) {
+      pm->subtract_adjustment = 0;
+      pm->this_class_adjustment = 0;
+      if (is_function_type(ptp->variant.ptr_to_member.type)) {
+        pm->is_ptr_to_mem_function = TRUE;
+        pm->variant.routine = NULL;
+      } else {
+        pm->is_ptr_to_mem_function = FALSE;
+        pm->variant.field = NULL;
+      }  /* if */
+    } else {
+      /* A qualification conversion or a function pointer conversion, which do
+         not change the representation. */
+      (void)memcpy((a_byte*)pm, src->address, sizeof(*pm));
+    }  /* if */
+  } else if (is_nullptr_type(etp)) {
+    clear_address(cap, (a_byte*)NULL);
+  } else {
+    (void)memcpy((a_byte*)cap, src->address, sizeof(*cap));
+    copy_address_structures(cap);
+    if (bcp == NULL) {
+      /* No adjustment needed. */
+    } else if (is_runtime_data_address(cap)) {
+      /* Fold the conversion of the address constant (as for
+         eok_base_class_cast). */
+      a_constant_ptr  new_con = local_constant(),
+                      addr_con = cap->variant.addr_con;
+      a_boolean       nonconstant;
+      an_error_code   err_code;
+      addr_con = make_interpreter_copy_of_constant(ips, addr_con);
+      addr_con->expr = NULL;
+      fold_base_class_cast(addr_con, bcp, type_pointed_to(ptp), new_con,
+                           /*check_cast_access=*/FALSE,
+                           /*check_ambiguity=*/FALSE,
+                           /*is_implicit_cast=*/TRUE,
+                           /*is_object_pointer=*/TRUE,
+                           /*omit_back_expr=*/TRUE, &nonconstant, pos,
+                           &err_code);
+      if (nonconstant || err_code != ec_no_error) {
+        info_with_pos(unknown_object_access_error(cap), pos, ips);
+        do_constexpr_fail(result);
+      } else {
+        cap->variant.addr_con = make_interpreter_copy_of_constant(ips,
+                                                                  new_con);
+      }  /* if */
+      release_local_constant(&new_con);
+    } else if (cap->address != NULL) {
+      cap->address += offset;
+      cap->flags &= (unsigned char)~CA_ARRAY_ELEMENT;
+    }  /* if */
+  }  /* if */
+  if (result) mark_complete_object_initialized(storage);
+  return result;
+}  /* convert_exception_pointer */
+
+
+static a_boolean init_handler_parameter(an_interpreter_state       *ips,
+                                        a_handler_ptr              handler,
+                                        a_constexpr_exception_ptr  exc)
+/*
+The compound statement of the given handler, which caught the exception exc, is
+starting.  Initialize the handler parameter (if any) from the exception object,
+and return TRUE if successful.  An exception that escapes from that
+initialization causes std::terminate to be called (N5054 [except.throw]), which
+is reported as a failure.
+*/
+{
+  a_boolean          result = TRUE;
+  a_variable_ptr     param = handler->parameter;
+  a_source_position  *pos = &handler->catch_position;
+
+  if (param != NULL) {
+    a_type_ptr           ptp = skip_typerefs(param->type);
+    a_type_ptr           etp = exc->type;
+    a_base_class_ptr     bcp;
+    a_byte_count         offset = 0;
+    a_byte               *storage;
+    a_constexpr_address  src = exc->address;
+    (void)exception_matches_handler(etp, ptp, &bcp);
+    if (bcp != NULL && is_pointer_type(etp) &&
+        is_null_constexpr_address((a_constexpr_address*)src.address)) {
+      /* A null pointer is converted to a null pointer, without any adjustment
+         (even for a virtual base class). */
+      bcp = NULL;
+    }  /* if */
+    if (bcp != NULL) {
+      a_derivation_step_ptr  dsp = bcp->derivation->path;
+      for (; dsp != NULL; dsp = dsp->next) {
+        if (dsp->base_class->is_virtual) {
+          info_with_pos_type(ec_constexpr_virtual_base, pos,
+                             dsp->base_class->type, ips);
+          do_constexpr_fail(result);
+          goto done;
+        }  /* if */
+      }  /* for */
+      /* Ensure the derived class has been laid out (a pointer can be thrown
+         without any object of that class having been created). */
+      (void)f_value_bytes_for_type(ips, bcp->derived_class, &result);
+      if (!result) goto done;
+      offset = compute_interpreter_base_offset(bcp, (a_base_class_ptr*)NULL);
+    }  /* if */
+    get_stack_bytes(ips, param, storage);
+    if (storage == NULL) {
+      storage = do_constexpr_alloc_variable(ips, param, &result);
+      if (!result) goto done;
+    }  /* if */
+    if (is_any_reference_type(ptp)) {
+      /* Bind the reference to the exception object (or to its base class
+         subobject). */
+      a_type_ptr           rtp = skip_typerefs(type_pointed_to(ptp));
+      a_constexpr_address  *cap = (a_constexpr_address*)storage;
+      if ((is_pointer_type(rtp) || is_ptr_to_member_type(rtp)) &&
+          !identical_types(rtp, etp)) {
+        /* A reference to a pointer that needs a conversion from the exception
+           object is bound to a temporary holding the converted value, which
+           lives until the handler exits. */
+        a_byte        *tmp;
+        a_byte_count  tmp_size = value_bytes_for_type(ips, rtp, &result);
+        if (!result ||
+            !alloc_complete_object(ips, tmp_size, rtp, tmp) ||
+            !convert_exception_pointer(ips, rtp, etp, &src, bcp, offset,
+                                       tmp, pos)) {
+          do_constexpr_fail(result);
+        } else {
+          set_active_address(ips, cap, tmp, tmp);
+          mark_complete_object_initialized(storage);
+        }  /* if */
+        goto done;
+      }  /* if */
+      *cap = src;
+      cap->address += offset;
+      mark_complete_object_initialized(storage);
+    } else if (is_immediate_class_type(ptp)) {
+      /* Copy-initialize the parameter from the exception object (or from its
+         base class subobject), using the constructor that the dynamic
+         initialization of the handler designates. */
+      a_dynamic_init_ptr     dip = handler->dynamic_init;
+      a_storage_stack_state  saved_stack_for_full_expr;
+      a_byte_count           var_size = value_bytes_for_type(ips, ptp,
+                                                             &result);
+      a_constexpr_address    dst_addr;
+      do_host_alignment(&var_size);
+      set_active_address(ips, &dst_addr, storage, storage);
+      dst_addr.alloc_seq_number =
+                      ((a_var_postfix*)(storage+var_size))->alloc_seq_number;
+      src.address += offset;
+      if (dip == NULL || dip->kind == dik_bitwise_copy) {
+        /* A trivial copy (the destructor need not be trivial). */
+        if (constexpr_copy_object(ips, ptp, pos, src.address,
+                                  src.complete_object, storage, storage)) {
+          mark_complete_object_initialized(storage);
+        } else {
+          do_constexpr_fail(result);
+        }  /* if */
+      } else {
+        save_storage_stack(ips, saved_stack_for_full_expr);
+        if (!do_constexpr_dynamic_init(ips, dip, pos, dst_addr, &src)) {
+          do_constexpr_fail(result);
+        }  /* if */
+        restore_storage_stack(ips, saved_stack_for_full_expr, result);
+        if (!result && transfer_pending(ips)) {
+          info_with_pos(ec_constexpr_exception_in_handler_init,
+                        &ips->transfer.exception->position, ips);
+          ips->transfer.kind = ctk_none;
+        }  /* if */
+      }  /* if */
+      if (result && dip != NULL && dip->destructor != NULL) {
+        result = register_destruction(ips, dip, ptp, storage, storage, pos);
+      }  /* if */
+    } else if ((is_pointer_type(ptp) &&
+                (is_nullptr_type(etp) || is_pointer_type(etp))) ||
+               (is_ptr_to_member_type(ptp) &&
+                (is_nullptr_type(etp) || is_ptr_to_member_type(etp)))) {
+      if (!convert_exception_pointer(ips, ptp, etp, &src, bcp, offset,
+                                     storage, pos)) {
+        do_constexpr_fail(result);
+      }  /* if */
+    } else if (identical_types(ptp, etp)) {
+      if (constexpr_copy_object(ips, ptp, pos, src.address,
+                                src.complete_object, storage, storage)) {
+        mark_complete_object_initialized(storage);
+      } else {
+        do_constexpr_fail(result);
+      }  /* if */
+    } else {
+      info_with_pos(ec_constexpr_expression_cannot_be_interpreted, pos, ips);
+      do_constexpr_fail(result);
+    }  /* if */
+  }  /* if */
+done:
+  return result;
+}  /* init_handler_parameter */
+
+
+static void enter_handler(an_interpreter_state  *ips,
+                          a_handler_ptr         handler,
+                          a_handled_exception   *handled)
+/*
+The exception that is being thrown is caught by the given handler.  Push the
+work item for its compound statement, the start of which initializes the
+handler parameter and then activates the handler (see activate_handler), using
+*handled as its entry on the stack of handled exceptions.  The exception is
+being thrown until then.
+*/
+{
+  a_statement_ptr  handler_block = handler->statement;
+
+  handled->exception = ips->transfer.exception;
+  handled->handler = handler;
+  handled->prev = NULL;
+  ips->transfer.kind = ctk_none;
+  ips->entering_handler = handled;
+  push_block_work(ips, handler_block,
+                  handler_block->variant.block.extra_info->assoc_scope);
+}  /* enter_handler */
+
+
+static a_boolean activate_handler(an_interpreter_state  *ips,
+                                  a_boolean             initialize)
+/*
+The compound statement of the handler whose entry on the stack of handled
+exceptions is ips->entering_handler (see enter_handler) is starting.
+Initialize the handler parameter (if any; not if initialize is FALSE because
+the evaluation has failed), and then activate the handler (N5054
+[except.handle]), after which the exception is no longer being thrown.  Return
+TRUE if the initialization is successful.  The handler is activated even if it
+is not, so that leave_handler can deactivate it.
+*/
+{
+  a_handled_exception_ptr    handled = ips->entering_handler;
+  a_constexpr_exception_ptr  exc = handled->exception;
+  a_boolean                  result = initialize;
+
+  ips->entering_handler = NULL;
+  if (result) result = init_handler_parameter(ips, handled->handler, exc);
+  exc->handler_count += 1;
+  handled->prev = ips->handled_exceptions;
+  ips->handled_exceptions = handled;
+  exc->throw_count -= 1;
+  return result;
+}  /* activate_handler */
+
+
+static a_boolean leave_handler(an_interpreter_state  *ips,
+                               a_handled_exception   *handled)
+/*
+The compound statement of the handler activated by enter_handler (with the
+entry *handled) has completed: The handler is no longer active.  Return FALSE
+if the release of the caught exception fails or exits by throwing an exception
+(see release_exception_if_unused): Unless the handler itself exited by throwing
+an exception, that exception propagates from the handler.
+*/
+{
+  a_constexpr_exception_ptr  exc = handled->exception;
+  a_boolean                  result = TRUE;
+
+  ips->handled_exceptions = handled->prev;
+  exc->handler_count -= 1;
+  if (!ips->failed &&
+      !release_exception_if_unused(ips, exc, /*may_propagate=*/TRUE)) {
+    result = FALSE;
+  }  /* if */
+  return result;
+}  /* leave_handler */
+
+
+static a_statement_ptr substatement_leading_to_switch_entry(
+                                                  an_interpreter_state  *ips,
+                                                  a_statement_ptr       stmt)
+/*
+A switch statement is transferring control to the case label ips->switch_entry,
+which should be nested in stmt.  Return the statement nested directly in stmt
+that is or contains that case label, or NULL if there is none.
+*/
+{
+  a_statement_ptr  substmt = ips->switch_entry;
+
+  while (substmt != NULL && substmt->parent != stmt) {
+    substmt = substmt->parent;
+  }  /* while */
+  return substmt;
+}  /* substatement_leading_to_switch_entry */
+
+
+static a_boolean statement_can_be_entered_by_switch(a_statement_ptr  stmt,
+                                                    a_statement_ptr  substmt)
+/*
+A switch statement is transferring control to a case label within substmt,
+which is nested directly in stmt.  Return TRUE if stmt is a statement that can
+be entered that way: A block, an if-statement, or a loop other than a
+range-based for loop (the latter cannot be entered without bypassing the
+initialization of its variables), entered through its body.
+*/
+{
+  a_boolean  result;
+
+  switch (stmt->kind) {
+    case stmk_block:
+    case stmk_if:
+      result = TRUE;
+      break;
+    case stmk_while:
+    case stmk_end_test_while:
+      result = (substmt == stmt->variant.loop_statement);
+      break;
+    case stmk_for:
+      result = (substmt == stmt->variant.for_loop.statement);
+      break;
+    default:
+      result = FALSE;
+  }  /* switch */
+  return result;
+}  /* statement_can_be_entered_by_switch */
+
+
+static a_boolean init_constexpr_scope_variables(an_interpreter_state *ips,
+                                                a_scope_ptr          scope)
+/*
+Allocate uninitialized automatic variables and initialize supported static
+variables (e.g., __func__) in scope for constant evaluation by ips.  Other
+automatic variables are allocated by their stmk_init statements.  Return TRUE
+on success.
+*/
+{
+  a_boolean       result = TRUE;
+  a_variable_ptr  vp = scope->nonstatic_variables;
+
+  for (; vp != NULL && result; vp = vp->next) {
+    /* Skip dummy structured binding pack variables. */
+    if (vp->is_pack && vp->compiler_generated) continue;
+    /* Ordinarily, local variables are allocated and initialized when
+       interpreting their associated stmk_init entry.  In C++20,
+       however, uninitialized variables are permitted in constexpr
+       expressions (via changes introduced by P1331R2). */
+    if (vp->init_kind == initk_none) {
+      (void)do_constexpr_alloc_variable(ips, vp, &result);
+    }  /* if */
+  }  /* for */
+  if (result && scope->variables != NULL) {
+    result = init_static_variables(ips, scope);
+  }  /* if */
+  return result;
+}  /* init_constexpr_scope_variables */
+
+
+static void unmap_constexpr_scope_variables(an_interpreter_state *ips,
+                                            a_scope_ptr          scope,
+                                            a_boolean            result)
+/*
+Unmap the automatic variables of scope after constant evaluation by ips,
+releasing pointer variant paths when their initialization state is known.
+result indicates whether evaluation completed normally.
+*/
+{
+  a_variable_ptr  vp = scope->nonstatic_variables;
+  a_boolean       vars_initialized =
+                            result || (transfer_pending(ips) &&
+                                       ips->transfer.kind != ctk_throw);
+  for (; vp != NULL; vp = vp->next) {
+    if (is_pointer_type(vp->type)) {
+      a_byte  *var_bytes;
+      get_stack_bytes(ips, vp, var_bytes);
+      if (var_bytes != NULL && vars_initialized &&
+          var_storage_is_in_curr_frame(
+                              ips, var_postfix_for(ips, vp, var_bytes)) &&
+          complete_object_is_initialized(var_bytes)) {
+        /* Release the variant path of a pointer variable of this block
+           that has a value.  The variable may not have been reached (or
+           been given a value) if a control transfer left the block early.
+           If interpretation failed or an exception was thrown, the
+           initialization state of var_bytes is uncertain.  Rely on
+           reclaim_variant_path_entries to recover entries in that case. */
+        release_variant_path_if_needed(var_bytes);
+      }  /* if */
+    }  /* if */
+    do_constexpr_unmap_variable(ips, vp);
+  }  /* for */
+}  /* unmap_constexpr_scope_variables */
+
+
+static a_boolean is_grouped_initializer_block(a_block_ptr  block)
+/*
+Return TRUE if block is the synthetic block that groups the initializations
+of one full-expression.  The front end marks such a block as not allowing an
+implicit scope and gives it an expression temporary lifetime.
+*/
+{
+  return block->implicit_scope_not_allowed &&
+         block->lifetime != NULL &&
+         lifetime_is(block->lifetime, olk_expr_temporary);
+}  /* is_grouped_initializer_block */
+
+
+static a_boolean interpret_grouped_initializers(an_interpreter_state  *ips,
+                                                a_statement_ptr       stmt)
+/*
+Interpret the list of stmk_init statements starting at stmt as one full-
+expression.  Use a separate storage stack for temporaries; the variables being
+initialized belong to the enclosing stack.  Return TRUE on success.
+*/
+{
+  a_storage_stack_state  enclosing, temporaries;
+  a_boolean              result = TRUE;
+
+  save_storage_stack(ips, enclosing);
+  init_constexpr_stack(&ips->storage_stack);
+  ips->storage_stack.set_alloc_seq(ips->curr_alloc_seq_number);
+  for (; stmt != NULL && result; stmt = stmt->next) {
+    a_variable_ptr  vp;
+    a_byte          *storage;
+    check_assertion(stmt->kind == stmk_init);
+    vp = stmt->variant.dynamic_init->variable;
+    temporaries = ips->storage_stack;
+    ips->storage_stack = enclosing;
+    storage = do_constexpr_alloc_variable(ips, vp, &result);
+    enclosing = ips->storage_stack;
+    ips->storage_stack = temporaries;
+    if (result) {
+      result = do_constexpr_init_variable(ips, vp, storage, &stmt->position,
+                                          &enclosing);
+    }  /* if */
+  }  /* for */
+  if (ips->storage_stack.destructions != NULL &&
+      (result || (!ips->failed && transfer_pending(ips)))) {
+    if (!perform_destructions(ips)) result = FALSE;
+  }  /* if */
+  release_constexpr_stack(&ips->storage_stack);
+  rewind_storage_stack(ips, enclosing);
+  return result;
+}  /* interpret_grouped_initializers */
+
+
 static void process_block_work(an_interpreter_state      *ips,
                                an_interpreter_work_item  *item)
 /*
 Perform the next visit to the given iwk_block work item, interpreting the
-statements of its block one per visit.
+statements of its block one per visit.  If a switch statement is transferring
+control to a case label within the block, interpretation starts with the
+statement that is or contains that label.
 */
 {
   a_statement_ptr  block_stmt = (a_statement_ptr)item->il_entry;
   a_scope_ptr      scope = item->variant.block.scope;
-  a_boolean        result = !ips->failed;
+  a_boolean        result = work_completed_normally(ips);
   a_boolean        pop_when_done = TRUE;
   a_boolean        local_storage;
   a_statement_ptr  stmt;
 
   if (item->phase == iwp_start) {
+    a_block_ptr  block = block_stmt->variant.block.extra_info;
     local_storage = FALSE;
     stmt = block_stmt->variant.block.statements;
+    if (is_grouped_initializer_block(block)) {
+      result = interpret_grouped_initializers(ips, stmt);
+      goto done;
+    }  /* if */
     init_storage_stack_state_to_silence_GCC(item->variant.block.saved_stack);
     if (scope != NULL) {
       /* If local variables are going to be allocated (which will be done when
@@ -8442,36 +10415,39 @@ statements of its block one per visit.
         save_storage_stack(ips, item->variant.block.saved_stack);
         local_storage = TRUE;
         item->needs_cleanup = TRUE;
-        for (; vp != NULL && result; vp = vp->next) {
-          /* Skip dummy structured binding pack variables. */
-          if (vp->is_pack && vp->compiler_generated) continue;
-          /* Ordinarily, local variables are allocated and initialized when
-             interpreting their associated stmk_init entry.  In C++20,
-             however, uninitialized variables are permitted in constexpr
-             expressions (via changes introduced by P1331R2). */
-          if (vp->init_kind == initk_none) {
-            (void)do_constexpr_alloc_variable(ips, vp, &result);
-          }  /* if */
-        }  /* for */
       }  /* if */
-      if (result && scope->variables != NULL) {
-        /* There are local static variables.  That is normally not possible
-           in constexpr functions, but the implied static variables for
-           __func__ and similar constructs are permitted. */
-        if (!init_static_variables(ips, scope)) {
-          result = FALSE;
-        }  /* if */
+      result = init_constexpr_scope_variables(ips, scope);
+    }  /* if */
+    if (ips->entering_handler != NULL &&
+        block_stmt == ips->entering_handler->handler->statement) {
+      /* This is the compound statement of a handler that caught an exception.
+         Initialize the handler parameter, which activates the handler. */
+      result = activate_handler(ips, result);
+    }  /* if */
+    if (result && ips->switch_entry != NULL) {
+      stmt = substatement_leading_to_switch_entry(ips, block_stmt);
+      if (stmt == NULL) {
+        info_with_pos(ec_constexpr_statement_cannot_be_interpreted,
+                      &block_stmt->position, ips);
+        do_constexpr_fail(result);
       }  /* if */
     }  /* if */
     item->variant.block.has_local_storage = local_storage;
     item->variant.block.next_stmt = stmt;
     item->phase = iwp_1st_resume;
+  } else if (item->phase == iwp_2nd_resume) {
+    /* The destructions for the local objects of the block have been
+       performed. */
+    if (!ips->failed) {
+      rewind_storage_stack(ips, item->variant.block.saved_stack);
+    }  /* if */
+    goto done;
   } else {
     local_storage = item->variant.block.has_local_storage;
   }  /* if */
   if (result) {
     stmt = item->variant.block.next_stmt;
-    if (stmt != NULL && !control_transfer_active(ips)) {
+    if (stmt != NULL) {
       item->variant.block.next_stmt = stmt->next;
       push_stmt_work(ips, stmt);
       pop_when_done = FALSE;
@@ -8481,24 +10457,119 @@ statements of its block one per visit.
   /* Release and unmap the local storage if necessary. */
   if (local_storage) {
     a_variable_ptr  vp = scope->nonstatic_variables;
+    a_boolean       vars_initialized =
+                              result || (transfer_pending(ips) &&
+                                         ips->transfer.kind != ctk_throw);
     for (; vp != NULL; vp = vp->next) {
-      if (skip_typerefs(vp->type)->kind == (a_type_kind)tk_pointer) {
+      if (skip_typerefs(vp->type)->kind == tk_pointer) {
         a_byte  *var_bytes;
         get_stack_bytes(ips, vp, var_bytes);
-        if (var_bytes != NULL && result) {
-          /* If interpretation failed, the initialization state of var_bytes
-             is uncertain.  Rely on reclaim_variant_path_entries to recover
-             entries in that case. */
+        if (var_bytes != NULL && vars_initialized &&
+            var_storage_is_in_curr_frame(
+                                ips, var_postfix_for(ips, vp, var_bytes)) &&
+            complete_object_is_initialized(var_bytes)) {
+          /* Release the variant path of a pointer variable of this block
+             that has a value.  The variable may not have been reached (or
+             been given a value) if a control transfer left the block early.
+             If interpretation failed or an exception was thrown, the
+             initialization state of var_bytes is uncertain.  Rely on
+             reclaim_variant_path_entries to recover entries in that case. */
           release_variant_path_if_needed(var_bytes);
         }  /* if */
       }  /* if */
       do_constexpr_unmap_variable(ips, vp);
     }  /* for */
-    restore_storage_stack(ips, item->variant.block.saved_stack, result);
+    if (result || (!ips->failed && transfer_pending(ips))) {
+      if (ips->storage_stack.destructions != NULL) {
+        item->phase = iwp_2nd_resume;
+        push_destructions_work(ips, ips->storage_stack.destructions);
+        pop_when_done = FALSE;
+        goto done;
+      }  /* if */
+      rewind_storage_stack(ips, item->variant.block.saved_stack);
+    }  /* if */
   }  /* if */
 done:
   end_work_visit(ips, result, pop_when_done);
 }  /* process_block_work */
+
+
+static void process_expansion_work(an_interpreter_state      *ips,
+                                   an_interpreter_work_item  *item)
+/*
+Perform the next visit to the given iwk_expansion work item, interpreting the
+statements of the equivalent compound-statement of an expansion statement
+(N5050 [stmt.expand]/5) one per visit.  The expansion is not a loop, but it
+shares the loop handling of "break" and "continue": A "break" in an element
+body ends the whole expansion, and a "continue" ends the current element body
+only (N5050 [stmt.cont]).  Both are completed here, because the break label is
+defined after the expansion statement and each continue label at the end of
+its element block.  A "return" or a thrown exception propagates.
+*/
+{
+  a_statement_ptr             stmt = (a_statement_ptr)item->il_entry;
+  an_expansion_stmt_info_ptr  expn_info = expn_info_of(stmt);
+  a_boolean                   result = work_completed_normally(ips);
+  a_boolean                   pop_when_done = TRUE;
+
+  if (item->phase == iwp_start) {
+    /* Save the current storage state to enable deallocation of the storage
+       allocated for the expansion (including that of the variables declared
+       in the init-statement). */
+    save_storage_stack(ips, item->variant.expansion.saved_stack);
+    item->needs_cleanup = TRUE;
+    item->variant.expansion.next_stmt =
+             expn_info->expanded_statement->variant.block.statements;
+    item->phase = iwp_2nd_resume;
+    result = init_constexpr_scope_variables(ips, expn_info->expansion_scope);
+    if (result && expn_info->initialization != NULL) {
+      /* Run the init-statement first. */
+      item->phase = iwp_1st_resume;
+      push_stmt_work(ips, expn_info->initialization);
+      pop_when_done = FALSE;
+      goto done;
+    }  /* if */
+  } else {
+    /* The init-statement (if any) or a statement of the equivalent
+       compound-statement has completed.  Only transfers from an element
+       body apply to the expansion; those from the init-statement propagate
+       to the enclosing loop. */
+    if (item->phase == iwp_1st_resume) {
+      item->phase = iwp_2nd_resume;
+    } else if (!result && !ips->failed) {
+      if (ips->transfer.kind == ctk_continue) {
+        /* A continue ends the current element body only; interpret the next
+           element. */
+        ips->transfer.kind = ctk_none;
+        result = TRUE;
+      } else if (ips->transfer.kind == ctk_loop_break) {
+        /* A break ends the whole expansion. */
+        ips->transfer.kind = ctk_none;
+        item->variant.expansion.next_stmt = NULL;
+        result = TRUE;
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  if (result) {
+    a_statement_ptr  next_stmt = item->variant.expansion.next_stmt;
+    if (next_stmt != NULL) {
+      item->variant.expansion.next_stmt = next_stmt->next;
+      push_stmt_work(ips, next_stmt);
+      pop_when_done = FALSE;
+      goto done;
+    }  /* if */
+  }  /* if */
+  /* Unmap the variables in the expansion scope, including those declared
+     by the init-statement, if any. */
+  { a_scope_ptr  expansion_scope = item->variant.expansion.scope;
+    if (expansion_scope != NULL) {
+      unmap_constexpr_scope_variables(ips, expansion_scope, result);
+    }  /* if */
+  }
+  restore_storage_stack(ips, item->variant.expansion.saved_stack, result);
+done:
+  end_work_visit(ips, result, pop_when_done);
+}  /* process_expansion_work */
 
 
 static a_boolean do_constexpr_block_statement(an_interpreter_state  *ips,
@@ -8515,186 +10586,215 @@ Interpret the given block statement and its associated scope (if any).
 }  /* do_constexpr_block_statement */
 
 
-static a_boolean do_constexpr_for_statement(an_interpreter_state  *ips,
-                                            a_statement_ptr       stmt,
-                                            a_boolean             do_continue)
+static a_boolean continue_loop_after_body(an_interpreter_state  *ips,
+                                          a_boolean             *p_result)
 /*
-Interpret the given for-statement.  If do_continue is TRUE, we have jumped
-into the body of the loop and encountered a "continue" statement: Skip the
-initialization and execute the increment before the main iteration.
+The body of a loop statement has just been interpreted, and *p_result is TRUE
+if it completed normally.  Complete a pending break or continue statement that
+applies to the loop, and return TRUE if the loop proceeds to its next iteration
+(i.e., to its increment expression, if any, and its test).  Otherwise,
+*p_result is TRUE if the loop has completed normally (because of a break
+statement), and FALSE if its interpretation failed or a control transfer
+propagates out of it.
 */
 {
-  a_boolean              result = TRUE;
-  a_storage_stack_state  saved_stack, cond_saved_stack;
-  a_for_loop_ptr         loop_info = stmt->variant.for_loop.extra_info;
-  a_statement_ptr        init = loop_info->initialization;
+  a_boolean  proceed = *p_result;
 
-  /* We may have to allocate storage for the increment expression result and/or
-     variables declared in the for-init declaration.  Save the current storage
-     state to enable deallocation when we're done. */
-  save_storage_stack(ips, saved_stack);
-  /* Run the initialization statement (if any). */
-  if (init != NULL && !do_continue && !do_constexpr_statement(ips, init)) {
-    do_constexpr_fail(result);
-  } else {
-    an_expr_node_ptr  expr = stmt->expr, incr = loop_info->increment;
-    a_byte            *expr_value, *incr_value;
-    a_type_ptr        tp, incr_type;
-    a_byte_count      n_bytes;
-    a_boolean         ovfl, has_cond_var = FALSE;
-    a_host_large_integer
-                      bool_val = FALSE;
-    if (expr != NULL) {
-      /* Allocate storage for the test expression result (a boolean). */
-      tp = skip_typerefs(expr->type);
-      n_bytes = expr_result_size(ips, expr, tp, &result);
-      if (!result) goto unmap_storage;
-      result = alloc_complete_object(ips, n_bytes, tp, expr_value);
-      if (!result) goto unmap_storage;
-      /* Check if we have to allocate a condition variable. */
-      has_cond_var = node_is(expr, enk_condition);
-      if (has_cond_var &&
-          !do_constexpr_condition_alloc(ips, expr, &cond_saved_stack)) {
-        do_constexpr_fail(result);
-        has_cond_var = FALSE;
-        goto unmap_storage;
-      }  /* if */
-    } else {
-      /* Needed only to avoid spurious GNU compiler optimizer
-         warnings. */
-      tp = NULL;
-      expr_value = NULL;
-    }  /* if */
-    incr = loop_info->increment;
-    if (incr != NULL) {
-      incr_type = skip_typerefs(incr->type);
-      n_bytes = expr_result_size(ips, incr, incr_type, &result);
-      if (!result) goto unmap_storage;
-      result = alloc_complete_object(ips, n_bytes, incr_type, incr_value);
-      if (!result) goto unmap_storage;
-      if (do_continue) {
-        /* This function was called to implement a "continue" statement after
-           having jumped into the loop body (through a switch statement). The
-           loop increment has to be executed first. */
-        do_constexpr_full_expression(
-                                   ips, incr, incr_value, incr_value, result);
-        if (result) {
-          release_address_structures(incr, incr_type, incr_value);
-        } else {
-          /* The initialization state of incr_value is uncertain.
-             Rely on reclaim_variant_path_entries to recover entries
-             in that case. */
-        }  /* if */
-      }  /* if */
-    } else {
-      /* To avoid spurious warnings from certain tools. */
-      incr_type = NULL;
-      incr_value = expr_value;
-    }  /* if */
-    do {
-      /* Evaluate the test expression. */
-      if (cost_exceeded(ips)) {
-        report_excessive_cost(ips);
-        do_constexpr_fail(result);
-      } else if (expr != NULL) {
-        result = do_constexpr_condition(has_cond_var, ips, expr, tp,
-                                        expr_value);
-        ips->cost += 1;
-      }  /* if */
-      if (result) {
-        /* Evaluation of the test expression succeeded.  Get its value
-           to see if the dependent statement should be executed. */
-        if (expr != NULL) {
-          get_int_val_from(expr_value, tp, bool_val, ovfl);
-        } else {
-          bool_val = TRUE;
-          ovfl = FALSE;
-        }  /* if */
-        if (!ovfl && bool_val) {
-          /* Execute the dependent statement. */
-          result = do_constexpr_statement(
-                                       ips, stmt->variant.for_loop.statement);
-          if (result) {
-            /* Execution of the dependent statement succeeded, so evaluate
-               the increment expression (if any) unless we hit a branching
-               statement. */
-            if (ips->curr_call_frame->return_active) {
-              /* Stop the loop (leave the flag active since we may have to
-                 break out of other constructs). */
-              bool_val = FALSE;
-            } else if (ips->curr_call_frame->loop_break_active) {
-              /* Stop the loop (which completes the execution of the break
-                 statement). */
-              ips->curr_call_frame->loop_break_active = FALSE;
-              bool_val = FALSE;
-            } else {
-              if (ips->curr_call_frame->continue_active) {
-                /* Continue, but clear the continue_active flag since we've
-                   reached the point of continuation. */
-                ips->curr_call_frame->continue_active = FALSE;
-              }  /* if */
-              if (incr != NULL) {
-                do_constexpr_full_expression(
-                                   ips, incr, incr_value, incr_value, result);
-                if (result) {
-                  release_address_structures(incr, incr_type, incr_value);
-                } else {
-                  /* The initialization state of incr_value is uncertain.
-                     Rely on reclaim_variant_path_entries to recover entries
-                     in that case. */
-                }  /* if */
-              }  /* if */
-            }  /* if */
-          }  /* if */
-        }  /* if */
-      }   /* if */
-      if (has_cond_var) {
-        do_constexpr_condition_cleanup(ips, expr);
-      }  /* if */
-    } while (result && bool_val);
-unmap_storage:
-    if (has_cond_var) {
-      do_constexpr_condition_dealloc(ips, expr, &cond_saved_stack, &result);
+  if (!proceed && !ips->failed) {
+    if (ips->transfer.kind == ctk_continue) {
+      ips->transfer.kind = ctk_none;
+      proceed = TRUE;
+      *p_result = TRUE;
+    } else if (ips->transfer.kind == ctk_loop_break) {
+      ips->transfer.kind = ctk_none;
+      *p_result = TRUE;
     }  /* if */
   }  /* if */
-  { /* Unmap the local storage if necessary. */
-    a_scope_ptr  init_scope = loop_info->for_init_scope;
-    if (init_scope != NULL) {
-      a_variable_ptr  vp = init_scope->nonstatic_variables;
-      while (vp != NULL) {
-        do_constexpr_unmap_variable(ips, vp);
-        vp = vp->next;
-      }  /* while */
-    }  /* if */
-  }
-  restore_storage_stack(ips, saved_stack, result);
-  return result;
-}  /* do_constexpr_for_statement */
+  return proceed;
+}  /* continue_loop_after_body */
 
 
-static a_boolean do_constexpr_range_based_for_statement(
-                                                   an_interpreter_state  *ips,
-                                                   a_statement_ptr       stmt)
+static void end_cond_var_iteration(an_interpreter_state  *ips,
+                                   a_stmt_work           *sw,
+                                   a_boolean             *p_result)
 /*
-Interpret the given range-based for-statement.
+An iteration of a while-statement or a for-statement whose loop test declares a
+condition variable, or of a range-based for-statement, has ended: Destroy the
+condition variable or the variable of the for-range-declaration (if it was
+initialized), by restoring sw->cond_iter_stack.  Set *p_result to FALSE if that
+fails or exits by throwing an exception.
+*/
+{
+  if (sw->cond_iter_saved) {
+    sw->cond_iter_saved = FALSE;
+    restore_storage_stack(ips, sw->cond_iter_stack, *p_result);
+  }  /* if */
+}  /* end_cond_var_iteration */
+
+
+static a_boolean eval_loop_test(an_interpreter_state  *ips,
+                                a_stmt_work           *sw,
+                                an_expr_node_ptr      expr,
+                                a_boolean             *p_result)
+/*
+Evaluate the test expression expr of a while-statement or a for-statement into
+sw->expr_value (sw->has_cond_var indicates whether expr declares a condition
+variable), and return TRUE if the body of the loop is to be interpreted.  expr
+is NULL for a for-statement without a test expression.  *p_result is set to
+FALSE if the evaluation fails or exits by a control transfer.  The condition
+variable of the previous iteration (if any) is destroyed first.
+*/
+{
+  a_boolean  enter_body = FALSE;
+
+  if (sw->has_cond_var) {
+    end_cond_var_iteration(ips, sw, p_result);
+    if (*p_result) {
+      save_storage_stack(ips, sw->cond_iter_stack);
+      sw->cond_iter_saved = TRUE;
+    }  /* if */
+  }  /* if */
+  if (!*p_result) {
+    /* The destruction of the previous condition variable failed. */
+  } else if (cost_exceeded(ips)) {
+    report_excessive_cost(ips);
+    do_constexpr_fail(*p_result);
+  } else if (expr == NULL) {
+    enter_body = TRUE;
+  } else {
+    a_type_ptr  tp = skip_typerefs(expr->type);
+    *p_result = do_constexpr_condition(sw->has_cond_var, ips, expr, tp,
+                                       sw->expr_value);
+    ips->cost += 1;
+    if (*p_result) {
+      a_host_large_integer  bool_val;
+      a_boolean             ovfl;
+      get_int_val_from(sw->expr_value, tp, bool_val, ovfl);
+      enter_body = !ovfl && bool_val;
+    }  /* if */
+  }  /* if */
+  return enter_body;
+}  /* eval_loop_test */
+
+
+static a_boolean eval_loop_increment(an_interpreter_state  *ips,
+                                     an_expr_node_ptr      incr,
+                                     a_byte                *incr_value)
+/*
+Evaluate the increment expression incr (if not NULL) of a for-statement or a
+range-based for-statement into incr_value.  Return TRUE if it completed
+normally.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (incr != NULL) {
+    a_type_ptr  incr_type = skip_typerefs(incr->type);
+    do_constexpr_full_expression(ips, incr, incr_value, incr_value, result);
+    if (result) {
+      release_address_structures(incr, incr_type, incr_value);
+    } else {
+      /* The initialization state of incr_value is uncertain.  Rely on
+         reclaim_variant_path_entries to recover entries in that case. */
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* eval_loop_increment */
+
+
+static a_boolean begin_for_loop(an_interpreter_state  *ips,
+                                a_stmt_work           *sw,
+                                a_statement_ptr       stmt)
+/*
+The initialization (if any) of the given for-statement has been interpreted.
+Allocate the storage for the test expression, the condition variable, and the
+increment expression of the loop.  Return TRUE if successful.
+*/
+{
+  a_boolean         result = TRUE;
+  an_expr_node_ptr  expr = stmt->expr,
+                    incr = stmt->variant.for_loop.extra_info->increment;
+  a_type_ptr        tp;
+  a_byte_count      n_bytes;
+
+  sw->expr_value = NULL;
+  sw->incr_value = NULL;
+  if (expr != NULL) {
+    /* Allocate storage for the test expression result (a boolean). */
+    tp = skip_typerefs(expr->type);
+    n_bytes = expr_result_size(ips, expr, tp, &result);
+    if (result) {
+      result = alloc_complete_object(ips, n_bytes, tp, sw->expr_value);
+    }  /* if */
+    /* Check if we have to allocate a condition variable. */
+    if (result && node_is(expr, enk_condition)) {
+      if (do_constexpr_condition_alloc(ips, expr, &sw->cond_saved_stack)) {
+        sw->has_cond_var = TRUE;
+      } else {
+        do_constexpr_fail(result);
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  if (result && incr != NULL) {
+    tp = skip_typerefs(incr->type);
+    n_bytes = expr_result_size(ips, incr, tp, &result);
+    if (result) {
+      result = alloc_complete_object(ips, n_bytes, tp, sw->incr_value);
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* begin_for_loop */
+
+
+static void end_for_loop(an_interpreter_state  *ips,
+                         a_stmt_work           *sw,
+                         a_statement_ptr       stmt,
+                         a_boolean             *p_result)
+/*
+The interpretation of the given for-statement has ended.  Release the storage
+allocated for it, and unmap the variables declared in its for-init-statement.
+Set *p_result to FALSE if that fails (due to a failing destructor evaluation).
+*/
+{
+  a_scope_ptr  init_scope = stmt->variant.for_loop.extra_info->for_init_scope;
+
+  if (sw->has_cond_var) {
+    end_cond_var_iteration(ips, sw, p_result);
+    do_constexpr_condition_dealloc(ips, stmt->expr, &sw->cond_saved_stack,
+                                   p_result);
+  }  /* if */
+  if (init_scope != NULL) {
+    a_variable_ptr  vp = init_scope->nonstatic_variables;
+    for (; vp != NULL; vp = vp->next) {
+      do_constexpr_unmap_variable(ips, vp);
+    }  /* for */
+  }  /* if */
+  restore_storage_stack(ips, sw->saved_stack, *p_result);
+}  /* end_for_loop */
+
+
+static a_boolean begin_range_based_for(an_interpreter_state  *ips,
+                                       a_stmt_work           *sw,
+                                       a_statement_ptr       stmt)
+/*
+The initialization (if any) of the given range-based for-statement has been
+interpreted.  Allocate its iteration variables, initialize the range variable
+and its delimiters, and allocate the storage for the loop test and the
+increment expression.  Return TRUE if successful.
 */
 {
   a_boolean              result = TRUE;
-  a_storage_stack_state  saved_stack;
   a_range_based_for_loop_ptr
                          loop_info =
                                 stmt->variant.range_based_for_loop.extra_info;
+  an_expr_node_ptr       expr = loop_info->ne_call_expr,
+                         incr = loop_info->incr_call_expr;
   a_variable_ptr         vp[4];
   a_byte                 *var_storage[4];
+  a_type_ptr             tp;
+  a_byte_count           n_bytes;
   int                    k;
-  a_dynamic_init_ptr     dip = NULL;
 
-  save_storage_stack(ips, saved_stack);
-  if (loop_info->initialization != NULL &&
-      !do_constexpr_statement(ips, loop_info->initialization)) {
-    do_constexpr_fail(result);
-    goto done;
-  }  /* if */
   /* Acquire storage for the iteration variables. */
   vp[0] = loop_info->iterator;
   vp[1] = loop_info->range;
@@ -8706,149 +10806,137 @@ Interpret the given range-based for-statement.
     do_constexpr_fail(result);
     goto done;
   }  /* if */
+  sw->loop_vars_mapped = TRUE;
   for (k = 0; k<4; ++k) {
     var_storage[k] = do_constexpr_alloc_variable(ips, vp[k], &result);
     if (result) mark_complete_object_initialized(var_storage[k]);
   }  /* for */
-  if (!result) goto unmap_storage;
+  if (!result) goto done;
   /* Initialize the range and its delimiters: */
   for (k = 1; k<4; ++k) {
     if (!do_constexpr_init_variable(ips, vp[k], var_storage[k],
                                     &stmt->position)) {
       do_constexpr_fail(result);
-      break;
+      goto done;
     }  /* if */
   }  /* for */
-  if (result) {
-    an_expr_node_ptr  expr = loop_info->ne_call_expr,
-                      incr = loop_info->incr_call_expr;
-    a_byte            *expr_value, *incr_value;
-    a_type_ptr        tp = skip_typerefs(expr->type),
-                      incr_type = skip_typerefs(incr->type);
-    a_byte_count      n_bytes;
-    a_boolean         ovfl;
-    a_host_large_integer
-                      bool_val;
-    /* Allocate storage for the loop-test result (a boolean) and the
-       incrementation result. */
-    n_bytes = expr_result_size(ips, expr, tp, &result);
-    if (!result) goto unmap_storage;
-    result = alloc_complete_object(ips, n_bytes, tp, expr_value);
-    if (!result) goto unmap_storage;
-    n_bytes = expr_result_size(ips, incr, incr_type, &result);
-    if (!result) goto unmap_storage;
-    result = alloc_complete_object(ips, n_bytes, incr_type, incr_value);
-    if (!result) goto unmap_storage;
-    if (vp[0]->init_kind != (an_init_kind)initk_dynamic ||
-        vp[0]->initializer.dynamic == NULL) {
-      /* This is possible in some error situations. */
-      do_constexpr_fail(result);
-      expect_error();
-    } else {
-      dip = vp[0]->initializer.dynamic;
-    }  /* if */
-    if (!result) goto unmap_storage;
-    do {
-      /* Evaluate the test expression. */
-      if (cost_exceeded(ips)) {
-        report_excessive_cost(ips);
-        do_constexpr_fail(result);
-      } else {
-        do_constexpr_full_expression(
-                                   ips, expr, expr_value, expr_value, result);
-        release_address_structures(expr, tp, expr_value);
-        ips->cost += 1;
-      }  /* if */
-      if (result) {
-        /* Evaluation of the test expression succeeded.  Get its value
-           to see if the dependent statement should be executed. */
-        get_int_val_from(expr_value, tp, bool_val, ovfl);
-        if (!ovfl && bool_val) {
-          /* Initialize the iterator variable: */
-          a_constexpr_address  var_addr;
-          set_active_address(ips, &var_addr, var_storage[0], var_storage[0]);
-          check_assertion(dip != NULL);
-          if (!do_constexpr_dynamic_init(ips, dip, &stmt->position,
-                                         var_addr)) {
-            do_constexpr_fail(result);
-            break;
-          }  /* if */
-          /* Execute the dependent statement. */
-          result = do_constexpr_statement(
-                           ips, stmt->variant.range_based_for_loop.statement);
-          if (result) {
-            /* Execution of the dependent statement succeeded, so evaluate
-               the increment expression (if any) unless we hit a branching
-               statement. */
-            if (ips->curr_call_frame->return_active) {
-              /* Break out of the loop (leave the flag active since we may
-                 have to break out of other constructs). */
-              break;
-            } else if (ips->curr_call_frame->loop_break_active) {
-              /* Break out of the loop (which completes the execution of
-                 the break statement). */
-              ips->curr_call_frame->loop_break_active = FALSE;
-              break;
-            } else if (ips->curr_call_frame->continue_active) {
-              /* Continue, but clear the continue_active flag since we've
-                 reached the point of continuation. */
-              ips->curr_call_frame->continue_active = FALSE;
-            }  /* if */
-            do_constexpr_full_expression(
-                                   ips, incr, incr_value, incr_value, result);
-            release_address_structures(incr, incr_type, incr_value);
-          }  /* if */
-        }  /* if */
-      }   /* if */
-    } while (result && bool_val);
-  }  /* if */
-unmap_storage:
-  /* Unmap the local storage. */
-  for (k = 4; k--;) {
-    do_constexpr_unmap_variable(ips, vp[k]);
+  /* Allocate storage for the loop-test result (a boolean) and the
+     incrementation result. */
+  tp = skip_typerefs(expr->type);
+  n_bytes = expr_result_size(ips, expr, tp, &result);
+  if (!result) goto done;
+  result = alloc_complete_object(ips, n_bytes, tp, sw->expr_value);
+  if (!result) goto done;
+  tp = skip_typerefs(incr->type);
+  n_bytes = expr_result_size(ips, incr, tp, &result);
+  if (!result) goto done;
+  result = alloc_complete_object(ips, n_bytes, tp, sw->incr_value);
+  if (!result) goto done;
+  if (vp[0]->init_kind != initk_dynamic ||
+      vp[0]->initializer.dynamic == NULL) {
+    /* This is possible in some error situations. */
+    do_constexpr_fail(result);
+    expect_error();
   }  /* if */
 done:
-  restore_storage_stack(ips, saved_stack, result);
   return result;
-}  /* do_constexpr_range_based_for_statement */
+}  /* begin_range_based_for */
 
 
-static a_boolean do_constexpr_switch(an_interpreter_state  *ips,
-                                     a_statement_ptr       stmt)
+static a_boolean range_based_for_test(an_interpreter_state  *ips,
+                                      a_stmt_work           *sw,
+                                      a_statement_ptr       stmt,
+                                      a_boolean             *p_result)
 /*
-Interpret the given switch statement.  Return TRUE if the statement was
-successfully interpreted, FALSE otherwise.
+Evaluate the loop test of the given range-based for-statement, and return TRUE
+if its body is to be interpreted, after initializing the variable of its
+for-range-declaration for that iteration.  *p_result is set to FALSE if that
+fails or exits by a control transfer.
+*/
+{
+  a_boolean         result = TRUE, enter_body = FALSE;
+  a_range_based_for_loop_ptr
+                    loop_info = stmt->variant.range_based_for_loop.extra_info;
+  an_expr_node_ptr  expr = loop_info->ne_call_expr;
+  a_type_ptr        tp = skip_typerefs(expr->type);
+  a_byte            *expr_value = sw->expr_value;
+
+  if (cost_exceeded(ips)) {
+    report_excessive_cost(ips);
+    do_constexpr_fail(result);
+  } else {
+    do_constexpr_full_expression(ips, expr, expr_value, expr_value, result);
+    if (result) release_address_structures(expr, tp, expr_value);
+    ips->cost += 1;
+  }  /* if */
+  if (result) {
+    a_host_large_integer  bool_val;
+    a_boolean             ovfl;
+    get_int_val_from(expr_value, tp, bool_val, ovfl);
+    if (!ovfl && bool_val) {
+      /* Initialize the iterator variable.  Its destruction (if any) is
+         registered on a new storage state, which end_cond_var_iteration
+         restores at the end of the iteration. */
+      save_storage_stack(ips, sw->cond_iter_stack);
+      sw->cond_iter_saved = TRUE;
+      if (do_constexpr_init_variable(ips, loop_info->iterator,
+                                     (a_byte*)NULL, &stmt->position)) {
+        enter_body = TRUE;
+      } else {
+        do_constexpr_fail(result);
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  if (!result) *p_result = FALSE;
+  return enter_body;
+}  /* range_based_for_test */
+
+
+static void end_range_based_for(an_interpreter_state  *ips,
+                                a_stmt_work           *sw,
+                                a_statement_ptr       stmt,
+                                a_boolean             *p_result)
+/*
+The interpretation of the given range-based for-statement has ended.  Destroy
+the variable of its for-range-declaration (if it is still alive), unmap its
+iteration variables, and release the storage allocated for it.  Set *p_result
+to FALSE if that fails (due to a failing destructor evaluation).
+*/
+{
+  end_cond_var_iteration(ips, sw, p_result);
+  if (sw->loop_vars_mapped) {
+    a_range_based_for_loop_ptr
+                    loop_info = stmt->variant.range_based_for_loop.extra_info;
+    do_constexpr_unmap_variable(ips, loop_info->end);
+    do_constexpr_unmap_variable(ips, loop_info->begin);
+    do_constexpr_unmap_variable(ips, loop_info->range);
+    do_constexpr_unmap_variable(ips, loop_info->iterator);
+  }  /* if */
+  restore_storage_stack(ips, sw->saved_stack, *p_result);
+}  /* end_range_based_for */
+
+
+static a_boolean find_switch_case(an_interpreter_state  *ips,
+                                  a_statement_ptr       stmt,
+                                  a_byte                *expr_value,
+                                  a_statement_ptr       *p_case_stmt)
+/*
+The condition of the given switch statement has been evaluated into expr_value.
+Set *p_case_stmt to the stmk_switch_case statement for the case label that it
+selects, or to NULL if it selects none.  Return TRUE if successful.
 */
 {
   a_boolean                result = TRUE;
-  an_expr_node_ptr         expr = stmt->expr;
-  a_byte                   *expr_value = NULL, *case_value;
-  a_storage_stack_state    saved_stack;
-  a_type_ptr               tp;
-  a_byte_count             n_bytes;
-  a_statement_ptr          substmt;
-  a_switch_case_entry_ptr  scep = stmt->variant.switch_stmt.extra_info
-                                      ->sorted_cases;
-  a_boolean                is_signed, has_cond_var;
+  a_switch_stmt_descr_ptr  ssdp = stmt->variant.switch_stmt.extra_info;
+  a_switch_case_entry_ptr  scep = ssdp->sorted_cases;
+  a_type_ptr               tp = skip_typerefs(stmt->expr->type);
+  a_byte_count             n_bytes = value_bytes_for_type(ips, tp, &result);
+  a_boolean                is_signed = int_type_is_signed(tp);
+  a_byte                   *case_value;
   a_constexpr_address      case_cap;
 
-  has_cond_var = node_is(expr, enk_condition);
-  if (has_cond_var &&
-      !do_constexpr_condition_alloc(ips, expr, &saved_stack)) {
-    has_cond_var = FALSE;
-    goto done_with_switch;
-  }  /* if */
-  tp = skip_typerefs(expr->type);
-  n_bytes = value_bytes_for_type(ips, tp, &result);
-  if (result) {
-    result = alloc_complete_object(ips, n_bytes, tp, expr_value) &&
-             do_constexpr_condition(has_cond_var, ips, expr, tp,
-                                    expr_value);
-  }  /* if */
-  if (!result) {
-    goto done_with_switch;
-  }  /* if */
-  is_signed = int_type_is_signed(tp);
+  *p_case_stmt = NULL;
+  if (!result) goto done;
   /* Search through the ordered list of case labels for the one selected
      by the switch expression. */
   (void)alloc_complete_object(ips, n_bytes, tp, case_value);
@@ -8857,9 +10945,7 @@ successfully interpreted, FALSE otherwise.
     int             cmp;
     a_constant_ptr  case_con = scep->case_value;
     result = extract_value_from_constant(ips, case_con, case_cap);
-    if (!result) {
-      goto done_with_switch;
-    }  /* if */
+    if (!result) goto done;
     cmp = cmp_integer_values((an_integer_value*)expr_value, is_signed,
                              (an_integer_value*)case_value, is_signed);
     if (cmp == 0) {
@@ -8872,9 +10958,7 @@ successfully interpreted, FALSE otherwise.
 #if GNU_EXTENSIONS_ALLOWED
     } else if (scep->range_end != NULL) {
       result = extract_value_from_constant(ips, scep->range_end, case_cap);
-      if (!result) {
-        goto done_with_switch;
-      }  /* if */
+      if (!result) goto done;
       cmp = cmp_integer_values((an_integer_value*)expr_value, is_signed,
                                (an_integer_value*)case_value, is_signed);
       if (cmp <= 0) {
@@ -8886,148 +10970,12 @@ successfully interpreted, FALSE otherwise.
   }  /* for */
   if (scep == NULL) {
     /* No case found: Use the default (if any). */
-    scep = stmt->variant.switch_stmt.extra_info->default_case;
-    if (scep == NULL) {
-      /* No default. */
-      goto done_with_switch;
-    }  /* if */
+    scep = ssdp->default_case;
   }  /* if */
-  substmt = scep->stmt;
-  /* Continue execution at the labeled statement.  Note that we don't
-     have to activate intervening block scopes because they cannot
-     contain variable declarations (errors are issued for case labels
-     that enable branching past an initialized variable, and declaring
-     uninitialized variables is not allowed in constexpr function
-     definitions). */
-  for (;;) {
-    /* Move to the next statement.  The first time around, this means
-       moving past the selected switch-case statement. */
-    if (ips->curr_call_frame->switch_break_active) {
-      /* Break out of the switch statements (which completes the
-         execution of the break statement). */
-      ips->curr_call_frame->switch_break_active = FALSE;
-      break;
-    } else if (ips->curr_call_frame->loop_break_active) {
-      /* This is usually a break out of a loop enclosing the switch statement.
-         However, if we switched into the body of an inner loop, it could also
-         be a break out of that loop.  Traverse the parent statements to see
-         which case it is. */
-      for (;;) {
-        substmt = substmt->parent;
-        if (substmt == stmt) {
-          /* We're breaking out of the switch statement itself. */
-          goto done_with_switch;
-        } else if (substmt->kind == stmk_while ||
-                   substmt->kind == stmk_end_test_while ||
-                   substmt->kind == stmk_for) {
-          /* We're breaking out of an inner loop.  This completes the
-             execution of the break statement. */
-          ips->curr_call_frame->loop_break_active = FALSE;
-          break;
-        }  /* if */
-      }  /* for */
-    } else if (ips->curr_call_frame->continue_active) {
-      /* This is similar to the loop_break_active case, except the loop is
-         continued. */
-      for (;;) {
-        substmt = substmt->parent;
-        if (substmt == stmt) {
-          /* We're continuing out of the switch statement itself. */
-          goto done_with_switch;
-        } else if (substmt->kind == stmk_while ||
-                   substmt->kind == stmk_end_test_while ||
-                   substmt->kind == stmk_for) {
-          /* We're continuing an inner loop.  This completes the
-             execution of the continue statement. */
-          ips->curr_call_frame->continue_active = FALSE;
-          if (substmt->kind == stmk_for) {
-            result = do_constexpr_for_statement(ips, substmt,
-                                                /*do_continue=*/TRUE);
-          } else {
-            result = !do_constexpr_statement(ips, substmt);
-          }  /* if */
-          if (!result) {
-            goto done_with_switch;
-          }  /* if */
-          break;
-        }  /* if */
-      }  /* for */
-    } else if (ips->curr_call_frame->return_active) {
-      /* Return statements end the execution of the switch, but
-         they are not completed by the switch. */
-      break;
-    }  /* if */
-    if (substmt->next != NULL) {
-      /* The statement just interpreted is followed by another one.
-         We'll interpret it next. */
-      substmt = substmt->next;
-    } else {
-      /* There are no more statements in this sequence.  Move up to the
-         parent sequence if appropriate. */
-      for (;;) {
-        a_statement_ptr  next_stmt;
-        substmt = substmt->parent;
-        if (substmt == stmt) {
-          /* We're flowing off the switch statement itself. */
-          goto done_with_switch;
-        } else if (substmt->kind == stmk_while) {
-          /* We jumped into a simple while loop.  Continue the loop. */
-          break;
-        } else if (substmt->kind == stmk_end_test_while) {
-          /* We jumped into a do...while loop.  Evaluate the loop condition to
-             decide whether the loop should be continued.  Since the condition
-             is an integral value (bool), we can reuse the case_value
-             storage. */
-          a_host_large_integer  bool_val;
-          a_boolean             ovfl;
-          expr = substmt->expr;
-          tp = skip_typerefs(expr->type);
-          do_constexpr_full_expr(ips, expr, case_cap, result);
-          release_address_structures(expr, tp, case_value);
-          if (!result) {
-            goto done_with_switch;
-          }  /* if */
-          get_int_val_from(case_value, tp, bool_val, ovfl);
-          if (ovfl || bool_val) {
-            /* Continue the loop. */
-            break;
-          } else {
-            /* Keep looking for the next statement to execute. */
-          }  /* if */
-        } else if (substmt->kind == stmk_for) {
-          /* We jumped into a "for" loop.  Continue the loop, but skip
-             its initialization. */
-          if (!do_constexpr_for_statement(ips, substmt,
-                                          /*do_continue=*/TRUE)) {
-            result = FALSE;
-            goto done_with_switch;
-          }  /* if */
-        }  /* if */
-        next_stmt = substmt->next;
-        /* Skip over label statements because some compiler-generated labels
-           do not have the right parent statement for our purposes. */
-        while (next_stmt != NULL && next_stmt->kind == stmk_label) {
-          next_stmt = next_stmt->next;
-        }  /* if */
-        if (next_stmt != NULL) {
-          substmt = next_stmt;
-          break;
-        }  /* if */
-        /* Continue up the parent chain. */
-      }  /* for */
-    }  /* if */
-    if (!do_constexpr_statement(ips, substmt)) {
-      result = FALSE;
-      break;
-    }  /* if */
-  }  /* for */
-done_with_switch:
-  if (has_cond_var) {
-    do_constexpr_condition_cleanup(ips, expr);
-    do_constexpr_condition_dealloc(ips, expr, &saved_stack, &result);
-  }  /* if */
+  if (scep != NULL) *p_case_stmt = scep->stmt;
+done:
   return result;
-}  /* do_constexpr_switch */
+}  /* find_switch_case */
 
 
 static a_boolean eval_bool_assertion(an_interpreter_state  *ips,
@@ -9136,13 +11084,17 @@ evaluates to false.
     a_boolean            saved_side_effects_disabled =
                                                    ips->side_effects_disabled;
     a_diagnostic_ptr     dp = ips->diag_list.tail;
+    a_saved_exception_state
+                         saved_exception_state;
 
     ips->side_effects_disabled = TRUE;
     check_assertion(ap->kind == ak_assume && aap->kind == aak_expression);
     expr = expr_node_from_attribute_arg(aap);
-    if (expr == NULL || is_error_type(expr->type)) {
+    if (expr == NULL || is_error_type(expr->type) ||
+        !save_exception_state(ips, &saved_exception_state)) {
       do_constexpr_fail(result);
     } else if (eval_bool_assertion(ips, expr, &assertion_value)) {
+      end_ignored_evaluation(ips, &saved_exception_state);
       if (!assertion_value) {
         /* Add a new note indicating that the assumption failed.  The call to
            eval_bool_assertion may have appended a note after dp (indicating
@@ -9155,7 +11107,10 @@ evaluates to false.
       }  /* if */
     } else {
       /* Failing to evaluate the assumption expression doesn't cause the
-         constant evaluation to fail. */
+         constant evaluation to fail, and the notes recorded for that failure
+         do not apply. */
+      restore_exception_state(ips, &saved_exception_state);
+      truncate_more_info_list(&ips->diag_list, dp);
     }  /* if */
     ips->side_effects_disabled = saved_side_effects_disabled;
   }  /* if */
@@ -9197,13 +11152,18 @@ static void process_stmt_work(an_interpreter_state      *ips,
 /*
 Perform the next visit to the given iwk_stmt work item.  Statements whose
 interpretation involves interpreting an expression, a nested statement, or a
-loop body push a work item for it and continue in a later phase.
+loop body push a work item for it and continue in a later phase.  Loops and
+switch statements, which are the targets of break and continue statements, and
+statements that have storage to release are visited again when a control
+transfer propagates from the items they pushed: They then complete the
+transfer, or perform their cleanup and let it propagate further.
 */
 {
   a_stmt_work       *sw = &item->variant.stmt;
   a_statement_ptr   stmt = (a_statement_ptr)item->il_entry;
-  a_boolean         result = !ips->failed;
+  a_boolean         result = work_completed_normally(ips);
   a_boolean         pop_when_done = TRUE;
+  a_statement_ptr   entry_substmt = NULL;
   an_expr_node_ptr  expr;
   a_byte            *expr_value;
   a_type_ptr        tp;
@@ -9212,6 +11172,26 @@ loop body push a work item for it and continue in a later phase.
 
   if (item->phase != iwp_start) goto resume;
   if (!result) goto done;
+  if (ips->switch_entry != NULL) {
+    if (stmt == ips->switch_entry) {
+      /* Control has reached the case label selected by a switch statement. */
+      ips->switch_entry = NULL;
+    } else {
+      /* A switch statement is transferring control to a case label nested in
+         this statement: Enter the substatement that leads to it, without
+         interpreting the parts of this statement that precede it.  (The front
+         end has diagnosed such transfers that would bypass the initialization
+         of a variable.) */
+      entry_substmt = substatement_leading_to_switch_entry(ips, stmt);
+      if (entry_substmt == NULL ||
+          !statement_can_be_entered_by_switch(stmt, entry_substmt)) {
+        info_with_pos(ec_constexpr_statement_cannot_be_interpreted,
+                      &stmt->position, ips);
+        do_constexpr_fail(result);
+        goto done;
+      }  /* if */
+    }  /* if */
+  }  /* if */
   switch (stmt->kind) {
     case stmk_expr:
       {
@@ -9245,6 +11225,26 @@ loop body push a work item for it and continue in a later phase.
         a_statement_ptr       then_statement, else_statement;
         a_statement_ptr       chosen;
         sw->restore_consteval = FALSE;
+        if (entry_substmt != NULL) {
+          /* A switch statement is transferring control into one of the
+             dependent statements.  The condition is not evaluated, but the
+             variables declared in it (without initialization, which the
+             transfer cannot bypass) are allocated. */
+          sw->has_cond_var = node_is(stmt->expr, enk_condition);
+          if (sw->has_cond_var) {
+            if (!do_constexpr_condition_alloc(ips, stmt->expr,
+                                              &sw->saved_stack)) {
+              sw->has_cond_var = FALSE;
+              do_constexpr_fail(result);
+              goto done;
+            }  /* if */
+            item->needs_cleanup = TRUE;
+          }  /* if */
+          push_stmt_work(ips, entry_substmt);
+          item->phase = iwp_1st_resume;
+          pop_when_done = FALSE;
+          goto done;
+        }  /* if */
         if (stmt->kind == (a_statement_kind)stmk_constexpr_if) {
           then_statement = stmt->variant.constexpr_if->then_statement;
           else_statement = stmt->variant.constexpr_if->else_statement;
@@ -9262,6 +11262,7 @@ loop body push a work item for it and continue in a later phase.
               bool_val = 1;
               sw->saved_consteval = ips->allow_consteval_routine_node;
               sw->restore_consteval = TRUE;
+              item->needs_cleanup = TRUE;
               ips->allow_consteval_routine_node = TRUE;
             } else {
               bool_val = 0;
@@ -9321,8 +11322,11 @@ loop body push a work item for it and continue in a later phase.
           do_constexpr_fail(result);
           break;
         }  /* if */
-        if (has_cond_var) item->needs_cleanup = TRUE;
+        /* The loop is the target of the break and continue statements in its
+           body. */
+        item->needs_cleanup = TRUE;
         sw->has_cond_var = has_cond_var;
+        sw->cond_iter_saved = FALSE;
         /* The type of the test expression is known to be bool. */
         tp = skip_typerefs(expr->type);
         n_bytes = value_bytes_for_type(ips, tp, &result);
@@ -9330,25 +11334,33 @@ loop body push a work item for it and continue in a later phase.
         if (!result) goto resume;
         (void)alloc_complete_object(ips, n_bytes, tp, expr_value);
         sw->expr_value = expr_value;
+        if (entry_substmt != NULL) {
+          /* A switch statement is transferring control into the body. */
+          push_stmt_work(ips, entry_substmt);
+          item->phase = iwp_2nd_resume;
+          pop_when_done = FALSE;
+          goto done;
+        }  /* if */
         goto resume;
       }
     case stmk_goto:
       /* An actual "goto" statement is not valid.  However, stmk_goto
          statements generated for other branch statements ("break" and
-         "continue") are okay.  For those, we activate a flag in the
-         interpreter state depending on the kind of label we are branching to.
-         These flags are consulted to determine the control flow during loop
-         and switch statements. */
+         "continue") are okay.  For those, we initiate a control transfer
+         depending on the kind of label we are branching to.  It is completed
+         by the loop or switch statement that is its target. */
       if (stmt->variant.label.ptr->switch_break_label) {
-        ips->curr_call_frame->switch_break_active = TRUE;
+        ips->transfer.kind = ctk_switch_break;
       } else if (stmt->variant.label.ptr->break_label) {
-        ips->curr_call_frame->loop_break_active = TRUE;
+        ips->transfer.kind = ctk_loop_break;
       } else if (stmt->variant.label.ptr->continue_label) {
-        ips->curr_call_frame->continue_active = TRUE;
+        ips->transfer.kind = ctk_continue;
       } else {
         info_with_pos(ec_constexpr_goto, &stmt->position, ips);
         do_constexpr_fail(result);
+        break;
       }  /* if */
+      result = FALSE;
       break;
     case stmk_label:
       /* Nothing to do. */
@@ -9365,11 +11377,11 @@ loop body push a work item for it and continue in a later phase.
           }  /* if */
         }  /* while */
         if (!result) break;
+        item->phase = iwp_1st_resume;
         if (stmt->expr != NULL) {
           save_storage_stack(ips, sw->saved_stack);
           item->needs_cleanup = TRUE;
           push_expr_work(ips, stmt->expr, frame->result_loc);
-          item->phase = iwp_1st_resume;
           pop_when_done = FALSE;
           goto done;
         } else if (stmt->variant.return_dynamic_init != NULL) {
@@ -9381,7 +11393,6 @@ loop body push a work item for it and continue in a later phase.
             tp = skip_typerefs(fn_type->variant.routine.return_type);
             init_subobject_to_zero(ips, frame->result_loc.address, tp,
                                    frame->result_loc.complete_object);
-            frame->return_active = TRUE;
           } else {
             if (dip->is_result_for_class_rvalue_question_mark &&
                 microsoft_mode) {
@@ -9390,7 +11401,6 @@ loop body push a work item for it and continue in a later phase.
             }  /* if */
             push_dyn_init_work(ips, dip, &stmt->position, frame->result_loc,
                                /*implied_src=*/NULL);
-            item->phase = iwp_1st_resume;
             pop_when_done = FALSE;
             goto done;
           }  /* if */
@@ -9420,10 +11430,9 @@ loop body push a work item for it and continue in a later phase.
             info_with_pos(ec_constexpr_missing_return_value, pos, ips);
             do_constexpr_fail(result);
           }  /* if */
-          frame->return_active = TRUE;
         }  /* if */
+        goto resume;
       }
-      break;
     case stmk_stmt_expr_result:
       { a_call_frame_ptr  frame = ips->curr_call_frame;
         if (stmt->expr != NULL) {
@@ -9460,13 +11469,22 @@ loop body push a work item for it and continue in a later phase.
         goto done;
       }
     case stmk_try_block:
-      { a_block_ptr  block;
-        a_statement_ptr  try_stmt = stmt->variant.try_block->statement;
-        block = try_stmt->variant.block.extra_info;
-        item->kind = iwk_block;
-        item->phase = iwp_start;
-        item->il_entry = try_stmt;
-        item->variant.block.scope = block->assoc_scope;
+      { a_statement_ptr  try_stmt = stmt->variant.try_block->statement;
+        a_block_ptr      block = try_stmt->variant.block.extra_info;
+        if (!constexpr_exceptions_enabled) {
+          /* No exception can be thrown during constant evaluation, so the
+             handlers are never reached: Interpret the compound statement in
+             place of the try-block. */
+          item->kind = iwk_block;
+          item->phase = iwp_start;
+          item->il_entry = try_stmt;
+          item->variant.block.scope = block->assoc_scope;
+        } else {
+          sw->handled.exception = NULL;
+          item->needs_cleanup = TRUE;
+          item->phase = iwp_1st_resume;
+          push_block_work(ips, try_stmt, block->assoc_scope);
+        }  /* if */
         pop_when_done = FALSE;
         goto done;
       }
@@ -9479,27 +11497,132 @@ loop body push a work item for it and continue in a later phase.
         if (!result) break;
         (void)alloc_complete_object(ips, n_bytes, tp, expr_value);
         sw->expr_value = expr_value;
+        /* The loop is the target of the break and continue statements in its
+           body. */
+        item->needs_cleanup = TRUE;
         push_stmt_work(ips, stmt->variant.loop_statement);
         item->phase = iwp_1st_resume;
         pop_when_done = FALSE;
         goto done;
       }
     case stmk_for:
-      result = do_constexpr_for_statement(ips, stmt, /*do_continue=*/FALSE);
-      break;
+      { a_statement_ptr  init = stmt->variant.for_loop.extra_info
+                                                          ->initialization;
+        /* We may have to allocate storage for the increment expression result
+           and/or variables declared in the for-init declaration.  Save the
+           current storage state to enable deallocation when we're done.  The
+           loop is also the target of the break and continue statements in its
+           body. */
+        save_storage_stack(ips, sw->saved_stack);
+        item->needs_cleanup = TRUE;
+        sw->has_cond_var = FALSE;
+        sw->cond_iter_saved = FALSE;
+        item->phase = iwp_1st_resume;
+        if (init != NULL) {
+          if (entry_substmt == NULL) {
+            /* Run the initialization statement. */
+            push_stmt_work(ips, init);
+            pop_when_done = FALSE;
+            goto done;
+          } else if (init->kind == stmk_decl) {
+            /* A switch statement is transferring control into the body: The
+               variables declared by the initialization statement (without
+               initialization, which the transfer cannot bypass) are
+               allocated. */
+            an_il_entity_list_entry_ptr  p = init->variant.decl.entities;
+            for (; p != NULL && result; p = p->next) {
+              if (p->entity.kind == iek_variable) {
+                (void)do_constexpr_alloc_variable(
+                                 ips, (a_variable_ptr)p->entity.ptr, &result);
+              }  /* if */
+            }  /* for */
+          }  /* if */
+        }  /* if */
+        goto resume;
+      }
     case stmk_range_based_for:
-      result = do_constexpr_range_based_for_statement(ips, stmt);
+      { a_statement_ptr  init = stmt->variant.range_based_for_loop.extra_info
+                                                          ->initialization;
+        save_storage_stack(ips, sw->saved_stack);
+        item->needs_cleanup = TRUE;
+        sw->loop_vars_mapped = FALSE;
+        sw->cond_iter_saved = FALSE;
+        item->phase = iwp_1st_resume;
+        if (init != NULL) {
+          /* Run the initialization statement. */
+          push_stmt_work(ips, init);
+          pop_when_done = FALSE;
+          goto done;
+        }  /* if */
+        goto resume;
+      }
+    case stmk_expansion_statement:
+      if (expn_info_of(stmt)->expanded_statement == NULL) {
+        /* The compile-time expansion was not done (a dependent or
+           unsupported case); the statement cannot be interpreted. */
+        info_with_pos(ec_constexpr_statement_cannot_be_interpreted,
+                      &stmt->position, ips);
+        do_constexpr_fail(result);
+      } else {
+        /* The compile-time expansion has been done: Interpret the
+           equivalent compound-statement, including the init-statement (see
+           process_expansion_work and an_expansion_stmt_info). */
+        item->kind = iwk_expansion;
+        item->phase = iwp_start;
+        item->variant.expansion.scope = expn_info_of(stmt)->expansion_scope;
+        pop_when_done = FALSE;
+        goto done;
+      }  /* if */
       break;
     case stmk_switch_case:
       /* Nothing to do. */
       break;
     case stmk_switch:
-      result = do_constexpr_switch(ips, stmt);
-      break;
+      { a_boolean        has_cond_var;
+        a_statement_ptr  case_stmt = NULL;
+        expr = stmt->expr;
+        has_cond_var = node_is(expr, enk_condition);
+        if (has_cond_var &&
+            !do_constexpr_condition_alloc(ips, expr, &sw->saved_stack)) {
+          do_constexpr_fail(result);
+          break;
+        }  /* if */
+        /* The switch statement is the target of the break statements in its
+           body. */
+        item->needs_cleanup = TRUE;
+        sw->has_cond_var = has_cond_var;
+        tp = skip_typerefs(expr->type);
+        n_bytes = value_bytes_for_type(ips, tp, &result);
+        if (result) {
+          result = alloc_complete_object(ips, n_bytes, tp, expr_value) &&
+                   do_constexpr_condition(has_cond_var, ips, expr, tp,
+                                          expr_value) &&
+                   find_switch_case(ips, stmt, expr_value, &case_stmt);
+        }  /* if */
+        item->phase = iwp_1st_resume;
+        if (result && case_stmt != NULL) {
+          /* Continue execution at the selected case label: The statements
+             enclosing it are entered without interpreting their initial parts
+             (see the handling of ips->switch_entry above). */
+          ips->switch_entry = case_stmt;
+          push_stmt_work(ips, stmt->variant.switch_stmt.body_statement);
+          item->phase = iwp_2nd_resume;
+          pop_when_done = FALSE;
+          goto done;
+        }  /* if */
+        goto resume;
+      }
     case stmk_init:
       { a_dynamic_init_ptr  dip = stmt->variant.dynamic_init;
         a_variable_ptr      vp = dip->variable;
         a_byte              *var_storage;
+        if (var_has_static_or_thread_storage_duration(vp)) {
+          /* A local static variable (e.g., a default-initialized one of
+             class type) that is usable in constant expressions (see
+             stmk_decl below): its value is obtained when it is
+             referenced. */
+          break;
+        }  /* if */
         /* Allocate and bind storage for the variable. */
         var_storage = do_constexpr_alloc_variable(ips, vp, &result);
         if (!result) break;
@@ -9572,49 +11695,17 @@ resume:
     case stmk_while:
       if (item->phase == iwp_2nd_resume) {
         /* The body has completed. */
-        if (result) {
-          if (ips->curr_call_frame->return_active) {
-            /* Stop the loop (leave the flag active since we may have to
-               break out of other constructs). */
-            result = TRUE;
-            goto while_cleanup;
-          } else if (ips->curr_call_frame->loop_break_active) {
-            /* Stop the loop (which completes the execution of the break
-               statement). */
-            ips->curr_call_frame->loop_break_active = FALSE;
-            goto while_cleanup;
-          } else if (ips->curr_call_frame->continue_active) {
-            /* Continue, but clear the continue_active flag since we've
-               reached the point of continuation. */
-            ips->curr_call_frame->continue_active = FALSE;
-          }  /* if */
-        }  /* if */
         if (sw->has_cond_var) {
           do_constexpr_condition_cleanup(ips, expr);
         }  /* if */
-        if (!result) goto while_cleanup;
-        item->phase = iwp_1st_resume;
+        if (!continue_loop_after_body(ips, &result)) goto while_cleanup;
       }  /* if */
       if (result) {
-        a_host_large_integer  bool_val = FALSE;
-        expr_value = sw->expr_value;
-        tp = skip_typerefs(expr->type);
-        if (cost_exceeded(ips)) {
-          report_excessive_cost(ips);
-          do_constexpr_fail(result);
-        } else {
-          result = do_constexpr_condition(sw->has_cond_var, ips, expr, tp,
-                                          expr_value);
-          ips->cost += 1;
-        }  /* if */
-        if (result) {
-          get_int_val_from(expr_value, tp, bool_val, ovfl);
-          if (!ovfl && bool_val) {
-            push_stmt_work(ips, stmt->variant.loop_statement);
-            item->phase = iwp_2nd_resume;
-            pop_when_done = FALSE;
-            goto done;
-          }  /* if */
+        if (eval_loop_test(ips, sw, expr, &result)) {
+          push_stmt_work(ips, stmt->variant.loop_statement);
+          item->phase = iwp_2nd_resume;
+          pop_when_done = FALSE;
+          goto done;
         }  /* if */
         if (sw->has_cond_var) {
           do_constexpr_condition_cleanup(ips, expr);
@@ -9622,19 +11713,23 @@ resume:
       }  /* if */
 while_cleanup:
       if (sw->has_cond_var) {
+        end_cond_var_iteration(ips, sw, &result);
         do_constexpr_condition_dealloc(ips, expr, &sw->saved_stack, &result);
       }  /* if */
       break;
     case stmk_return:
-      { a_call_frame_ptr  frame = ips->curr_call_frame;
-        if (item->needs_cleanup) {
-          restore_storage_stack(ips, sw->saved_stack, result);
-        }  /* if */
-        while (frame != NULL && frame->routine == NULL) {
-          frame = frame->parent;
-        }  /* while */
-        if (frame != NULL) frame->return_active = TRUE;
-      }
+      if (result && constexpr_exceptions_enabled) {
+        note_returned_object(ips);
+      }  /* if */
+      if (item->needs_cleanup) {
+        restore_storage_stack(ips, sw->saved_stack, result);
+      }  /* if */
+      if (result) {
+        /* The return value (if any) has been stored: Return from the innermost
+           routine, which completes the transfer. */
+        ips->transfer.kind = ctk_return;
+        result = FALSE;
+      }  /* if */
       break;
     case stmk_stmt_expr_result:
       if (item->needs_cleanup) {
@@ -9642,38 +11737,136 @@ while_cleanup:
       }  /* if */
       break;
     case stmk_end_test_while:
-      {
+      /* The body has completed. */
+      if (continue_loop_after_body(ips, &result)) {
         a_host_large_integer  bool_val = FALSE;
+        expr_value = sw->expr_value;
+        tp = skip_typerefs(expr->type);
+        if (cost_exceeded(ips)) {
+          report_excessive_cost(ips);
+          do_constexpr_fail(result);
+        } else {
+          do_constexpr_full_expression(
+                                 ips, expr, expr_value, expr_value, result);
+          if (result) release_address_structures(expr, tp, expr_value);
+          ips->cost += 1;
+        }  /* if */
         if (result) {
-          if (ips->curr_call_frame->return_active) {
-            break;
-          } else if (ips->curr_call_frame->loop_break_active) {
-            ips->curr_call_frame->loop_break_active = FALSE;
-            break;
-          } else if (ips->curr_call_frame->continue_active) {
-            ips->curr_call_frame->continue_active = FALSE;
-          }  /* if */
-          expr_value = sw->expr_value;
-          tp = skip_typerefs(expr->type);
-          if (cost_exceeded(ips)) {
-            report_excessive_cost(ips);
-            do_constexpr_fail(result);
-          } else {
-            do_constexpr_full_expression(
-                                   ips, expr, expr_value, expr_value, result);
-            release_address_structures(expr, tp, expr_value);
-            ips->cost += 1;
-          }  /* if */
-          if (result) {
-            get_int_val_from(expr_value, tp, bool_val, ovfl);
-            if (bool_val) {
-              push_stmt_work(ips, stmt->variant.loop_statement);
-              pop_when_done = FALSE;
-              goto done;
-            }  /* if */
+          get_int_val_from(expr_value, tp, bool_val, ovfl);
+          if (bool_val) {
+            push_stmt_work(ips, stmt->variant.loop_statement);
+            pop_when_done = FALSE;
+            goto done;
           }  /* if */
         }  /* if */
-      }
+      }  /* if */
+      break;
+    case stmk_for:
+      if (item->phase == iwp_1st_resume) {
+        /* The initialization (if any) has completed. */
+        if (result) result = begin_for_loop(ips, sw, stmt);
+        if (!result) goto for_cleanup;
+        if (ips->switch_entry != NULL) {
+          /* A switch statement is transferring control into the body. */
+          push_stmt_work(ips, stmt->variant.for_loop.statement);
+          item->phase = iwp_2nd_resume;
+          pop_when_done = FALSE;
+          goto done;
+        }  /* if */
+      } else {
+        /* The body has completed.  The condition variable (if any) is still
+           available to the increment expression. */
+        a_boolean  proceed = continue_loop_after_body(ips, &result);
+        if (proceed) {
+          a_for_loop_ptr  loop_info = stmt->variant.for_loop.extra_info;
+          result = eval_loop_increment(ips, loop_info->increment,
+                                       sw->incr_value);
+        }  /* if */
+        if (sw->has_cond_var) {
+          do_constexpr_condition_cleanup(ips, expr);
+        }  /* if */
+        if (!proceed || !result) goto for_cleanup;
+      }  /* if */
+      if (eval_loop_test(ips, sw, expr, &result)) {
+        push_stmt_work(ips, stmt->variant.for_loop.statement);
+        item->phase = iwp_2nd_resume;
+        pop_when_done = FALSE;
+        goto done;
+      }  /* if */
+      if (sw->has_cond_var) {
+        do_constexpr_condition_cleanup(ips, expr);
+      }  /* if */
+for_cleanup:
+      end_for_loop(ips, sw, stmt, &result);
+      break;
+    case stmk_range_based_for:
+      if (item->phase == iwp_1st_resume) {
+        /* The initialization (if any) has completed. */
+        if (result) result = begin_range_based_for(ips, sw, stmt);
+      } else if (continue_loop_after_body(ips, &result)) {
+        end_cond_var_iteration(ips, sw, &result);
+        if (result) {
+          result = eval_loop_increment(
+                         ips, stmt->variant.range_based_for_loop.extra_info
+                                                              ->incr_call_expr,
+                         sw->incr_value);
+        }  /* if */
+      } else {
+        goto range_based_for_cleanup;
+      }  /* if */
+      if (result && range_based_for_test(ips, sw, stmt, &result)) {
+        push_stmt_work(ips, stmt->variant.range_based_for_loop.statement);
+        item->phase = iwp_2nd_resume;
+        pop_when_done = FALSE;
+        goto done;
+      }  /* if */
+range_based_for_cleanup:
+      end_range_based_for(ips, sw, stmt, &result);
+      break;
+    case stmk_switch:
+      if (ips->switch_entry != NULL) {
+        /* The body was abandoned before control reached the selected case
+           label. */
+        ips->switch_entry = NULL;
+        if (result) {
+          info_with_pos(ec_constexpr_statement_cannot_be_interpreted,
+                        &stmt->position, ips);
+          do_constexpr_fail(result);
+        }  /* if */
+      }  /* if */
+      if (!result && !ips->failed && item->phase == iwp_2nd_resume &&
+          ips->transfer.kind == ctk_switch_break) {
+        /* Break out of the switch statement (which completes the execution of
+           the break statement).  A break statement in the condition (in a GNU
+           statement expression) applies to an enclosing statement instead. */
+        ips->transfer.kind = ctk_none;
+        result = TRUE;
+      }  /* if */
+      if (sw->has_cond_var) {
+        do_constexpr_condition_cleanup(ips, expr);
+        do_constexpr_condition_dealloc(ips, expr, &sw->saved_stack, &result);
+      }  /* if */
+      break;
+    case stmk_try_block:
+      if (item->phase == iwp_1st_resume) {
+        /* The compound statement has completed.  If it exited by throwing an
+           exception, look for a handler that catches it. */
+        if (!ips->failed && ips->transfer.kind == ctk_throw) {
+          a_constexpr_exception_ptr  exc = ips->transfer.exception;
+          a_handler_ptr              handler;
+          handler = find_matching_handler(stmt->variant.try_block->handlers,
+                                          exc);
+          if (handler != NULL) {
+            enter_handler(ips, handler, &sw->handled);
+            item->phase = iwp_2nd_resume;
+            pop_when_done = FALSE;
+            goto done;
+          }  /* if */
+        }  /* if */
+      } else {
+        /* The compound statement of the handler has completed. */
+        if (!leave_handler(ips, &sw->handled)) result = FALSE;
+      }  /* if */
       break;
     default:
       unexpected_condition();
@@ -12171,6 +14364,8 @@ to FALSE and the reason for the failure is recorded in *ips.
              unsuccessful, we can still continue interpretation because no
              side-effects took place. */
           a_boolean     saved_side_effects_disabled, saved_suspend_diag_list;
+          a_saved_exception_state
+                        saved_exception_state;
           a_type_ptr    arg_type = skip_typerefs(args->type);
           a_byte_count  n_bytes = expr_result_size(ips, args, arg_type,
                                                    p_result);
@@ -12179,11 +14374,17 @@ to FALSE and the reason for the failure is recorded in *ips.
           ips->side_effects_disabled = TRUE;
           saved_suspend_diag_list = ips->suspend_diag_list;
           ips->suspend_diag_list = TRUE;
-          if (alloc_complete_object(ips, n_bytes, arg_type, arg1_bytes) &&
-              do_constexpr_expression(ips, args, arg1_bytes, arg1_bytes)) {
+          if (!save_exception_state(ips, &saved_exception_state)) {
+            *(an_integer_value*)result_storage = zero_int;
+          } else if (alloc_complete_object(ips, n_bytes, arg_type,
+                                           arg1_bytes) &&
+                     do_constexpr_expression(ips, args, arg1_bytes,
+                                             arg1_bytes)) {
+            end_ignored_evaluation(ips, &saved_exception_state);
             *(an_integer_value*)result_storage = one_int;
           } else {
             *(an_integer_value*)result_storage = zero_int;
+            restore_exception_state(ips, &saved_exception_state);
           }  /* if */
           ips->side_effects_disabled = saved_side_effects_disabled;
           ips->suspend_diag_list = saved_suspend_diag_list;
@@ -12828,6 +15029,50 @@ to FALSE and the reason for the failure is recorded in *ips.
         }  /* if */
       }  /* if */
       break;
+    case bufk_eh_ptr_adjust_ref:
+      interpreted = TRUE;
+      if (args == NULL || args->next == NULL || args->next->next != NULL) {
+        unexpected_condition();
+      } else {
+        a_type_ptr    tp1 = skip_typerefs(args->type);
+        a_type_ptr    tp2 = skip_typerefs(args->next->type);
+        a_byte_count  n_bytes1 = value_bytes_for_type(ips, tp1, p_result);
+        a_byte_count  n_bytes2 = value_bytes_for_type(ips, tp2, p_result);
+        if (!*p_result) break;
+        if (!alloc_complete_object(ips, n_bytes1, tp1, arg1_bytes) ||
+            !do_constexpr_expression(ips, args, arg1_bytes, arg1_bytes) ||
+            !alloc_complete_object(ips, n_bytes2, tp2, arg2_bytes) ||
+            !do_constexpr_expression(ips, args->next, arg2_bytes,
+                                     arg2_bytes)) {
+          do_constexpr_fail(*p_result);
+        } else {
+          a_boolean             ovflo;
+          a_host_large_integer  delta = 0;
+          conv_integer_value_to_host_large_integer(
+                                       (an_integer_value*)arg2_bytes,
+                                       /*is_signed=*/TRUE, &delta, &ovflo);
+          if (!adjust_exception_ref_count(ips,
+                                          (a_constexpr_address*)arg1_bytes,
+                                          delta, &call_node->position)) {
+            do_constexpr_fail(*p_result);
+          }  /* if */
+        }  /* if */
+      }  /* if */
+      break;
+    case bufk_uncaught_exceptions:
+      /* A call that was not replaced by a call of std::uncaught_exceptions
+         (because that function is not declared; see
+         builtin_call_needs_adjustment). */
+      interpreted = TRUE;
+      if (args != NULL) {
+        unexpected_condition();
+      } else if (!ips->is_constant_evaluated) {
+        do_constexpr_fail(*p_result);
+      } else {
+        set_integer_value((an_integer_value*)result_storage,
+                          (a_host_large_integer)uncaught_exception_count(ips));
+      }  /* if */
+      break;
     case bfk_assume:
       /* The argument to __builtin_assume is not evaluated. */
       if (args == NULL || args->next != NULL) {
@@ -12888,14 +15133,29 @@ to FALSE and the reason for the failure is recorded in *ips.
 #endif /* BUILTIN_FUNCTIONS_ENABLED */
 
 static INLINE a_boolean run_function_body(an_interpreter_state  *ips,
-                                          a_scope_ptr           callee_scope)
+                                          a_routine_ptr         callee)
 /*
-The given scope is a function scope.  Execute its associated compound
-statement.
+Execute the compound statement of the body of callee, and return TRUE if it
+completed normally or through a return statement.  An exception that escapes
+from a non-throwing callee is reported (see check_exception_escape).  A control
+transfer that is pending on entry is preserved.
 */
 {
-  return do_constexpr_block_statement(ips, function_body_block(callee_scope),
-                                      callee_scope);
+  a_scope_ptr         callee_scope = scope_for_routine(callee);
+  a_control_transfer  saved_transfer = ips->transfer;
+  a_boolean           result;
+
+  ips->transfer.kind = ctk_none;
+  result = do_constexpr_block_statement(ips, function_body_block(callee_scope),
+                                        callee_scope);
+  if (!result && ips->transfer.kind == ctk_return) {
+    ips->transfer.kind = ctk_none;
+    result = TRUE;
+  }  /* if */
+  check_exception_escape(ips, callee);
+  if (ips->failed) result = FALSE;
+  if (result) ips->transfer = saved_transfer;
+  return result;
 }  /* run_function_body */
 
 
@@ -20597,7 +22857,7 @@ See do_constexpr_intrinsic_call for the meaning of the parameters.
 
 /*
 The enumerators of std::meta::operators, in the order in which
-<experimental/meta> declares them, each paired with the operator-name kind
+<meta> declares them, each paired with the operator-name kind
 that denotes the same operator in the front end.  An enumerator's value is its
 position in this list, counting from one, and its symbol is the spelling that
 opname_names records for the operator-name kind, so both directions of the
@@ -20720,7 +22980,7 @@ Implement std::meta::operator_of(info): the std::meta::operators enumerator for
 the operator function represented by the argument (which may be an operator
 function or operator function template).  The result is stored as the value of
 that enumerator, whose ordinal matches the enumerator sequence declared in
-<experimental/meta> (the enumeration has an integer underlying type, so the
+<meta> (the enumeration has an integer underlying type, so the
 value is written in integer form).  The evaluation fails if the reflection does
 not designate an operator function.
 
@@ -21783,8 +24043,9 @@ done:
 static void report_leftover_allocations(an_interpreter_state  *ips)
 /*
 Interpretation is mostly completed and the caller has determined that some
-dynamic allocations have not been freed.  Record a diagnostic that explains
-the missing allocation.
+dynamic allocations have not been freed or that some exception objects have not
+been destroyed (see has_leftover_allocations).  Record a diagnostic that
+explains the missing deallocation.
 */
 {
   int32_t  count = 0;
@@ -21797,6 +24058,14 @@ the missing allocation.
                       &ips->position, count, ips);
     info_with_pos(ec_constexpr_allocation_pos, &ips->dyn_allocations->pos,
                   ips);
+  }  /* if */
+  if (ips->exceptions != NULL) {
+    /* An exception object is still referred to (by a std::exception_ptr
+       object). */
+    info_with_pos_type(ec_constexpr_exception_object_not_destroyed,
+                       &ips->position, ips->exceptions->type, ips);
+    info_with_pos(ec_constexpr_exception_thrown_here,
+                  &ips->exceptions->position, ips);
   }  /* if */
 }  /* report_leftover_allocations */
 
@@ -22193,6 +24462,116 @@ do_constexpr_intrinsic_call for the meaning of the parameters.
 }  /* do_constexpr_std_is_string_literal */
 
 
+static a_boolean do_constexpr_std_current_exception(
+                                   an_interpreter_state        *ips,
+                                   a_routine_ptr               callee,
+                                   an_expr_node_ptr            call_node,
+                                   ARG_UNUSED a_byte           **p_arg_bytes,
+                                   a_byte                      *result_storage,
+                                   a_byte                      *complete_obj)
+/*
+Implement std::current_exception(), which returns a std::exception_ptr that
+refers to the currently handled exception (or a null std::exception_ptr if
+there is none).  When no handler is active in the evaluation, the result is
+known only if the evaluation is a constant evaluation (since otherwise a
+handler may be active when the call is executed).  Unless the function is
+declared constexpr, it is only called this way through
+__builtin_current_exception (see nonconstexpr_intrinsic_call_allowed).
+
+See do_constexpr_intrinsic_call for the meaning of the parameters.
+*/
+{
+  a_boolean                  result = TRUE;
+  a_constexpr_exception_ptr  exc = NULL;
+
+  if (ips->handled_exceptions != NULL) {
+    exc = ips->handled_exceptions->exception;
+  }  /* if */
+  if (exc == NULL && !ips->is_constant_evaluated) {
+    do_constexpr_fail(result);
+  } else {
+    result = store_exception_ptr(ips, return_type_of(callee->type), exc,
+                                 &call_node->position, result_storage,
+                                 complete_obj);
+  }  /* if */
+  return result;
+}  /* do_constexpr_std_current_exception */
+
+
+static a_boolean do_constexpr_std_rethrow_exception(
+                                   an_interpreter_state        *ips,
+                                   a_routine_ptr               callee,
+                                   an_expr_node_ptr            call_node,
+                                   a_byte                      **p_arg_bytes,
+                                   ARG_UNUSED a_byte           *result_storage,
+                                   ARG_UNUSED a_byte           *complete_obj)
+/*
+Implement std::rethrow_exception(p), which throws the exception object to which
+the std::exception_ptr p refers.  If successful, the result is FALSE with the
+throw pending.
+
+See do_constexpr_intrinsic_call for the meaning of the parameters.
+*/
+{
+  a_boolean         result = TRUE;
+  a_param_type_ptr  ptp = function_type_params(skip_typerefs(callee->type));
+  a_byte_count      offset;
+
+  if (ptp == NULL || !exception_ptr_member_offset(ips, ptp->type, &offset)) {
+    info_with_pos(ec_constexpr_expression_cannot_be_interpreted,
+                  &call_node->position, ips);
+    do_constexpr_fail(result);
+  } else {
+    a_constexpr_address        *cap;
+    a_constexpr_exception_ptr  exc;
+    cap = (a_constexpr_address*)(p_arg_bytes[0]+offset);
+    exc = exception_at_address(ips, cap);
+    if (exc != NULL) {
+      start_throw(ips, exc);
+      result = FALSE;
+    } else {
+      if (is_null_constexpr_address(cap)) {
+        info_with_pos(ec_constexpr_rethrow_null_exception_ptr,
+                      &call_node->position, ips);
+      } else {
+        info_with_pos(ec_constexpr_expression_cannot_be_interpreted,
+                      &call_node->position, ips);
+      }  /* if */
+      do_constexpr_fail(result);
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* do_constexpr_std_rethrow_exception */
+
+
+static a_boolean do_constexpr_std_uncaught_exceptions(
+                                   an_interpreter_state        *ips,
+                                   ARG_UNUSED a_routine_ptr    callee,
+                                   ARG_UNUSED an_expr_node_ptr call_node,
+                                   ARG_UNUSED a_byte           **p_arg_bytes,
+                                   a_byte                      *result_storage,
+                                   ARG_UNUSED a_byte           *complete_obj)
+/*
+Implement std::uncaught_exceptions(), which returns the number of exceptions
+that have been thrown but not yet caught.  The result is known only if the
+evaluation is a constant evaluation (since otherwise exceptions thrown outside
+the evaluation may be uncaught when the call is executed).
+
+See do_constexpr_intrinsic_call for the meaning of the parameters.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (!ips->is_constant_evaluated) {
+    do_constexpr_fail(result);
+  } else {
+    set_integer_value((an_integer_value*)result_storage,
+                      (a_host_large_integer)uncaught_exception_count(ips));
+  }  /* if */
+  return result;
+}  /* do_constexpr_std_uncaught_exceptions */
+
+
 static a_boolean do_constexpr_std_construct_at(
                                    an_interpreter_state        *ips,
                                    a_routine_ptr               callee,
@@ -22230,7 +24609,7 @@ See do_constexpr_std_allocator_allocate for the meaning of the parameters.
   } else {
     valid_placement_new_address = cap->address;
     valid_placement_new_type = skip_typerefs(tap->variant.type);
-    result = run_function_body(ips, scope_for_routine(callee));
+    result = run_function_body(ips, callee);
     valid_placement_new_type = NULL;
   }  /* if */
   return result;
@@ -22357,6 +24736,49 @@ typedef a_boolean (*an_intrinsic_evaluator)(
                                         a_byte                **p_arg_bytes,
                                         a_byte                *result_storage,
                                         a_byte                *complete_obj);
+
+
+static a_boolean nonconstexpr_intrinsic_call_allowed(
+                                              a_routine_ptr     callee,
+                                              an_expr_node_ptr  callee_node)
+/*
+callee, which is not declared constexpr, has been registered as a constexpr
+intrinsic (see check_for_constexpr_intrinsic), and callee_node is the callee
+operand of a call to it.  Return TRUE if that call can be evaluated during
+constant evaluation: std::rethrow_exception is a constexpr function (N5054
+[propagation]), so if constexpr_exceptions_enabled is TRUE, a call to it can
+be evaluated even if the library does not declare it constexpr (as is the case
+for the GCC C++ standard library as of GCC 16).  std::current_exception and
+std::uncaught_exceptions are not constexpr functions (P3842R2), but a call of
+the GCC builtin __builtin_current_exception or __builtin_uncaught_exceptions,
+which has been replaced by a call to one of them (see
+builtin_call_needs_adjustment in expr.c), can be evaluated (even if
+constexpr_exceptions_enabled is FALSE).
+*/
+{
+  a_boolean  result = FALSE;
+
+  switch (callee->number.constexpr_intrinsic) {
+    case cit_std_rethrow_exception:
+      result = constexpr_exceptions_enabled;
+      break;
+#if BUILTIN_FUNCTIONS_ENABLED
+    case cit_std_current_exception:
+    case cit_std_uncaught_exceptions:
+      if (is_routine_node(callee_node)) {
+        a_name_reference_ptr  nrp =
+                                callee_node->variant.routine.name_reference;
+        result = nrp != NULL &&
+                 (special_kind_is(nrp, sfk_builtin_current_exception) ||
+                  special_kind_is(nrp, sfk_builtin_uncaught_exceptions));
+      }  /* if */
+      break;
+#endif /* BUILTIN_FUNCTIONS_ENABLED */
+    default:
+      break;
+  }  /* switch */
+  return result;
+}  /* nonconstexpr_intrinsic_call_allowed */
 
 
 static a_boolean do_constexpr_intrinsic_call(
@@ -22554,43 +24976,78 @@ if *p_this_arg is not initialized.)
        constructor has not completely run yet, or because the object has
        been partially destroyed). */
   } else {
-    a_routine_ptr     callee = *p_callee;
+    /* Find the outermost enclosing subobject from which the call is
+       dispatched (outer_subobj, of class outer_class). */
+    a_byte            *outer_subobj = subobj;
+    a_type_ptr        outer_class = NULL;
+    a_type_ptr        callee_class = skip_typerefs(parent_class_of(*p_callee));
+    a_base_class_ptr  bcp;
     do {
-      a_base_class_ptr  bcp = *(a_base_class_ptr*)subobj;
-      a_byte_count      offset;
-      an_overriding_virtual_function_ptr
-                        ovfp;
+      a_byte_count  offset;
+      bcp = *(a_base_class_ptr*)outer_subobj;
       if (bcp == NULL) {
         /* A most derived subobject (i.e., a field or array element).  We are
            done. */
         break;
       }  /* if */
-      check_assertion(!bcp->is_pack_expansion);
-      ovfp = bcp->variant.overriding_virtual_functions;
-      for (; ovfp != NULL; ovfp = ovfp->next) {
-        if (ovfp->primary_function == callee) {
-          a_base_class_ptr  ret_base = ovfp->return_adjustment_base_class;
-          a_byte_count      retval_offset_step;
-          if (ret_base != NULL) {
-            /* A covariant return override.  The return value will need
-               adjustment. */
-            get_mapped_byte_count(&persistent_map, bcp, retval_offset_step);
-            *p_retval_offset += retval_offset_step;
-          }  /* if */
-          callee = ovfp->overriding_function;
+      get_mapped_byte_count(&persistent_map, bcp, offset);
+      outer_subobj -= offset;
+      outer_class = bcp->derived_class;
+      if (!subobject_is_initialized(outer_subobj, complete_obj)) {
+        /* The next-enclosing subobject is not constructed.  Do not dispatch
+           from anything enclosing it. */
+        break;
+      }  /* if */
+    } while (outer_subobj != complete_obj);
+    if (outer_class != NULL) {
+      /* The override information for the subobject of the callee's class
+         in outer_class gives the final overrider in outer_class (which may
+         be a member of an intermediate class).  The base class entry for
+         that subobject is identified by its offset, since the callee's
+         class can be a base class of outer_class more than once. */
+      an_overriding_virtual_function_ptr
+                        ovfp;
+      for (bcp = base_classes_of(outer_class); bcp != NULL; bcp = bcp->next) {
+        if (!bcp->is_pack_expansion &&
+            same_entities(skip_typerefs(bcp->type), callee_class) &&
+            outer_subobj + compute_interpreter_base_offset(
+                                         bcp, (a_base_class_ptr*)NULL) ==
+                                                                    subobj) {
           break;
         }  /* if */
       }  /* for */
-      get_mapped_byte_count(&persistent_map, bcp, offset);
-      subobj -= offset;
-      if (!subobject_is_initialized(subobj, complete_obj)) {
-        /* The next-enclosing subobject is not constructed.  Do not dispatch
-           from it. */
-        break;
-      }  /* if */
-    } while (subobj != complete_obj);
-    *p_callee = callee;
-    this_val->address = subobj;
+      check_assertion(bcp != NULL);
+      do {
+        /* If the overrider found is a member of an intermediate class, it
+           is normally the final overrider, but a function that overrides
+           it without being recorded as overriding the original function
+           (e.g., because of an invalid covariant return type) is found
+           through the base class entry for that intermediate class. */
+        ovfp = bcp->variant.overriding_virtual_functions;
+        while (ovfp != NULL && ovfp->primary_function != *p_callee) {
+          ovfp = ovfp->next;
+        }  /* while */
+        if (ovfp != NULL) {
+          a_base_class_ptr  ret_base = ovfp->return_adjustment_base_class;
+          *p_callee = ovfp->overriding_function;
+          bcp = ovfp->base_class;
+          if (bcp == NULL) {
+            /* The overrider is a member of outer_class. */
+            this_val->address = outer_subobj;
+          } else {
+            this_val->address = outer_subobj +
+                                  compute_interpreter_base_offset(
+                                                 bcp, (a_base_class_ptr*)NULL);
+          }  /* if */
+          if (ret_base != NULL) {
+            /* A covariant return override.  The return value will need
+               adjustment (possibly to an indirect base class). */
+            *p_retval_offset += compute_interpreter_base_offset(
+                                           ret_base, (a_base_class_ptr*)NULL);
+          }  /* if */
+        }  /* if */
+      } while (ovfp != NULL && bcp != NULL);
+    }  /* if */
   }  /* if */
   return result;
 }  /* adjust_virtual_callee */
@@ -22793,10 +25250,12 @@ was charged up front to the actual cost of the call.
   a_byte_count      *arg_size = (a_byte_count*)cw->arg_sizes;
 
   if (result) {
-    if (cw->retval_offset != 0) {
+    if (cw->retval_offset != 0 &&
+        ((a_constexpr_address*)item->result_storage)->address != NULL) {
       /* A virtual call dispatching to an overriding function with a covariant
-         return type.  The return value is an address that must be updated to
-         match the static type of the expression. */
+         return type.  The return value is an address (other than a null
+         pointer) that must be updated to match the static type of the
+         expression. */
       ((a_constexpr_address*)item->result_storage)->address +=
                                                             cw->retval_offset;
     }  /* if */
@@ -22845,7 +25304,7 @@ callee; the iwp_1st_resume visit completes the call in the latter case.
   a_boolean               is_member_call;
 
   if (item->phase != iwp_start) {
-    result = !ips->failed;
+    result = routine_body_completed(ips, cw->callee);
     finish_call_work(ips, item, result);
     goto done;
   }  /* if */
@@ -23140,7 +25599,9 @@ callee; the iwp_1st_resume visit completes the call in the latter case.
       do_constexpr_fail(result);
       goto done;
     }  /* if */
-    if (!callee->is_constexpr) {
+    if (!callee->is_constexpr &&
+        (!callee->is_constexpr_intrinsic ||
+         !nonconstexpr_intrinsic_call_allowed(callee, callee_node))) {
       info_with_pos_sym(ec_constexpr_call_to_nonconstexpr_function,
                         expr_pos(callee_node, ips), symbol_for(callee), ips);
       do_constexpr_fail(result);
@@ -23172,7 +25633,8 @@ callee; the iwp_1st_resume visit completes the call in the latter case.
         }  /* if */
       }  /* if */
     }  /* if */
-    if (callee->function_def_number == NULL_function_def_number) {
+    if (callee->function_def_number == NULL_function_def_number ||
+        (callee->is_constexpr_intrinsic && !callee->is_constexpr)) {
       if (callee->is_constexpr_intrinsic) {
         /* A standard library function or member function that the front end
            has marked as "constexpr-intrinsic", which means we should implement
@@ -23180,7 +25642,9 @@ callee; the iwp_1st_resume visit completes the call in the latter case.
            Note that some intrinsics do have a definition, and for those we
            should perform some more work (like mapping parameters) in case the
            intrinsic handling falls back to the provided definition (as, e.g.,
-           std::construct_at does). */
+           std::construct_at does).  That does not apply to an intrinsic that
+           is not constexpr (see check_for_constexpr_intrinsic): Its
+           definition (if any) cannot be interpreted. */
         up_front_cost = charge_call_cost(ips);
         push_new_call_frame(ips, callee, &call_node->position, result_cap);
         result = do_constexpr_intrinsic_call(
@@ -23300,7 +25764,7 @@ callee; the iwp_1st_resume visit completes the call in the latter case.
     } else {
       item->needs_cleanup = TRUE;
       item->phase = iwp_1st_resume;
-      push_block_work(ips, function_body_block(callee_scope), callee_scope);
+      push_routine_body_work(ips, callee_scope);
       pop_when_done = FALSE;
     }  /* if */
     goto done;
@@ -23414,13 +25878,41 @@ to 10 nested anonymous unions.
 }  /* anon_union_field_is_active_field */
 
 
+static a_boolean register_subobject_destruction(
+                                           an_interpreter_state  *ips,
+                                           a_dynamic_init_ptr    dip,
+                                           a_type_ptr            tp,
+                                           a_byte                *subobj,
+                                           a_byte                *complete_obj,
+                                           a_source_position     *pos)
+/*
+The subobject of type tp located at subobj (within complete_obj) has just been
+initialized by dip, as part of the construction of an enclosing object.  If the
+subobject has to be destroyed, register its destruction (see
+register_partial_destruction).  Return FALSE if the registration fails.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (dip != NULL && dip->destructor != NULL &&
+      partial_destruction_needed(tp)) {
+    result = register_partial_destruction(ips, tp, subobj, complete_obj, pos);
+  }  /* if */
+  return result;
+}  /* register_subobject_destruction */
+
+
 static void process_ctor_work(an_interpreter_state      *ips,
                               an_interpreter_work_item  *item)
 /*
 Perform the next visit to the given iwk_ctor work item.  The iwp_start visit
 evaluates the arguments and maps the parameters, the iwp_1st_resume visits
 interpret the mem-initializers one at a time, and the iwp_2nd_resume visit runs
-after the constructor body has been interpreted.
+after the constructor body has been interpreted.  If the construction exits by
+throwing an exception, the iwp_3rd_resume visit runs after the destructions of
+the constructed subobjects and enters the matching handler of a
+function-try-block (if any), and the iwp_4th_resume visit runs after the
+compound statement of that handler.
 */
 {
   an_init_work              *iw = &item->variant.init;
@@ -23438,70 +25930,29 @@ after the constructor body has been interpreted.
     implied_src = NULL;
   }  /* if */
   callee = dip->variant.constructor.ptr;
-  if (item->phase == iwp_2nd_resume) goto apply_cleanup;
+  if (item->phase == iwp_2nd_resume) {
+    result = routine_body_completed(ips, callee);
+    goto apply_cleanup;
+  } else if (item->phase == iwp_3rd_resume ||
+             item->phase == iwp_4th_resume) {
+    result = work_completed_normally(ips);
+    goto apply_cleanup;
+  }  /* if */
   if (item->phase == iwp_1st_resume) {
-    result = !ips->failed;
+    result = work_completed_normally(ips);
     goto continue_mem_inits;
   }  /* if */
 
-  /* Retrieve the routine scope, or issue an error. */
   if (callee == NULL) {
     info_with_pos(ec_constexpr_expression_cannot_be_interpreted, pos, ips);
-    do_constexpr_fail(result);
-    goto done;
-  } else if (!callee->is_constexpr) {
-    info_with_pos_sym(ec_constexpr_call_to_nonconstexpr_function,
-                      pos, symbol_for(callee), ips);
-    do_constexpr_fail(result);
-    goto done;
-  } else if (routine_has_no_constant_evaluation_attribute(callee)) {
-    info_with_pos_sym(ec_constexpr_call_of_function_with_attribute,
-                      pos, symbol_for(callee), ips);
-    do_constexpr_fail(result);
-    goto done;
-  }  /* if */
-  if (!callee->defined) {
-    if (has_routine_definition_from_module(callee)) {
-      /* The definition was stored in a module file. */
-      if (!load_routine_definition_from_module(callee)) {
-        ips->input_error = TRUE;
-        do_constexpr_fail(result);
-      }  /* if */
-    } else if ((callee->is_inheriting_ctor || callee->compiler_generated) &&
-               !callee->is_deleted) {
-      force_definition_of_compiler_generated_routine(callee);
-    } else {
-      set_instance_required(symbol_for(callee), TRUE, SIR_CONSTANT_CONTEXT);
-    }  /* if */
-  }  /* if */
-  if (callee->function_def_number == NULL_function_def_number) {
-    info_with_pos_sym(ec_constexpr_function_undefined, pos,
-                      symbol_for(callee), ips);
-    do_constexpr_fail(result);
-    if (callee->is_deleted && ips->is_constant_evaluated) {
-      /* An error has presumably been issued earlier (use of a deleted
-         function).  Treat this as an input error to avoid extraneous
-         diagnostics. */
-      expect_error();
-      ips->input_error = TRUE;
-    }  /* if */
-    goto done;
-  } else if (callee->is_prototype_instantiation) {
-    info_with_pos_sym(ec_constexpr_call_not_interpretable, pos,
-                      symbol_for(callee), ips);
-    do_constexpr_fail(result);
-    goto done;
-  } else if (cost_exceeded(ips)) {
-    report_excessive_cost(ips);
     do_constexpr_fail(result);
     goto done;
   } else {
     a_byte               *result_storage = cap.address;
     a_byte               *complete_object = cap.complete_object;
-    a_scope_ptr          callee_scope = scope_for_routine(callee);
+    a_scope_ptr          callee_scope;
     an_expr_node_ptr     args = dip->variant.constructor.args, arg;
-    a_variable_ptr       params = callee_scope->variant.routine.parameters,
-                         param, this_var;
+    a_variable_ptr       params, param, this_var;
     a_base_class_ptr     bcp;
     a_byte_count         n_args = 1, n_params = 1;
     a_byte_count         *arg_size;
@@ -23509,23 +25960,6 @@ after the constructor body has been interpreted.
     an_alloc_seq_number  alloc_seq_number;
     a_type_ptr           class_type = parent_class_of(callee);
     unsigned long        up_front_cost;
-    /* Don't attempt to interpret a non-constexpr function.  The flag
-       scope->is_constexpr_routine is set at the end of a constexpr function
-       definition, so this also prevents the interpretation of a function that
-       is not fully parsed (e.g., requested due to a recursive call in a
-       constexpr function). */
-    if (!callee_scope->is_constexpr_routine) {
-      do_constexpr_fail(result);
-      info_with_pos_sym(ec_constexpr_call_not_interpretable, pos,
-                        symbol_for(callee), ips);
-      goto done;
-    }  /* if */
-    if (class_type->variant.class_struct_union.any_virtual_base_classes) {
-      do_constexpr_fail(result);
-      info_with_pos_type(ec_constexpr_object_with_virtual_base, pos,
-                         class_type, ips);
-      goto done;
-    }  /* if */
     /* Set up arguments, starting with "this" if applicable. */
     /* This process must happen in two phases.  First, the arguments must be
        allocated and evaluated.  Only then can we map parameter variables onto
@@ -23543,17 +25977,9 @@ after the constructor body has been interpreted.
       result = FALSE;
       goto done;
     }  /* if */
-    /* Count the parameters (including "this") to make sure there are enough
-       arguments for the parameters. */
-    for (param = params; param != NULL; param = param->next) {
-      n_params += 1;
-    }  /* if */
-    if (n_args < n_params) {
-      info_with_pos(ec_too_few_arguments, pos, ips);
-      do_constexpr_fail(result);
-      goto done;
-    }  /* if */
-    /* Phase 1: Allocate and evaluate the arguments. */
+    /* Phase 1: Allocate and evaluate the arguments.  That precedes the checks
+       of the constructor below: If the evaluation of an argument exits by
+       throwing an exception, the constructor is not invoked. */
     /* The "+1" below is to account for the "this" pointer (handled later). */
     p_arg_ptr = (a_byte**)arg_ptrs+1;
     arg_size = (a_byte_count*)arg_sizes;
@@ -23562,13 +25988,16 @@ after the constructor body has been interpreted.
       /* The first non-this argument is implicit (i.e., not represented in
          the IL).  Since it always corresponds to the reference parameter of
          a copy/move constructor, we know it is a constexpr address. */
+      a_type_ptr    routine_type = skip_typerefs(callee->type);
+      a_type_ptr    param_type =
+                           rout_type_supp(routine_type)->param_type_list->type;
       a_byte_count  n_bytes = sizeof(a_constexpr_address);
       a_byte        *arg_bytes;
       do_host_alignment(&n_bytes);
       *arg_size = n_bytes;
       arg_size += 1;
       n_bytes += sizeof(a_var_postfix);
-      if (!alloc_complete_object(ips, n_bytes, params->type, arg_bytes)) {
+      if (!alloc_complete_object(ips, n_bytes, param_type, arg_bytes)) {
         goto done;
       }  /* if */
       *(a_constexpr_address*)arg_bytes = *implied_src;
@@ -23631,6 +26060,84 @@ after the constructor body has been interpreted.
         goto done;
       }  /* if */
     }  /* for */
+    /* Check that the constructor can be interpreted, and retrieve its routine
+       scope. */
+    if (!callee->is_constexpr) {
+      info_with_pos_sym(ec_constexpr_call_to_nonconstexpr_function,
+                        pos, symbol_for(callee), ips);
+      do_constexpr_fail(result);
+      goto done;
+    } else if (routine_has_no_constant_evaluation_attribute(callee)) {
+      info_with_pos_sym(ec_constexpr_call_of_function_with_attribute,
+                        pos, symbol_for(callee), ips);
+      do_constexpr_fail(result);
+      goto done;
+    }  /* if */
+    if (!callee->defined) {
+      if (has_routine_definition_from_module(callee)) {
+        /* The definition was stored in a module file. */
+        if (!load_routine_definition_from_module(callee)) {
+          ips->input_error = TRUE;
+          do_constexpr_fail(result);
+        }  /* if */
+      } else if ((callee->is_inheriting_ctor || callee->compiler_generated) &&
+                 !callee->is_deleted) {
+        force_definition_of_compiler_generated_routine(callee);
+      } else {
+        set_instance_required(symbol_for(callee), TRUE, SIR_CONSTANT_CONTEXT);
+      }  /* if */
+    }  /* if */
+    if (callee->function_def_number == NULL_function_def_number) {
+      info_with_pos_sym(ec_constexpr_function_undefined, pos,
+                        symbol_for(callee), ips);
+      do_constexpr_fail(result);
+      if (callee->is_deleted && ips->is_constant_evaluated) {
+        /* An error has presumably been issued earlier (use of a deleted
+           function).  Treat this as an input error to avoid extraneous
+           diagnostics. */
+        expect_error();
+        ips->input_error = TRUE;
+      }  /* if */
+      goto done;
+    } else if (callee->is_prototype_instantiation) {
+      info_with_pos_sym(ec_constexpr_call_not_interpretable, pos,
+                        symbol_for(callee), ips);
+      do_constexpr_fail(result);
+      goto done;
+    } else if (cost_exceeded(ips)) {
+      report_excessive_cost(ips);
+      do_constexpr_fail(result);
+      goto done;
+    }  /* if */
+    callee_scope = scope_for_routine(callee);
+    params = callee_scope->variant.routine.parameters;
+    /* Don't attempt to interpret a non-constexpr function.  The flag
+       scope->is_constexpr_routine is set at the end of a constexpr function
+       definition, so this also prevents the interpretation of a function that
+       is not fully parsed (e.g., requested due to a recursive call in a
+       constexpr function). */
+    if (!callee_scope->is_constexpr_routine) {
+      do_constexpr_fail(result);
+      info_with_pos_sym(ec_constexpr_call_not_interpretable, pos,
+                        symbol_for(callee), ips);
+      goto done;
+    }  /* if */
+    if (class_type->variant.class_struct_union.any_virtual_base_classes) {
+      do_constexpr_fail(result);
+      info_with_pos_type(ec_constexpr_object_with_virtual_base, pos,
+                         class_type, ips);
+      goto done;
+    }  /* if */
+    /* Count the parameters (including "this") to make sure there are enough
+       arguments for the parameters. */
+    for (param = params; param != NULL; param = param->next) {
+      n_params += 1;
+    }  /* if */
+    if (n_args < n_params) {
+      info_with_pos(ec_too_few_arguments, pos, ips);
+      do_constexpr_fail(result);
+      goto done;
+    }  /* if */
     /* Phase 2: Map the parameters to the arguments. */
     /* Associate with the parameter variables a new allocation number.  For
        ordinary calls, we just use the allocation number about to be created
@@ -23671,10 +26178,21 @@ after the constructor body has been interpreted.
       p_arg_ptr += 1;
       arg_size += 1;
     }  /* for */
-    if (dip->variant.constructor.value_initialization) {
-      /* If this is for value initialization, clear the storage first.
-         Do not, however, overwrite the first word (which may record the
-         inheritance hierarchy). */
+    if (!dip->variant.constructor.value_initialization) {
+      /* Nothing to do. */
+    } else if (!type_has_user_provided_default_constructor(class_type)) {
+      /* Value initialization of a class without a user-provided default
+         constructor zero-initializes the object before calling the
+         constructor, which need not initialize every subobject (e.g., a
+         member of a class whose implicit default constructor calls a
+         user-provided base class constructor).  Mark the subobjects as
+         initialized, so that reading them is valid. */
+      init_subobject_to_zero(ips, result_storage, class_type,
+                             complete_object);
+    } else {
+      /* Otherwise, the object is not zero-initialized, but clear the
+         storage anyway.  Do not, however, overwrite the first word (which
+         may record the inheritance hierarchy). */
       a_byte_count  n_class_bytes;
       a_boolean     dummy = TRUE;
       n_class_bytes = f_value_bytes_for_type(ips, class_type, &dummy);
@@ -23709,6 +26227,10 @@ after the constructor body has been interpreted.
     iw->up_front_cost = up_front_cost;
     iw->alloc_seq_number = alloc_seq_number;
     iw->subobject = NULL;
+    iw->sub_dip = NULL;
+    iw->sub_type = NULL;
+    iw->saved_destructions = ips->storage_stack.destructions;
+    iw->handled.exception = NULL;
     item->needs_cleanup = TRUE;
     item->phase = iwp_1st_resume;
     goto continue_mem_inits;
@@ -23742,6 +26264,9 @@ continue_mem_inits:
     if (iw->subobject != NULL) {
       if (result) {
         mark_subobject_initialized(iw->subobject, complete_object);
+        result = register_subobject_destruction(ips, iw->sub_dip,
+                                                iw->sub_type, iw->subobject,
+                                                complete_object, pos);
       }  /* if */
       iw->subobject = NULL;
     }  /* if */
@@ -23835,8 +26360,13 @@ continue_mem_inits:
         }  /* if */
         mark_complete_class_object_if_needed(tp, dst_addr.address);
       } else if (ctor_init->kind == cik_delegation) {
+        /* If the body of a delegating constructor exits by throwing an
+           exception, the object constructed by the target constructor is
+           destroyed (N5054 [except.ctor]). */
         iw->next_ctor_init = NULL;
-        iw->subobject = NULL;
+        iw->subobject = result_storage;
+        iw->sub_dip = ctor_init->initializer;
+        iw->sub_type = class_type;
         push_dyn_init_work(ips, ctor_init->initializer, pos, cap,
                            /*implied_src=*/NULL);
         pop_when_done = FALSE;
@@ -23898,6 +26428,8 @@ continue_mem_inits:
             adjusted_src_addr.address += offset;
             iw->next_ctor_init = ctor_init->next;
             iw->subobject = dst_addr.address;
+            iw->sub_dip = sub_dip;
+            iw->sub_type = tp;
             push_ctor_work(ips, sub_dip,
                            &callee->source_corresp.decl_position,
                            dst_addr, &adjusted_src_addr);
@@ -23931,6 +26463,8 @@ continue_mem_inits:
           }  /* if */
           iw->next_ctor_init = ctor_init->next;
           iw->subobject = dst_addr.address;
+          iw->sub_dip = sub_dip;
+          iw->sub_type = tp;
           push_dyn_init_work(ips, sub_dip,
                              &callee->source_corresp.decl_position,
                              dst_addr, src_addr);
@@ -23939,9 +26473,15 @@ continue_mem_inits:
           goto done;
         }  /* if */
       }  /* if */
+      if (result) {
+        result = register_subobject_destruction(ips, sub_dip, tp,
+                                                dst_addr.address,
+                                                complete_object, pos);
+      }  /* if */
       if (copied_variant_path) {
         release_variant_path_if_needed(&dst_addr);
       }  /* if */
+      if (!result) break;
     }  /* for */
     if (!result) goto apply_cleanup;
     mark_subobject_initialized(result_storage, complete_object);
@@ -23958,10 +26498,56 @@ apply_cleanup:
     a_byte           **p_arg_ptr = (a_byte**)iw->arg_ptrs+1;
     a_byte_count     *arg_size = (a_byte_count*)iw->arg_sizes;
     an_expr_node_ptr args = dip->variant.constructor.args;
+    a_statement_ptr  body = callee_scope->assoc_block;
 
+    if ((item->phase == iwp_1st_resume || item->phase == iwp_2nd_resume) &&
+        !ips->failed) {
+      /* The construction has ended.  The destructions registered for the
+         constructed subobjects are no longer needed, unless the constructor
+         exits by throwing an exception: They are then performed (before a
+         handler of a function-try-block is entered). */
+      a_constexpr_destruction  *partial;
+      partial = detach_partial_destructions(ips, iw->saved_destructions);
+      item->phase = iwp_3rd_resume;
+      if (!result && ips->transfer.kind == ctk_throw && partial != NULL) {
+        push_destructions_work(ips, partial);
+        pop_when_done = FALSE;
+        goto done;
+      }  /* if */
+    }  /* if */
+    if (item->phase == iwp_3rd_resume) {
+      if (body->kind == stmk_try_block && !ips->failed &&
+          ips->transfer.kind == ctk_throw) {
+        /* Look for a handler of the function-try-block that catches the
+           exception. */
+        a_handler_ptr  handler;
+        handler = find_matching_handler(body->variant.try_block->handlers,
+                                        ips->transfer.exception);
+        if (handler != NULL) {
+          /* The subobjects have been destroyed, so referring to one in the
+             handler is not a constant expression (N5054 [except.handle]). */
+          if (!mark_whole_subobject_uninitialized(ips, cap.address,
+                                                  parent_class_of(callee),
+                                                  cap.complete_object)) {
+            ips->transfer.kind = ctk_none;
+            result = FALSE;
+          } else {
+            enter_handler(ips, handler, &iw->handled);
+            item->phase = iwp_4th_resume;
+            pop_when_done = FALSE;
+            goto done;
+          }  /* if */
+        }  /* if */
+      }  /* if */
+    } else if (item->phase == iwp_4th_resume) {
+      /* The compound statement of the handler has completed (normally by
+         rethrowing the exception). */
+      if (!leave_handler(ips, &iw->handled)) result = FALSE;
+    }  /* if */
     /* A failure recorded in "result" above has not reached ips->failed yet,
        so both have to be consulted here. */
-    if (ips->failed) result = FALSE;
+    if (!work_completed_normally(ips)) result = FALSE;
+    check_exception_escape(ips, callee);
     this_var = callee_scope->variant.routine.this_param_variable;
     if (result) note_routine_interpreted(callee);
     release_address_structures_for_args(args, p_arg_ptr);
@@ -24003,8 +26589,12 @@ static void process_dtor_work(an_interpreter_state      *ips,
                               an_interpreter_work_item  *item)
 /*
 Perform the next visit to the given iwk_dtor work item.  The iwp_start visit
-maps the "this" parameter and pushes the top-level block of the destructor;
-the iwp_1st_resume visit destroys the subobjects and undoes that mapping.
+maps the "this" parameter and pushes the top-level block of the destructor.
+The iwp_1st_resume visit and the iwp_2nd_resume visits that follow push the
+destructor calls for the subobjects, one at a time.  If the destruction then
+exits by throwing an exception that a handler of a function-try-block catches,
+the compound statement of that handler is pushed, and the iwp_3rd_resume visit
+runs after it.  The last visit undoes the mapping.
 */
 {
   a_dtor_work        *dw = &item->variant.dtor;
@@ -24132,67 +26722,120 @@ the iwp_1st_resume visit destroys the subobjects and undoes that mapping.
     dw->alloc_seq_number = alloc_seq_number;
     item->needs_cleanup = TRUE;
     item->phase = iwp_1st_resume;
+    /* If the body is a function-try-block, only its compound statement is
+       pushed: Its handlers also apply to the destructions of the subobjects,
+       so they are handled below. */
     push_block_work(ips, function_body_block(callee_scope), callee_scope);
     pop_when_done = FALSE;
     goto done;
   }  /* if */
 apply_cleanup:
   {
-    a_scope_ptr             callee_scope = scope_for_routine(callee);
-    a_type_ptr              class_type = parent_class_of(callee);
-    a_constructor_init_ptr  dtor_init;
+    a_scope_ptr      callee_scope = scope_for_routine(callee);
+    a_type_ptr       class_type = parent_class_of(callee);
+    a_statement_ptr  body = callee_scope->assoc_block;
 
-    result = !ips->failed;
-    /* Run the "constructor initializers" that describe subobject
-       destructions. */
-    unmark_complete_object_initialized(complete_object);
-    dtor_init = callee_scope->variant.routine.constructor_inits;
-    for (; dtor_init != NULL; dtor_init = dtor_init->next) {
-      a_byte_count        offset, elem_size = 0;
-      a_dynamic_init_ptr  sub_dip;
-      int                 n;
-      a_byte              *sub_bytes;
+    if (item->phase == iwp_3rd_resume) {
+      /* The compound statement of a handler of the function-try-block has
+         completed (by a return statement, or by rethrowing the exception). */
+      if (!leave_handler(ips, &dw->handled)) result = FALSE;
+      if (!routine_body_completed(ips, callee)) result = FALSE;
+      goto finish;
+    } else if (item->phase == iwp_1st_resume) {
+      /* The destructor body has been interpreted.  Unless that failed, the
+         subobjects are destroyed next (even if the body exited by throwing an
+         exception, which is set aside meanwhile: It may still be caught by a
+         handler of a function-try-block). */
+      if (ips->transfer.kind == ctk_return) ips->transfer.kind = ctk_none;
+      if (ips->failed) {
+        result = FALSE;
+        goto finish;
+      }  /* if */
+      dw->deferred_transfer = ips->transfer;
+      ips->transfer.kind = ctk_none;
+      unmark_complete_object_initialized(complete_object);
+      dw->next_dtor_init = callee_scope->variant.routine.constructor_inits;
+      dw->n_subobjects_left = 0;
+      item->phase = iwp_2nd_resume;
+    } else {
+      /* A subobject destructor has been interpreted. */
+      if (ips->failed ||
+          !replace_deferred_transfer(ips, &dw->deferred_transfer)) {
+        result = FALSE;
+        goto finish;
+      }  /* if */
+      mark_subobject_uninitialized(dw->next_sub_bytes, complete_object);
+      dw->n_subobjects_left -= 1;
+      if (dw->n_subobjects_left > 0) dw->next_sub_bytes -= dw->elem_size;
+    }  /* if */
+    /* Run the "constructor initializers" that describe subobject destructions,
+       one subobject per visit. */
+    while (dw->n_subobjects_left == 0) {
+      a_constructor_init_ptr  dtor_init = dw->next_dtor_init;
+      a_byte_count            offset;
+      if (dtor_init == NULL) {
+        /* All subobjects have been destroyed. */
+        ips->transfer = dw->deferred_transfer;
+        if (!mark_whole_subobject_uninitialized(ips, result_storage,
+                                                class_type,
+                                                complete_object)) {
+          ips->transfer.kind = ctk_none;
+          result = FALSE;
+          goto finish;
+        }  /* if */
+        if (body->kind == stmk_try_block &&
+            ips->transfer.kind == ctk_throw) {
+          /* Look for a handler of the function-try-block that catches the
+             exception. */
+          a_handler_ptr  handler;
+          handler = find_matching_handler(body->variant.try_block->handlers,
+                                          ips->transfer.exception);
+          if (handler != NULL) {
+            enter_handler(ips, handler, &dw->handled);
+            item->phase = iwp_3rd_resume;
+            pop_when_done = FALSE;
+            goto done;
+          }  /* if */
+        }  /* if */
+        result = !transfer_pending(ips);
+        check_exception_escape(ips, callee);
+        goto finish;
+      }  /* if */
+      dw->next_dtor_init = dtor_init->next;
+      dw->n_subobjects_left = 1;
+      dw->elem_size = 0;
       if (dtor_init->kind == cik_field) {
         a_field_ptr  fp = dtor_init->variant.field;
         a_type_ptr   ftp = skip_typerefs(fp->type);
         if (type_is(ftp, tk_array)) {
-          n = (int)num_array_elements(ftp);
+          dw->n_subobjects_left = (int)num_array_elements(ftp);
           ftp = skip_typerefs(underlying_array_element_type(ftp));
-          elem_size = value_bytes_for_type(ips, ftp, &result);
-        } else {
-          n = 1;
+          dw->elem_size = value_bytes_for_type(ips, ftp, &result);
         }  /* if */
         get_mapped_byte_count(&persistent_map, fp, offset);
-        sub_dip = dtor_init->initializer;
         if (type_is(class_type, tk_union)) {
           /* Clear the active field for the enclosing union. */
           *(a_field_ptr*)result_storage = NULL;
         }  /* if */
       } else {
         a_base_class_ptr  bcp = dtor_init->variant.base_class;
-        n = 1;
         get_mapped_byte_count(&persistent_map, bcp, offset);
-        sub_dip = dtor_init->initializer;
       }  /* if */
-      sub_bytes = result_storage+offset;
-      for (int k = 0; k<n; ++k) {
-        /* Clear the derivation/active-field state. */
-        *(void**)sub_bytes = NULL;
-        if (!do_constexpr_dtor(ips, sub_dip->destructor, pos, sub_bytes,
-                               complete_object, /*nonvirtual=*/TRUE)) {
-          do_constexpr_fail(result);
-          break;
-        } else {
-          mark_subobject_uninitialized(sub_bytes, complete_object);
-        }  /* if */
-        sub_bytes += elem_size;
-      }  /* for */
-    }  /* for */
-    if (!mark_whole_subobject_uninitialized(ips, result_storage, class_type,
-                                            complete_object)) {
-      result = FALSE;
-      goto done;
-    }  /* if */
+      dw->sub_dip = dtor_init->initializer;
+      dw->next_sub_bytes = result_storage+offset;
+      if (dw->n_subobjects_left > 1) {
+        /* The elements of an array are destroyed in reverse order. */
+        dw->next_sub_bytes +=
+               (a_byte_count)(dw->n_subobjects_left-1)*dw->elem_size;
+      }  /* if */
+    }  /* while */
+    /* Clear the derivation/active-field state. */
+    *(void**)dw->next_sub_bytes = NULL;
+    push_dtor_work(ips, dw->sub_dip->destructor, pos, dw->next_sub_bytes,
+                   complete_object, /*nonvirtual=*/TRUE);
+    pop_when_done = FALSE;
+    goto done;
+finish:
     if (result) note_routine_interpreted(callee);
     pop_call_frame(ips);
     unmap_or_restore_param(ips, dw->this_var, dw->this_bytes,
@@ -24779,15 +27422,24 @@ generated by the caller).
       result = FALSE;
     } else {
       a_constexpr_ptr_to_mem  *pm_value;
+      a_boolean               gnu_rules =
+                    op == bok_builtin_is_pointer_interconvertible_with_class;
       pm_value = (a_constexpr_ptr_to_mem*)arg_bytes;
       if (pm_value->is_ptr_to_mem_function ||
           pm_value->variant.field == NULL ||
-          pm_value->variant.field->offset != 0 ||
-          !class_symbol_supp(symbol_for(tp))->standard_layout) {
-        /* Non-standard-layout classes and pointer-to-member functions
-           elicit a "false" result.  If a field is designated but its
-           offset is not zero, its address is not "interconvertible"
-           with that of its parent object. */
+          (!class_symbol_supp(symbol_for(tp))->standard_layout &&
+           !(gnu_rules && is_union_type(tp))) ||
+          !is_pointer_interconvertible_member(
+                         tp, gnu_rules ? (a_field_ptr)NULL
+                                       : pm_value->variant.field,
+                         pm_member_type(pm_type), gnu_rules) ||
+          !field_is_at_offset_zero(pm_value->variant.field)) {
+        /* Non-standard-layout classes (including unions) and
+           pointer-to-member functions elicit a "false" result
+           ([meta.member]).  Otherwise, the object must be
+           pointer-interconvertible with the designated member, and so be at
+           offset zero.  The GNU builtin follows g++ instead (see
+           fold_is_pointer_interconvertible_with_class). */
         *(an_integer_value*)result_storage = zero_int;
       } else {
         *(an_integer_value*)result_storage = one_int;
@@ -25156,6 +27808,14 @@ conversion to an rvalue is forced externally.
   } else if (!is_initialized(cap) && !is_immediate_class_type(tp)) {
     do_constexpr_fail(result);
     info_with_pos(ec_object_not_initialized, &expr->position, ips);
+#if GNU_VECTOR_TYPES_ALLOWED
+  } else if (type_is(tp, tk_vector) &&
+             !vector_elements_are_initialized(ips, tp, cap)) {
+    /* A whole vector is read, but some of its elements are not
+       initialized. */
+    do_constexpr_fail(result);
+    info_with_pos(ec_object_not_initialized, &expr->position, ips);
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
   } else if (is_variant_path(cap) &&
              !check_variant_path(ips, cap, &expr->position)) {
     /* An attempt to dereference an inactive variant path. */
@@ -25415,9 +28075,11 @@ closure object is placed at the location indicated by dst_addr.
     result = extract_value_from_constant(
                                     ips, dip->variant.constant.ptr, dst_addr);
   } else {
+    a_constexpr_destruction  *saved_dlist = ips->storage_stack.destructions;
     cp = dip->variant.constant.ptr;
     /* Initialize each field of the closure object from the corresponding
-       capture. */
+       capture.  If the initialization of one exits by throwing an exception,
+       the fields already initialized are destroyed. */
     for (cap = lambda->capture_list,
                               field_con = cp->variant.aggregate.first_constant;
          result && cap != NULL && field_con != NULL;
@@ -25615,10 +28277,16 @@ closure object is placed at the location indicated by dst_addr.
           }  /* if */
         }  /* if */
       }  /* if */
+      if (result && partial_destruction_needed(ftp) &&
+          !register_partial_destruction(ips, ftp, sub_bytes, complete_object,
+                                        pos)) {
+        result = FALSE;
+      }  /* if */
     }  /* for */
     /* Make sure we either bailed out because of an error or handled all
        the captured values. */
     check_assertion(!result || (cap == NULL && field_con == NULL));
+    result = end_partial_construction(ips, saved_dlist, result);
   }  /* if */
   mark_subobject_initialized(result_storage, complete_object);
   return result;
@@ -25858,6 +28526,16 @@ given complete object).
                                        complete_object);
       if (!result) goto done;
       opnd_addr = (a_constexpr_address*)result_storage;
+      if (is_null_constexpr_address(opnd_addr)) {
+        /* The glvalue was obtained by an indirection through a null pointer,
+           which causes std::bad_typeid to be thrown (N5054 [expr.typeid]). */
+        do_constexpr_fail(result);
+        if (!throw_library_exception(ips, "bad_typeid", &expr->position)) {
+          info_with_pos(ec_constexpr_invalid_null_ptr_operation,
+                        &expr->position, ips);
+        }  /* if */
+        goto done;
+      }  /* if */
       /* Now determine the dynamic type of this object. */
       if (is_runtime_data_address(opnd_addr)) {
         /* The address is represented as an IL constant.  Follow the subobject
@@ -26114,8 +28792,11 @@ represented by an entry of type a_constant (ck_address or ck_integer).
               }  /* if */
             } else {
               do_constexpr_fail(result);
-              info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
-                                  &expr->position, tp, opnd_type, ips);
+              if (!throw_library_exception(ips, "bad_cast",
+                                           &expr->position)) {
+                info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
+                                    &expr->position, tp, opnd_type, ips);
+              }  /* if */
             }  /* if */
             goto done;
           } else {
@@ -26124,10 +28805,12 @@ represented by an entry of type a_constant (ck_address or ck_integer).
             new_con->variant.address.offset -=
                                             (a_targ_ptrdiff_t)prev_bcp->offset;
             if (type_is(tp, tk_void) ||
-                same_entities(tp, prev_bcp->derived_class)) {
+                (same_entities(tp, prev_bcp->derived_class) &&
+                 prev_bcp->has_public_derivation)) {
               /* A cast to the most-derived class (either by casting to void*
                  or because the destination type happens to match the most-
-                 derived class type). */
+                 derived class type, of which the operand is a public base
+                 class subobject). */
               remove_trailing_subobject_path_entry(new_con);
               clear_runtime_constant_address(result_storage, new_con);
               goto done;
@@ -26140,7 +28823,28 @@ represented by an entry of type a_constant (ck_address or ck_integer).
               bcdp = bcdp->next;
               for (; dsp != tail->next; dsp = dsp->next) {
                 if (same_entities(dsp->base_class->type, tp)) {
-                  if (new_bcp == NULL) {
+                  a_derivation_step_ptr  step;
+                  a_type_ptr             step_class = dsp->base_class->type;
+                  a_boolean              is_public_base = TRUE;
+                  /* The operand must be a public base class subobject of the
+                     destination subobject (but not necessarily of the
+                     most-derived object).  The base classes of the derivation
+                     steps are relative to the most-derived class, so check the
+                     corresponding direct base classes instead. */
+                  for (step = dsp->next; step != tail->next;
+                       step = step->next) {
+                    a_base_class_ptr  direct_bcp =
+                                      find_direct_base_class_of(
+                                          step_class, step->base_class->type);
+                    if (!direct_bcp->has_public_derivation) {
+                      is_public_base = FALSE;
+                    }  /* if */
+                    step_class = step->base_class->type;
+                  }  /* for */
+                  if (!is_public_base) {
+                    /* Ignore this derivation path.  Another path may reach
+                       the same virtual base class subobject publicly. */
+                  } else if (new_bcp == NULL) {
                     new_bcp = dsp->base_class;
                   } else if (dsp->base_class != new_bcp) {
                     /* The subobject on the derivation path is not unambiguous.
@@ -26162,17 +28866,29 @@ represented by an entry of type a_constant (ck_address or ck_integer).
                     clear_address(result_storage, NULL);
                   } else {
                     do_constexpr_fail(result);
-                    info_with_pos_type(ec_ambiguous_base_class,
-                                       &expr->position, new_bcp->type, ips);
+                    if (!throw_library_exception(ips, "bad_cast",
+                                                 &expr->position)) {
+                      info_with_pos_type(ec_ambiguous_base_class,
+                                         &expr->position, new_bcp->type,
+                                         ips);
+                    }  /* if */
                   }  /* if */
                   goto done;
-                } else if (!is_accessible_base_class(new_bcp)) {
+                } else if (!prev_bcp->has_public_derivation ||
+                           !new_bcp->has_public_derivation) {
+                  /* The operand must be a public base class subobject of the
+                     most-derived object, and the destination a public base
+                     class of the most-derived type. */
                   if (pointer_case) {
                     clear_address(result_storage, NULL);
                   } else {
                     do_constexpr_fail(result);
-                    info_with_pos_type(ec_inaccessible_base_class,
-                                       &expr->position, new_bcp->type, ips);
+                    if (!throw_library_exception(ips, "bad_cast",
+                                                 &expr->position)) {
+                      info_with_pos_type(ec_inaccessible_base_class,
+                                         &expr->position, new_bcp->type,
+                                         ips);
+                    }  /* if */
                   }  /* if */
                   goto done;
                 }  /* if */
@@ -26181,9 +28897,12 @@ represented by an entry of type a_constant (ck_address or ck_integer).
                   clear_address(result_storage, NULL);
                 } else {
                   do_constexpr_fail(result);
-                  info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
-                                      &expr->position, tp,
-                                      prev_bcp->derived_class, ips);
+                  if (!throw_library_exception(ips, "bad_cast",
+                                               &expr->position)) {
+                    info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
+                                        &expr->position, tp,
+                                        prev_bcp->derived_class, ips);
+                  }  /* if */
                 }  /* if */
                 goto done;
               }  /* if */
@@ -26216,6 +28935,7 @@ represented by an entry of type a_constant (ck_address or ck_integer).
       a_base_class_ptr  bcp, baseward_bcp;
       a_type_ptr        dtp;
       a_byte            *subobj = opnd_addr->address;
+      a_boolean         is_public_base = TRUE;
       /* Check for the null address case first. */
       if (subobj == NULL) {
         /* Casting a null pointer value results in a null pointer value. */
@@ -26232,8 +28952,8 @@ represented by an entry of type a_constant (ck_address or ck_integer).
         do_constexpr_fail(result);
         goto done;
       }  /* if */
-      if (type_is(tp, tk_void) &&
-          (baseward_bcp = find_base_in_type(opnd_type, tp))!= NULL) {
+      if (!type_is(tp, tk_void) &&
+          (baseward_bcp = find_base_in_type(opnd_type, tp)) != NULL) {
         /* The dynamic cast is actually a (static) derived-to-base cast. */
         if (baseward_bcp->ambiguous) {
           do_constexpr_fail(result);
@@ -26257,13 +28977,17 @@ represented by an entry of type a_constant (ck_address or ck_integer).
         a_byte_count  offset;
         get_mapped_byte_count(&persistent_map, bcp, offset);
         result_addr->address -= offset;
+        if (!bcp->has_public_derivation) is_public_base = FALSE;
         dtp = bcp->derived_class;
         if (same_entities(dtp, tp)) {
           /* We found a derived subobject of the right type.  Since types with
              virtual bases cannot be literal types (and thus cannot be stored
              in interpreter memory), there is no concern about this being
-             ambiguous. */
-          goto done;
+             ambiguous.  The cast succeeds only if the operand is a public base
+             class subobject of it; otherwise, it also is not a public base
+             class subobject of the most-derived object, and so the cast fails
+             below. */
+          if (is_public_base) goto done;
         }  /* if */
         if (is_initialized(result_addr)) {
           bcp = *(a_base_class_ptr*)result_addr->address;
@@ -26280,27 +29004,33 @@ represented by an entry of type a_constant (ck_address or ck_integer).
         goto done;
       }  /* if */
       /* We've reached the most derived type (dtp) without encountering the
-         destination type.  This might still be a "sideways" cast. */
+         destination type as a class of which the operand is a public base
+         class subobject.  This might still be a "sideways" cast. */
       baseward_bcp = find_base_in_type(dtp, tp);
       if (baseward_bcp != NULL) {
         /* There is a subobject of the right kind: Verify that it is
-           unambiguous and accessible. */
+           unambiguous and that it and the operand are public base class
+           subobjects of the most-derived object. */
         if (baseward_bcp->ambiguous) {
           if (pointer_case) {
             clear_address(result_storage, NULL);
           } else {
             do_constexpr_fail(result);
-            info_with_pos_type(ec_ambiguous_base_class,
-                               &expr->position, tp, ips);
+            if (!throw_library_exception(ips, "bad_cast", &expr->position)) {
+              info_with_pos_type(ec_ambiguous_base_class,
+                                 &expr->position, tp, ips);
+            }  /* if */
           }  /* if */
           goto done;
-        } else if (!is_accessible_base_class(baseward_bcp)) {
+        } else if (!is_public_base || !baseward_bcp->has_public_derivation) {
           if (pointer_case) {
             clear_address(result_storage, NULL);
           } else {
             do_constexpr_fail(result);
-            info_with_pos_type(ec_inaccessible_base_class,
-                               &expr->position, tp, ips);
+            if (!throw_library_exception(ips, "bad_cast", &expr->position)) {
+              info_with_pos_type(ec_inaccessible_base_class,
+                                 &expr->position, tp, ips);
+            }  /* if */
           }  /* if */
           goto done;
         }  /* if */
@@ -26310,8 +29040,10 @@ represented by an entry of type a_constant (ck_address or ck_integer).
           clear_address(result_storage, NULL);
         } else {
           do_constexpr_fail(result);
-          info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
-                              &expr->position, tp, dtp, ips);
+          if (!throw_library_exception(ips, "bad_cast", &expr->position)) {
+            info_with_pos_type2(ec_constexpr_invalid_dynamic_cast,
+                                &expr->position, tp, dtp, ips);
+          }  /* if */
         }  /* if */
         goto done;
       }  /* if */
@@ -26343,7 +29075,8 @@ Evaluate the given new-expression.
   a_constexpr_address          *cap;
   a_type_ptr                   type = skip_typerefs(ndsp->type), elem_type;
   an_expr_node_ptr             length_expr = ndsp->number_of_elements;
-  a_constexpr_allocation_ptr   allocation;
+  a_constexpr_allocation_ptr   allocation = NULL;
+  a_constexpr_destruction      *saved_dlist = ips->storage_stack.destructions;
 
   if (!ips->is_constant_evaluated || !constexpr_dynamic_alloc_enabled) {
     /* Don't attempt to evaluate a new-expression if a constant result is not
@@ -26381,9 +29114,16 @@ Evaluate the given new-expression.
     }  /* if */
     get_int_val_from(length_bytes, length_tp, length, ovflo);
     if (ovflo || length < 0 || length > MAX_ARRAY_LENGTH) {
-      info_with_pos_num(ec_constexpr_alloc_too_large, &length_expr->position,
-                        (int32_t)length, ips);
+      /* An invalid length causes std::bad_array_new_length to be thrown (N5054
+         [expr.new]), except with a non-throwing allocation function (which is
+         a placement allocation function). */
       do_constexpr_fail(result);
+      if ((!ovflo && length > MAX_ARRAY_LENGTH) || ndsp->placement_new ||
+          !throw_library_exception(ips, "bad_array_new_length",
+                                   &length_expr->position)) {
+        info_with_pos_num(ec_constexpr_alloc_too_large,
+                          &length_expr->position, (int32_t)length, ips);
+      }  /* if */
       goto done;
     }  /* if */
     alloc_length = (a_byte_count)length;
@@ -26464,6 +29204,8 @@ Evaluate the given new-expression.
     a_constexpr_address  elem_cap = *cap;
     a_byte               *elem = cap->address,
                          *complete_obj = cap->complete_object;
+    a_boolean            register_elems =
+                                       partial_destruction_needed(elem_type);
     if (dyn_init_is(dip, dik_constant) ||
         dyn_init_is(dip, dik_nonconstant_aggregate)) {
       a_constant_ptr  init_cp = dip->variant.constant.ptr;
@@ -26482,14 +29224,22 @@ Evaluate the given new-expression.
               a_constant_ptr  cp = init_cp->variant.aggregate.first_constant;
               for (; cp != NULL; cp = cp->next) ++n_init_elems;
             } else {
-              /* ck_string case. */
-              n_init_elems = init_cp->variant.string.length;
+              /* ck_string case (whose length is in bytes). */
+              a_type_ptr  etp = skip_typerefs(
+                                         init_tp->variant.array.element_type);
+              n_init_elems = init_cp->variant.string.length / etp->size;
             }  /* if */
             if (n_init_elems > orig_alloc_length) {
-              info_with_pos_num(ec_constexpr_alloc_too_small,
-                                &length_expr->position,
-                                (int32_t)orig_alloc_length, ips);
+              /* That also causes std::bad_array_new_length to be thrown
+                 (N5054 [expr.new]).  The allocation is freed below. */
               do_constexpr_fail(result);
+              if (allocation == NULL ||
+                  !throw_library_exception(ips, "bad_array_new_length",
+                                           &length_expr->position)) {
+                info_with_pos_num(ec_constexpr_alloc_too_small,
+                                  &length_expr->position,
+                                  (int32_t)orig_alloc_length, ips);
+              }  /* if */
               goto done;
             }  /* if */
           }  /* if */
@@ -26537,6 +29287,13 @@ Evaluate the given new-expression.
               }  /* if */
               mark_complete_class_object_if_needed(elem_type, elem);
               mark_subobject_initialized(elem, complete_obj);
+              if (register_elems &&
+                  !register_partial_destruction(ips, elem_type, elem,
+                                                complete_obj,
+                                                &expr->position)) {
+                result = FALSE;
+                goto done;
+              }  /* if */
             }  /* for */
           } else {
             /* String literal case. */
@@ -26582,11 +29339,23 @@ Evaluate the given new-expression.
         }  /* if */
       }  /* if */
       mark_subobject_initialized(elem, complete_obj);
+      if (is_array && register_elems &&
+          !register_partial_destruction(ips, elem_type, elem, complete_obj,
+                                        &expr->position)) {
+        result = FALSE;
+        break;
+      }  /* if */
     }  /* for */
   } else if (alloc_length != 0) {
     mark_complete_class_object_if_needed(elem_type, cap->complete_object);
   }  /* if */
 done:
+  result = end_partial_construction(ips, saved_dlist, result);
+  if (allocation != NULL && !result && ips->transfer.kind == ctk_throw) {
+    /* The initialization exits by throwing an exception: The deallocation
+       function is called (N5054 [expr.new]). */
+    free_allocation(ips, allocation);
+  }  /* if */
   return result;
 }  /* do_constexpr_new */
 
@@ -26605,7 +29374,9 @@ Evaluate the given delete-expression.
   a_byte                       *ptr_bytes, *obj_bytes;
   a_constexpr_address          *cap;
   a_constexpr_allocation       *allocation;
+  a_control_transfer           deferred_transfer;
 
+  deferred_transfer.kind = ctk_none;
   if (!ips->is_constant_evaluated || !constexpr_dynamic_alloc_enabled ||
       !type_is(ptr_tp, tk_pointer)) {
     /* Don't attempt to evaluate a delete-expression if a constant result is
@@ -26682,21 +29453,30 @@ Evaluate the given delete-expression.
   } else {
     /* Perform necessary destructions and mark subobject uninitialized. */
     a_dynamic_init_ptr  dip = ndsp->dynamic_init;
-    a_byte_count        k = 0, length = allocation->length, elem_size;
+    a_byte_count        k, length = allocation->length, elem_size;
     a_byte              *arr = (a_byte*)allocation+allocation->prefix_size,
-                        *elem = arr;
+                        *elem;
     a_type_ptr          elem_type = skip_typerefs(allocation->elem_type);
     elem_size = value_bytes_for_type(ips, elem_type, &result);
     if (!result) goto done;
     unmark_complete_object_initialized(arr);
-    for (; k<length; ++k, elem += elem_size) {
+    /* The elements of an array are destroyed in reverse order. */
+    for (k = length; k > 0; --k) {
+      elem = arr + (k-1)*elem_size;
       if (dip != NULL) {
         /* Run the destructor.  For the non-array case, this might be a virtual
            call: Make sure we start from the original address since
            do_constexpr_dtor will need it for the virtual function dispatch. */
         a_byte  *obj = ndsp->array_delete ? elem : cap->address;
         if (!do_constexpr_dtor(ips, dip->destructor, &expr->position,
-                               obj, arr, nonvirtual)) {
+                               obj, arr, nonvirtual) &&
+            (!transfer_pending(ips) ||
+             !replace_deferred_transfer(ips, &deferred_transfer))) {
+          /* The destruction failed, or a second destructor exited by throwing
+             an exception (see replace_deferred_transfer).  The exception from
+             the first is set aside while the remaining elements are destroyed,
+             and the storage is deallocated in any case (N5054
+             [expr.delete]). */
           result = FALSE;
           goto done;
         }  /* if */
@@ -26716,6 +29496,12 @@ Evaluate the given delete-expression.
     }  /* if */
   }  /* if */
   free_allocation(ips, allocation);
+  if (deferred_transfer.kind != ctk_none) {
+    /* A destructor exited by throwing an exception, which propagates from the
+       delete-expression. */
+    ips->transfer = deferred_transfer;
+    result = FALSE;
+  }  /* if */
 done:
   return result;
 }  /* do_constexpr_delete */
@@ -27007,14 +29793,26 @@ a reused value, if any, in the iwp_1st_resume visit.
     implied_src = NULL;
   }  /* if */
   if (item->phase == iwp_1st_resume) {
-    result = !ips->failed;
+    result = work_completed_normally(ips);
     goto finish;
   }  /* if */
   switch (dip->kind) {
     case dik_constant:
     case dik_nonconstant_aggregate:
-      result = extract_value_from_constant(ips, dip->variant.constant.ptr,
-                                           dst_addr, implied_src);
+      { a_constant_ptr  cp = dip->variant.constant.ptr;
+        result = extract_value_from_constant(ips, cp, dst_addr, implied_src);
+        if (constant_is(cp, ck_string)) {
+          /* The ck_string contents were copied to the array being initialized.
+             Undo the mapping of the array storage to the ck_string entry
+             since it is not a persistent association (the storage may be
+             initialized again, e.g., in the next iteration of a loop). */
+          a_byte  *mapped;
+          get_stack_bytes(ips, dst_addr.address, mapped);
+          if (mapped == (a_byte*)cp) {
+            unmap_stack_bytes(ips, dst_addr.address);
+          }  /* if */
+        }  /* if */
+      }
       break;
     case dik_lambda:
       if (constexpr_lambdas_enabled) {
@@ -27149,12 +29947,12 @@ each of them recognizes in its own case below.
     }  /* if */
   } else if (node_is(expr, enk_statement)) {
     a_call_frame_ptr  frame = ips->curr_call_frame;
-    result = !ips->failed;
-    if (frame->parent == NULL &&
-        (frame->return_active || frame->loop_break_active ||
-         frame->continue_active || frame->switch_break_active)) {
-      /* A branch is still active, but we're no longer in a statement
-         context.  That is not valid. */
+    result = work_completed_normally(ips);
+    if (frame->parent == NULL && transfer_pending(ips) &&
+        ips->transfer.kind != ctk_throw) {
+      /* A break or continue is still pending, but we're no longer in a
+         statement context.  That is not valid. */
+      ips->transfer.kind = ctk_none;
       info_with_pos(ec_branch_out_of_constant, &expr->position, ips);
       do_constexpr_fail(result);
     }  /* if */
@@ -31742,7 +34540,7 @@ the value representation of the integer value.
                and must be interpreted into the result storage directly. */
             { a_boolean  skip_first;
               if (phase == iwp_2nd_resume) {
-                result = !ips->failed;
+                result = work_completed_normally(ips);
                 restore_value_category(&ew->saved_result_opnd);
                 break;
               }  /* if */
@@ -31859,7 +34657,7 @@ the value representation of the integer value.
             break;
 #if GNU_VECTOR_TYPES_ALLOWED
           case eok_vector_subscript:
-            /* The first operand is a vector (lvalue or rvalue), and the
+            /* The first operand is a vector (glvalue or prvalue), and the
                second operand is an integer. */
             { a_host_large_integer len = (a_host_large_integer)
                                               num_vector_elements(opnd1_type);
@@ -31878,7 +34676,7 @@ the value representation of the integer value.
               etp = skip_typerefs(opnd1_type->variant.vector.element_type);
               esize = value_bytes_for_type(ips, etp, &result);
               if (!result) break;
-              if (opnd1->is_lvalue) {
+              if (opnd1->is_lvalue || opnd1->is_xvalue) {
                 a_constexpr_address
                              result_addr = *(a_constexpr_address*)opnd1_value;
                 result_addr.address += host_int_val*esize;
@@ -31905,8 +34703,9 @@ the value representation of the integer value.
                 result_addr = *(a_constexpr_address*)opnd1_value;
               } else {
                 /* The first operand is a class rvalue: Create an address for
-                   it. */
-                mark_complete_object_initialized(opnd1_value);
+                   it.  Do not mark the object as fully initialized: since
+                   C++20, a constexpr constructor can leave members
+                   uninitialized, and reading those must be diagnosed. */
                 clear_address(&result_addr, opnd1_value);
                 result_addr.alloc_seq_number = ips->storage_stack.alloc_seq();
               }  /* if */
@@ -32030,8 +34829,9 @@ the value representation of the integer value.
                 result_addr = *(a_constexpr_address*)opnd1_value;
               } else {
                 /* The first operand is a class rvalue: Create an address for
-                   it. */
-                mark_complete_object_initialized(opnd1_value);
+                   it.  Do not mark the object as fully initialized: since
+                   C++20, a constexpr constructor can leave members
+                   uninitialized, and reading those must be diagnosed. */
                 clear_address(&result_addr, opnd1_value);
                 result_addr.alloc_seq_number = ips->storage_stack.alloc_seq();
               }  /* if */
@@ -32132,7 +34932,7 @@ the value representation of the integer value.
               if (phase == iwp_2nd_resume) {
                 /* The selected operand has been interpreted into the result
                    storage. */
-                result = !ips->failed;
+                result = work_completed_normally(ips);
                 restore_value_category(&ew->saved_result_opnd);
                 break;
               }  /* if */
@@ -32447,12 +35247,15 @@ the value representation of the integer value.
         an_alloc_seq_number  alloc_seq_number;
         a_byte_count         prefix_size;
         a_boolean            temp_lifetime;
+        a_storage_stack_state
+                             *extension_state = NULL;
         if (phase != iwp_start) {
-          result = !ips->failed;
+          result = work_completed_normally(ips);
           tmp_bytes = ew->temp_storage;
           tmp_complete_obj = ew->temp_complete_object;
           dip = ew->temp_init;
           temp_lifetime = ew->temp_lifetime;
+          extension_state = ew->temp_extension_state;
           goto finish_temp_init;
         }  /* if */
         if (C_mode()) {
@@ -32481,14 +35284,10 @@ the value representation of the integer value.
                 break;
               }  /* if */
               alloc_seq_number = ips->extension_state->alloc_seq();
-              if (dip->destructor != NULL &&
-                  !register_extended_destruction(ips, dip, tp,
-                                                 tmp_bytes+prefix_size,
-                                                 tmp_bytes+prefix_size,
-                                                 &expr->position)) {
-                result = FALSE;
-                break;
-              }  /* if */
+              /* The destruction is registered once the initialization has
+                 completed (if it exits by throwing an exception, the lifetime
+                 of the temporary never began). */
+              extension_state = ips->extension_state;
               ips->extension_state = NULL;
             } else {
               /* If we're processing the initializer of a static-lifetime
@@ -32552,6 +35351,7 @@ the value representation of the integer value.
           ew->temp_complete_object = tmp_complete_obj;
           ew->temp_init = dip;
           ew->temp_lifetime = temp_lifetime;
+          ew->temp_extension_state = extension_state;
           work_item->phase = iwp_1st_resume;
           push_dyn_init_work(ips, dip, &expr->position, dst_addr,
                              /*implied_src=*/NULL);
@@ -32569,9 +35369,16 @@ finish_temp_init:
         } else {
           mark_subobject_initialized(tmp_bytes, tmp_complete_obj);
         }  /* if */
-        if (result && dip->destructor != NULL && temp_lifetime) {
-          result = register_destruction(ips, dip, tp, tmp_bytes,
-                                        tmp_complete_obj, &expr->position);
+        if (result && dip->destructor != NULL) {
+          if (temp_lifetime) {
+            result = register_destruction(ips, dip, tp, tmp_bytes,
+                                          tmp_complete_obj, &expr->position);
+          } else if (extension_state != NULL) {
+            result = register_extended_destruction(ips, extension_state, dip,
+                                                   tp, tmp_bytes,
+                                                   tmp_complete_obj,
+                                                   &expr->position);
+          }  /* if */
         }  /* if */
       }
       break;
@@ -32775,6 +35582,55 @@ finish_temp_init:
       }
       break;
 #endif /* BUILTIN_FUNCTIONS_ENABLED */
+    case enk_throw:
+      if (!constexpr_exceptions_enabled) {
+        do_constexpr_fail(result);
+        info_with_pos(ec_constexpr_expression_cannot_be_interpreted,
+                      &expr->position, ips);
+      } else if (phase != iwp_start) {
+        /* The initialization of the exception object has completed. */
+        a_constexpr_exception_ptr  exc = ew->exception;
+        if (work_completed_normally(ips)) {
+          if (!is_immediate_class_type(exc->type)) {
+            mark_subobject_initialized(exc->address.address,
+                                       exc->address.complete_object);
+            mark_complete_object_initialized(exc->address.address);
+          }  /* if */
+          exc->is_initialized = TRUE;
+          start_throw(ips, exc);
+        } else {
+          /* The initialization failed or exited by throwing another exception,
+             which propagates instead. */
+          free_exception(ips, exc);
+        }  /* if */
+        result = FALSE;
+      } else if (expr->variant.throw_info == NULL) {
+        /* A rethrow: Throw the exception that is being handled again. */
+        if (ips->handled_exceptions == NULL) {
+          do_constexpr_fail(result);
+          info_with_pos(ec_constexpr_rethrow_without_exception,
+                        &expr->position, ips);
+        } else {
+          start_throw(ips, ips->handled_exceptions->exception);
+          result = FALSE;
+        }  /* if */
+      } else {
+        a_throw_supplement_ptr     tsp = expr->variant.throw_info;
+        a_constexpr_exception_ptr  exc;
+        exc = create_exception(ips, tsp->type, tsp->destructor,
+                               &expr->position);
+        if (exc == NULL || tsp->dynamic_init == NULL) {
+          do_constexpr_fail(result);
+        } else {
+          ew->exception = exc;
+          work_item->needs_cleanup = TRUE;
+          work_item->phase = iwp_1st_resume;
+          push_dyn_init_work(ips, tsp->dynamic_init, &expr->position,
+                             exc->address, /*implied_src=*/NULL);
+          pop_when_done = FALSE;
+        }  /* if */
+      }  /* if */
+      break;
     case enk_error:
       ips->input_error = TRUE;
       FALLTHROUGH
@@ -32784,6 +35640,16 @@ finish_temp_init:
                     &expr->position, ips);
   }  /* switch */
 done:
+#if GNU_VECTOR_TYPES_ALLOWED
+  if (pop_when_done && result && type_is(tp, tk_vector) &&
+      !is_glvalue_node(expr)) {
+    /* The whole vector value has been stored, and its elements can be
+       accessed individually (e.g., by subscripting an lvalue for it), so
+       mark each of them initialized. */
+    mark_whole_subobject_initialized(ips, result_storage, tp,
+                                     complete_object);
+  }  /* if */
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
   end_work_visit(ips, result, pop_when_done);
 #undef SET_result_val_from_operand_address
 #undef CHECK_int_range
@@ -33950,7 +36816,7 @@ to a prvalue (without changing expr itself).
            temporaries yet.  If we do have a full expression, ensure that the
            destruction interpretation succeeds. */
         result = FALSE;
-      } else if (ips->dyn_allocations != NULL &&
+      } else if (has_leftover_allocations(ips) &&
                  !ips->permit_leftover_dyn_alloc) {
         /* Leftover dynamic allocations are always invalid in this case. */
         report_leftover_allocations(ips);
@@ -34059,6 +36925,164 @@ interpreter.
 done:
   return result;
 }  /* interpret_bool_assertion */
+
+
+static a_boolean initialize_expansion_synthesized_variables(
+                                  an_interpreter_state  *ips,
+                                  a_variable_ptr        *synthesized_variables,
+                                  a_source_position     *pos)
+/*
+Allocate and initialize the NULL-terminated synthesized_variables in order.
+These precede the element blocks in the equivalent compound-statement.  pos is
+the default diagnostic position.  Return TRUE on success.
+*/
+{
+  a_boolean       result = TRUE;
+  a_variable_ptr  *vp;
+
+  for (vp = synthesized_variables; *vp != NULL && result; ++vp) {
+    a_byte  *storage = do_constexpr_alloc_variable(ips, *vp, &result);
+    if (result) {
+      mark_complete_object_initialized(storage);
+      result = do_constexpr_init_variable(ips, *vp, storage, pos);
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* initialize_expansion_synthesized_variables */
+
+
+static a_boolean init_expansion_interpretation(
+                                  an_interpreter_state  *ips,
+                                  a_variable_ptr        *synthesized_variables,
+                                  a_source_position     *pos)
+/*
+Initialize *ips to evaluate the synthesized variables of an expansion
+statement at pos.  Return FALSE if interpretation is not available; in that
+case *ips is not initialized and must not be released.  synthesized_variables
+is used only to check that there is something to evaluate.
+*/
+{
+  a_boolean  result = TRUE;
+
+  if (!in_front_end
+#if DO_IL_LOWERING
+      || il_lowering_underway
+#endif /* DO_IL_LOWERING */
+                             ) {
+    result = FALSE;
+  } else {
+    if (trans_unit_initialization_needed) {
+      initialize_interpreter_data();
+      trans_unit_initialization_needed = FALSE;
+    }  /* if */
+    init_interpreter_state(ips, /*is_constant_evaluated=*/TRUE);
+    ips->position = *pos;
+    check_assertion(synthesized_variables != NULL &&
+                    synthesized_variables[0] != NULL);
+  }  /* if */
+  return result;
+}  /* init_expansion_interpretation */
+
+
+static a_boolean finish_expansion_interpretation(
+                                               an_interpreter_state  *ips,
+                                               a_boolean             result,
+                                               a_diag_list_ptr       diag_list)
+/*
+Finish the interpretation of expansion variables in *ips.  If result is TRUE,
+perform pending destructions and report any leftover allocations.  Transfer
+the diagnostics to *diag_list, release *ips, and return the possibly updated
+result.
+*/
+{
+  if (result && ips->storage_stack.destructions != NULL &&
+      !perform_destructions(ips)) {
+    result = FALSE;
+  }  /* if */
+  if (result && has_leftover_allocations(ips) &&
+      !ips->permit_leftover_dyn_alloc) {
+    report_leftover_allocations(ips);
+    do_constexpr_fail(result);
+  }  /* if */
+  *diag_list = ips->diag_list;
+  release_interpreter_state(ips);
+  return result;
+}  /* finish_expansion_interpretation */
+
+
+a_boolean interpret_expansion_synthesized_variables(
+                                     a_variable_ptr     *synthesized_variables,
+                                     a_source_position  *pos,
+                                     a_diag_list_ptr    diag_list)
+/*
+Evaluate the initialization and destruction of the NULL-terminated
+synthesized_variables in an isolated interpreter state.  Return TRUE if all
+initializations and destructions are constant expressions; otherwise return
+FALSE with diagnostics in *diag_list.  pos is the default diagnostic position.
+*/
+{
+  a_boolean             result;
+  an_interpreter_state  ips;
+
+  result = init_expansion_interpretation(&ips, synthesized_variables, pos);
+  if (result) {
+    result = initialize_expansion_synthesized_variables(&ips,
+                                                        synthesized_variables,
+                                                        pos);
+    result = finish_expansion_interpretation(&ips, result, diag_list);
+  }  /* if */
+  return result;
+}  /* interpret_expansion_synthesized_variables */
+
+
+a_boolean interpret_expansion_element_binding(
+                                     a_variable_ptr     *synthesized_variables,
+                                     a_variable_ptr     var,
+                                     a_source_position  *pos,
+                                     a_constant_ptr     result_con,
+                                     a_diag_list_ptr    diag_list)
+/*
+Evaluate the initialization and constant destruction of constexpr per-element
+variable var, with the NULL-terminated synthesized_variables initialized first
+in an isolated interpreter state.  On success, store the resulting value in
+result_con and return TRUE; otherwise return FALSE with diagnostics in
+*diag_list.  pos is the default diagnostic position.
+*/
+{
+  a_boolean             result;
+  an_interpreter_state  ips;
+
+  result = init_expansion_interpretation(&ips, synthesized_variables, pos);
+  if (result) {
+    /* Re-create the prefix in the isolated state for this element. */
+    result = initialize_expansion_synthesized_variables(&ips,
+                                                        synthesized_variables,
+                                                        pos);
+    if (result) {
+      if (cost_exceeded(&ips)) {
+        report_excessive_cost(&ips);
+        do_constexpr_fail(result);
+      } else {
+        a_byte  *storage = do_constexpr_alloc_variable(&ips, var, &result);
+        if (result) {
+          result = do_constexpr_init_variable(&ips, var, storage, pos);
+        }  /* if */
+        if (result) {
+          result = copy_interpreter_object_to_constant(&ips, storage, storage,
+                                                       var->type, result_con);
+          if (result && var->initializer.dynamic->destructor != NULL) {
+            /* Check constant destruction of var, not of the temporaries
+               and synthesized bindings used to initialize it. */
+            (void)mark_mutable_members_not_initialized(
+                            &ips, storage, skip_typerefs(var->type), storage);
+          }  /* if */
+        }  /* if */
+      }  /* if */
+    }  /* if */
+    result = finish_expansion_interpretation(&ips, result, diag_list);
+  }  /* if */
+  return result;
+}  /* interpret_expansion_element_binding */
 
 
 a_boolean interpret_expr(an_expr_node_ptr  expr,
@@ -34234,7 +37258,8 @@ can only be TRUE if the called function is "consteval").
     } else if (ips.storage_stack.destructions != NULL &&
                !perform_destructions(&ips)) {
       result = FALSE;
-    } else if (ips.dyn_allocations != NULL && !ips.permit_leftover_dyn_alloc) {
+    } else if (has_leftover_allocations(&ips) &&
+               !ips.permit_leftover_dyn_alloc) {
       /* Leftover dynamic allocations are always invalid in this case. */
       report_leftover_allocations(&ips);
       do_constexpr_fail(result);
@@ -34524,7 +37549,7 @@ if the caller has determined that reinterpret_cast expressions can be folded
           dip->variant.constant.non_constant = FALSE;
         }  /* if */
         result = FALSE;
-      } else if (ips.dyn_allocations != NULL &&
+      } else if (has_leftover_allocations(&ips) &&
                  !ips.permit_leftover_dyn_alloc) {
         /* Leftover dynamic allocations are always invalid in this case. */
         report_leftover_allocations(&ips);
@@ -34666,7 +37691,8 @@ position associated with the call.
          only, and therefore it is safe to attempt the destruction of
          temporaries in that case. */
       result = FALSE;
-    } else if (ips.dyn_allocations != NULL && !ips.permit_leftover_dyn_alloc) {
+    } else if (has_leftover_allocations(&ips) &&
+               !ips.permit_leftover_dyn_alloc) {
       /* Leftover dynamic allocations are always invalid in this case. */
       report_leftover_allocations(&ips);
       do_constexpr_fail(result);
@@ -34675,8 +37701,8 @@ position associated with the call.
          constant, so that copy_interpreter_object_to_constant can turn that
          address back into a ck_address constant entry if needed. */
       a_constant_ptr  this_con = local_constant();
-      clear_constant(this_con, (a_constant_repr_kind)ck_address);
-      this_con->variant.address.kind = (an_address_base_kind)abk_variable;
+      clear_constant(this_con, ck_address);
+      this_con->variant.address.kind = abk_variable;
       if (dip->variable != NULL) {
         this_con->variant.address.variant.variable = dip->variable;
       }  /* if */
@@ -34698,7 +37724,7 @@ position associated with the call.
          only, and therefore it is safe to attempt the destruction of
          temporaries in that case. */
       result = FALSE;
-    } else if (result && ips.dyn_allocations != NULL &&
+    } else if (result && has_leftover_allocations(&ips) &&
                !ips.permit_leftover_dyn_alloc) {
       report_leftover_allocations(&ips);
       do_constexpr_fail(result);

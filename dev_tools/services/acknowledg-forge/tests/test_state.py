@@ -5,22 +5,31 @@
 
 '''Database semantics, retries, announcements, and webhooks.'''
 
+import asyncio
 import hashlib
 import hmac
 import json
+import shutil
 import zipfile
 
 from http import HTTPStatus
 from pathlib import Path
 
+import pytest
+
 from edgacknowledg.forge import (
   ArtifactInfo,
   CIConclusion,
+  PullRequestState,
   PullRequestTouched,
   CIRunTouched,
 )
-from edgacknowledg.forge.db import ForgeStore
-from edgacknowledg.forge.webhooks import EventQueue, create_app
+from edgacknowledg.forge.config import ConfigError, home_path, tools_path
+from edgacknowledg.forge.db import ForgeStore, PullRequestRecord
+from edgacknowledg.forge.poller import sync_all
+from edgacknowledg.forge.serving import HEALTH_PATH
+from edgacknowledg.forge.serving import create_app
+from edgacknowledg.forge.webhooks import EventQueue, create_receiver
 
 from conftest import (
   Harness,
@@ -72,12 +81,36 @@ async def test_failures_back_off_then_give_up(store: ForgeStore,
   )
   record = await store.find_pull_request('fake', REPOSITORY, 1)
   assert record is not None
-  for attempt in range(3):
-    gave_up = await store.mark_failed(
-      record.id, record.generation, 'boom',
+
+  async def attempt() -> bool:
+    return await store.begin_attempt(
+      record.id, record.generation,
       now = clock(), max_attempts = 3, base_delay = 60, max_delay = 3600
     )
-    assert gave_up == (attempt == 2)
+
+  # An attempt counts before it starts, so one that never finishes (the
+  # service killed part-way) counts too, and isn't retried at once.
+  assert not await attempt()
+  assert await store.due_pull_requests('fake', clock()) == []
+  record = await store.get_pull_request(record.id)
+  assert record is not None and record.error_count == 1
+  assert record.last_error is not None
+  assert 'never finished' in record.last_error
+
+  # One taken back (not the pull request's fault) doesn't count.
+  before = record
+  assert not await attempt()
+  await store.refund_attempt(before)
+  record = await store.get_pull_request(record.id)
+  assert record is not None and record.error_count == 1
+
+  # Failed ones count, then it gives up.
+  for _ in range(2):
+    assert not await attempt()
+    await store.mark_failed(record.id, record.generation, 'boom')
+  record = await store.get_pull_request(record.id)
+  assert record is not None and record.last_error == 'boom'
+  assert await attempt()
   assert await store.due_pull_requests('fake', clock()) == []
 
   # A new push makes it due again immediately.
@@ -88,7 +121,7 @@ async def test_failures_back_off_then_give_up(store: ForgeStore,
   assert len(await store.due_pull_requests('fake', clock())) == 1
 
 
-async def test_publisher_outage_defers_without_counting(
+async def test_publisher_outage_leaves_serving_to_connecting(
                                                 tmp_path: Path,
                                                 origin: Origin,
                                                 forge: FakeForge,
@@ -100,12 +133,123 @@ async def test_publisher_outage_defers_without_counting(
   forge.set_pull_request(pull_request_info(1, head, origin.main_sha))
   harness.publisher.available = False
   await harness.step()
+  # Processed all the same: the database leads, and the publisher client
+  # serves what it stores on connecting.
   record = await store.find_pull_request('fake', REPOSITORY, 1)
-  assert record is not None and record.is_dirty and record.error_count == 0
+  assert record is not None
+  assert not record.is_dirty and record.error_count == 0
+  sections = await store.sections(record.id)
+  assert [s.name for s in sections] == [
+    'Test - Changes'
+  ]
+  # The completed run contains only its results, with no temporary diff.
+  [section] = sections
+  assert list(section.root.parent.iterdir()) == [section.root]
+  assert list(harness.workspaces.build_staging_dir.iterdir()) == []
+  assert harness.publisher.served_names(record.review_id) == []
+
+  harness.publisher.available = True
+  await harness.publisher.sync_all()
+  assert harness.publisher.served_names(record.review_id) == [
+    'Test - Changes'
+  ]
+
+
+async def test_publisher_outage_defers_tearing_down_without_counting(
+                                                tmp_path: Path,
+                                                origin: Origin,
+                                                forge: FakeForge,
+                                                store: ForgeStore,
+                                                clock: Clock) -> None:
+  harness = Harness(store, forge, make_config(tmp_path / 'home'), clock)
+  await harness.start()
+  head = origin.push_pull_request(1, PR_FILES)
+  forge.set_pull_request(pull_request_info(1, head, origin.main_sha))
+  await harness.step()
+  record = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert record is not None
+
+  # Its files stay until the publisher stops serving them.
+  forge.update_pull_request(1, state = PullRequestState.CLOSED)
+  harness.publisher.available = False
+  await harness.step()
+  closed = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert closed is not None and closed.is_dirty and closed.error_count == 0
+  assert harness.workspaces.review_dir(record.review_id).exists()
+  assert harness.publisher.served_names(record.review_id) == [
+    'Test - Changes'
+  ]
 
   harness.publisher.available = True
   await harness.step()
+  assert not harness.workspaces.review_dir(record.review_id).exists()
+  assert harness.publisher.served_names(record.review_id) == []
+
+
+async def test_stopping_refunds_what_is_being_processed(
+                                                tmp_path: Path,
+                                                origin: Origin,
+                                                forge: FakeForge,
+                                                store: ForgeStore,
+                                                clock: Clock,
+                                                monkeypatch: pytest.MonkeyPatch
+                                                ) -> None:
+  harness = Harness(store, forge, make_config(tmp_path / 'home'), clock)
+  await harness.start()
+  head = origin.push_pull_request(1, PR_FILES)
+  forge.set_pull_request(pull_request_info(1, head, origin.main_sha))
+  await sync_all(harness.ingestor, harness.config)
+  processing = asyncio.Event()
+
+  async def process(record: PullRequestRecord) -> None:
+    processing.set()
+    await asyncio.Event().wait()
+
+  monkeypatch.setattr(harness.processor, 'process', process)
+  running = asyncio.create_task(harness.processor.run())
+  await asyncio.wait_for(processing.wait(), 10)
+  # The service stopping: what it was processing stops with it, before the
+  # store closes, and its attempt doesn't count.
+  running.cancel()
+  await asyncio.gather(running, return_exceptions = True)
+  assert harness.processor.busy_pull_requests == frozenset()
+  record = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert record is not None
+  assert record.is_dirty and record.error_count == 0
+
+
+async def test_connecting_stops_serving_what_is_gone(tmp_path: Path,
+                                                    origin: Origin,
+                                                    forge: FakeForge,
+                                                    store: ForgeStore,
+                                                    clock: Clock) -> None:
+  config = make_config(tmp_path / 'home')
+  harness = Harness(store, forge, config, clock)
+  await harness.start()
+  head = origin.push_pull_request(1, PR_FILES)
+  forge.set_pull_request(pull_request_info(1, head, origin.main_sha))
+  await harness.step()
+  record = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert record is not None
   assert harness.publisher.served_names(record.review_id) == [
+    'Test - Changes'
+  ]
+
+  # Its files go while the service is down; the publisher, which outlasts
+  # it, still serves them until the service connects again.
+  [section] = harness.publisher.reviews[record.review_id]
+  shutil.rmtree(section.root)
+  restarted = Harness(store, forge, config, clock,
+                      publisher = harness.publisher,
+                      commenter = harness.commenter)
+  await restarted.start()
+  assert restarted.publisher.served_names(record.review_id) == []
+  record = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert record is not None and record.is_dirty
+
+  # Rebuilt, it is served again.
+  await restarted.step()
+  assert restarted.publisher.served_names(record.review_id) == [
     'Test - Changes'
   ]
 
@@ -115,7 +259,7 @@ async def test_settle_deadline_announces_without_ci(tmp_path: Path,
                                                     forge: FakeForge,
                                                     store: ForgeStore,
                                                     clock: Clock) -> None:
-  config = make_config(tmp_path / 'home', SETTLE_TIMEOUT = '600')
+  config = make_config(tmp_path / 'home', settle_timeout = 600)
   harness = Harness(store, forge, config, clock)
   await harness.start()
   head = origin.push_pull_request(1, PR_FILES)
@@ -134,7 +278,7 @@ async def test_comment_not_duplicated_after_crash(tmp_path: Path,
                                                   forge: FakeForge,
                                                   store: ForgeStore,
                                                   clock: Clock) -> None:
-  config = make_config(tmp_path / 'home', CI_WORKFLOW = '')
+  config = make_config(tmp_path / 'home', ci_workflow = None)
   harness = Harness(store, forge, config, clock)
   await harness.start()
   head = origin.push_pull_request(1, PR_FILES)
@@ -161,7 +305,7 @@ async def test_fresh_database_adopts_existing_pull_requests(
                                                 forge: FakeForge,
                                                 store: ForgeStore,
                                                 clock: Clock) -> None:
-  config = make_config(tmp_path / 'home', CI_WORKFLOW = '')
+  config = make_config(tmp_path / 'home', ci_workflow = None)
   head1 = origin.push_pull_request(1, PR_FILES)
   forge.set_pull_request(pull_request_info(1, head1, origin.main_sha,
                                            clock = clock))
@@ -240,7 +384,10 @@ class _SignedWebhooks:
 
 async def test_webhook_endpoint_verifies_and_queues() -> None:
   queue = EventQueue()
-  app = create_app(_SignedWebhooks(b'secret'), queue)  # type: ignore[arg-type]
+  app = create_app(create_receiver(
+    _SignedWebhooks(b'secret'),  # type: ignore[arg-type]
+    queue
+  ))
   client = app.test_client()
   body = json.dumps({'repository': REPOSITORY, 'number': 3}).encode()
 
@@ -257,8 +404,78 @@ async def test_webhook_endpoint_verifies_and_queues() -> None:
   assert response.status_code == HTTPStatus.ACCEPTED
   assert queue._queue.get_nowait() == PullRequestTouched(REPOSITORY, 3)
 
-  response = await client.get('/healthz')
+  response = await client.get(HEALTH_PATH)
   assert response.status_code == HTTPStatus.OK
+
+
+async def test_app_without_webhooks_answers_only_health_checks() -> None:
+  # As the service serves it with webhooks disabled.
+  client = create_app().test_client()
+  response = await client.get(HEALTH_PATH)
+  assert response.status_code == HTTPStatus.OK
+  assert await response.get_data(as_text = True) == 'ok\n'
+  response = await client.post('/webhook', data = b'{}')
+  assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+async def test_webhooks_need_the_service_bind(tmp_path: Path) -> None:
+  from edgacknowledg.forge.config import ForgeCredentials
+  from edgacknowledg.forge.service import ForgeComponents, run_service
+
+  config = make_config(
+    tmp_path / 'home', service_bind = '127.0.0.1:0',
+    webhooks = True
+  )
+  assert config.service_bind == '127.0.0.1:0' and config.webhooks
+  config = make_config(tmp_path / 'home', service_bind = '127.0.0.1:0')
+  assert not config.webhooks
+  config = make_config(tmp_path / 'home', webhooks = True)
+  with pytest.raises(ConfigError, match = 'webhooks requires --service-bind'):
+    await run_service(
+      home_path(),
+      tools_path(),
+      config,
+      ForgeCredentials(),
+      ForgeComponents(FakeForge(tmp_path))
+    )
+  # The old setting isn't silently ignored.
+  with pytest.raises(
+    ConfigError,
+    match = 'unknown or secret setting webhook_bind'
+  ):
+    make_config(tmp_path / 'home', webhook_bind = '127.0.0.1:0')
+
+
+@pytest.mark.parametrize('setting, problem', [
+  ('max_diff_bytes', 'max_diff_bytes'),
+  ('max_sparse_patterns', 'max_sparse_patterns'),
+  ('max_artifact_entries', 'max_artifact_entries'),
+  ('max_artifact_directory_bytes', 'max_artifact_directory_bytes'),
+])
+async def test_limits_are_settings(tmp_path: Path,
+                                   origin: Origin,
+                                   forge: FakeForge,
+                                   store: ForgeStore,
+                                   clock: Clock,
+                                   setting: str,
+                                   problem: str) -> None:
+  # A pull request (with CI results) within the defaults...
+  config = make_config(tmp_path / 'home', **{setting: 1})
+  harness = Harness(store, forge, config, clock)
+  await harness.start()
+  head = origin.push_pull_request(1, PR_FILES)
+  forge.set_pull_request(pull_request_info(1, head, origin.main_sha))
+  artifact = tmp_path / 'results.zip'
+  make_test_artifact(artifact, head, ['suite/b.sft.cpp'])
+  forge.artifact_files['a1'] = artifact
+  forge.runs[head] = ci_run(head, artifacts = (
+    ArtifactInfo('test-results-all', 'a1', 1, None, False),
+  ))
+  await harness.step()
+  # ...is over the one set lowest.
+  record = await store.find_pull_request('fake', REPOSITORY, 1)
+  assert record is not None and record.last_error is not None
+  assert problem in record.last_error
 
 
 async def test_bench_sections_from_ci_artifact(tmp_path: Path,

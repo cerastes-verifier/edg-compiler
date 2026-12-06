@@ -54,6 +54,19 @@ this routine should not be used when checking type qualifiers.
 }  /* skip_typerefs */
 
 
+INLINE a_float_kind float16_kind(void)
+/*
+Return the floating-point kind used for the type name "_Float16" in the
+current mode:  GNU versions 13 and later and Clang versions 15 and later
+use the standard "_Float16" type, and other modes use the GNU extension
+type.
+*/
+{
+  return (gnu_version_is(>= 130000) || clang_version_is(>= 150000)) ?
+             fk_std_float16 : fk_float16;
+}  /* float16_kind */
+
+
 INLINE a_boolean is_lexical_typeref(a_type_ptr tp)
 /*
 Return TRUE if tp is a trk_template_arg_list or trk_name_qualifier typeref,
@@ -166,6 +179,9 @@ extern a_boolean is_unscoped_enum_type(a_type_ptr tp);
 extern a_boolean is_integral_or_enum_type(a_type_ptr tp);
 extern a_boolean is_integral_or_unscoped_enum_type(a_type_ptr tp);
 extern a_boolean is_bool_type(a_type_ptr tp);
+#if !STANDALONE_UTILITY_PROGRAM
+extern a_type_ptr explicit_enum_underlying_type(a_type_ptr enum_type);
+#endif /* !STANDALONE_UTILITY_PROGRAM */
 extern a_boolean enum_has_bool_underlying_type(a_type_ptr tp);
 extern a_boolean is_character_type(a_type_ptr tp);
 #if !STANDALONE_UTILITY_PROGRAM
@@ -1010,6 +1026,11 @@ extern a_base_class_ptr find_base_class_of(a_type_ptr derived_class,
                                            a_type_ptr base_class);
 extern a_base_class_ptr find_direct_base_class_of(a_type_ptr  derived_class,
                                                   a_type_ptr  base_class_type);
+extern a_boolean is_pointer_interconvertible_member(a_type_ptr  class_type,
+                                                    a_field_ptr field,
+                                                    a_type_ptr  member_type,
+                                                    a_boolean   gnu_rules);
+extern a_boolean field_is_at_offset_zero(a_field_ptr field);
 extern a_boolean is_same_class_or_base_class_thereof(a_type_ptr class_1,
                                                      a_type_ptr class_2);
 extern a_boolean same_or_related_class_types(a_type_ptr type_1,
@@ -1624,6 +1645,9 @@ typedef struct a_std_conv_descr {
   (memzero((char*)(p_std_conv), sizeof(a_std_conv_descr)))
 
 
+extern a_boolean exception_matches_handler(a_type_ptr        exception_type,
+                                           a_type_ptr        handler_type,
+                                           a_base_class_ptr  *p_base_class);
 extern a_boolean is_nothrow_spec(an_exception_specification_ptr  esp);
 extern a_boolean is_nothrow_type(a_type_ptr  type);
 extern a_boolean is_non_throwing_routine(a_routine_ptr rp);

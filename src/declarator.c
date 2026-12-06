@@ -1685,7 +1685,8 @@ declaration on which the exception specification appears.
       esp->arg_cached = TRUE;
       esp->variant.token_cache = new_fe<a_token_cache>(/*reusable=*/TRUE);
       cache_token_stream(esp->variant.token_cache, stop_tokens);
-      if (is_template_dependent_context()) {
+      if (is_template_dependent_context() &&
+          !in_expansion_prototype_without_enclosing_template()) {
         a_template_cache_segment_ptr  tcsp;
         last_tsn = curr_token_sequence_number - 1;
         /* When there is no argument, the computed last token number could be
@@ -3213,6 +3214,7 @@ an error if a default argument expression is encountered.
   a_param_id_ptr          last_param_id;
   a_symbol_locator        param_locator;
   a_boolean               done = FALSE, any_params;
+  a_boolean               comma_after_param = FALSE;
 #if MICROSOFT_EXTENSIONS_ALLOWED
   a_boolean               param_array_next = FALSE;
 #if EXTRA_SOURCE_POSITIONS_IN_IL
@@ -3424,6 +3426,13 @@ an error if a default argument expression is encountered.
                      *new_type_ptr, (a_routine_ptr)NULL);
     scope_stack_top().decl_parse_state = state;
     must_pop_function_prototype_scope = !state->for_requires_expr_params;
+    if (state->for_requires_expr_params && is_template_dependent_context()) {
+      /* Like its requirements (see scan_requires_expr), the parameter
+         declarations of a requires-expression in a template-dependent
+         context undergo substitution: Make sure the rescan information
+         needed for that is recorded. */
+      scope_stack_top().in_template_deduction_context = TRUE;
+    }  /* if */
     if (is_constructor && is_template_dependent_context()) {
       /* A constructor in a template-dependent context may be used for
          deduction even if it isn't a template itself, because of C++17
@@ -4216,6 +4225,7 @@ an error if a default argument expression is encountered.
           pos_error(ec_exp_comma, &pos_curr_token);
           done = FALSE;
         } else {
+          comma_after_param = curr_token == tok_comma;
           done = !loop_token(tok_comma);
         }  /* if */
         remove_stop_token(tok_comma);
@@ -4315,6 +4325,13 @@ an error if a default argument expression is encountered.
             pos_error(ec_bad_asm_func_ellipsis, &ellipsis_pos);
           }  /* if */
 #endif /* ASM_FUNCTION_ALLOWED */
+          if (!comma_after_param && cpp26_mode &&
+              !gpp_version_is(<150000) && !clangcpp_version_is(<200000) &&
+              !is_real_instantiation_context()) {
+            /* An ellipsis without a preceding comma, as in "f(int...)", is
+               deprecated in C++26 (P3176R1). */
+            pos_warning(ec_variadic_comma_omission_deprecated, &ellipsis_pos);
+          }  /* if */
 #if MICROSOFT_EXTENSIONS_ALLOWED
           if (cppcli_enabled && !done &&
               is_type_start(/*is_expr_context=*/FALSE)) {
@@ -4568,6 +4585,12 @@ an error if a default argument expression is encountered.
   }
   remove_stop_token(tok_rparen);
   scope_stack_top().outside_parameter_list = TRUE;
+  if (state->is_lambda && parent_type != NULL && func_info != NULL &&
+      (state->is_abbr_func_template || func_info->lambda == NULL)) {
+    /* The parameter list of a generic lambda's call operator was scanned
+       (func_info->lambda is NULL when rescanning that call operator). */
+    end_of_generic_lambda_params(parent_type);
+  }  /* if */
 #if MICROSOFT_EXTENSIONS_ALLOWED
   if (ms_extensions) {
     a_boolean  managed_member = cli_or_cx_enabled && parent_type != NULL &&
@@ -9143,7 +9166,7 @@ the parameters.
                                       DI_IS_DEDUCTION_GUIDE)),
                       "declarator: parent class is NULL for ctor");
   state->declarator_start_pos = pos_curr_token;
-  if (is_prototype_instantiation_context()) {
+  if (is_prototype_instantiation_or_expansion_context()) {
     /* See if the type being used is a type nested in a prototype
        instantiation. */
     use_nonreal_type_for_nested_prototype_type(state);

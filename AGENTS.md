@@ -100,8 +100,13 @@ words the spell check rejects (words already in the target `Changes` file
 pass without them). A nightly job runs `edg-collect-changes` to
 date them and move them into `Changes`. Check entries with
 `edg-exec -- edg-collect-changes --check src/Changes src/pending_changes`
-(for the directory in question). Edit a `Changes` file directly
-only to correct an already-collected entry. Details: skill
+(for the directory in question). To replace already-collected entries
+in the current (open) version, add a pending entry with a leading
+`//correction: true` directive and all of the replaced entries' tags.
+A problem with an issue fixed in a prior release is usually a new issue
+with its own entry, whose description references the old issue and the
+release it was fixed in. Edit a `Changes` file directly only to correct the
+text of an entry in a released version. Details: skill
 **edg-changes-example**.
 
 Any `Changes` changelog in the tree (not only `src/Changes`) and every
@@ -149,5 +154,6 @@ If an agent does not auto-load skills, open the matching
 | `edg-cpfe-style` | [`.agents/skills/edg-cpfe-style/SKILL.md`](.agents/skills/edg-cpfe-style/SKILL.md) | Front-end coding style (`doc/source/code_style.rst`) |
 | `edg-python-style` | [`.agents/skills/edg-python-style/SKILL.md`](.agents/skills/edg-python-style/SKILL.md) | Python under `dev_tools/` (no formal RST; match in-tree) |
 | `edg-changes-example` | [`.agents/skills/edg-changes-example/SKILL.md`](.agents/skills/edg-changes-example/SKILL.md) | Adding a Changes entry (`pending_changes/`); encoding non-UTF-8 examples in any `Changes` file |
+| `edg-spelling-allowlist` | [`.agents/skills/edg-spelling-allowlist/SKILL.md`](.agents/skills/edg-spelling-allowlist/SKILL.md) | Spell check reports from pre-push or `edg-collect-changes --check`; adding words to `dev_tools/spelling_allowlist.json` |
 | `acknowledg-client` | [`.agents/skills/acknowledg-client/SKILL.md`](.agents/skills/acknowledg-client/SKILL.md) | Batch/Direct client, reconnect, provider CLIs |
 | `acknowledg-bench` | [`.agents/skills/acknowledg-bench/SKILL.md`](.agents/skills/acknowledg-bench/SKILL.md) | `.cgout` / Ir / baselines / bench review |

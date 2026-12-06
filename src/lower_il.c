@@ -4558,7 +4558,7 @@ or contain a pointer to data member, which must be initialized to -1.
 }  /* lower_zero_initialization */
 
 
-static void fill_out_aggregate_ptr_to_data_member_initialization(
+void fill_out_aggregate_ptr_to_data_member_initialization(
                                                        a_constant_ptr constant)
 /*
 The indicated aggregate constant is an initializer.  If it does not
@@ -15088,6 +15088,7 @@ __builtin_is_pointer_interconvertible_with_class.
                    op = expr->variant.builtin_operation.kind;
   a_type_ptr       class_type;
   an_expr_node_ptr pm;
+  a_boolean        gnu_rules;
 
   if (op == bok_is_pointer_interconvertible_with_class) {
     check_assertion(args != NULL &&
@@ -15105,10 +15106,26 @@ __builtin_is_pointer_interconvertible_with_class.
   }  /* if */
   check_assertion(is_or_was_ptr_to_data_member_type(pm->type) ||
                   is_or_was_ptr_to_member_function_type(pm->type));
+  gnu_rules = op == bok_builtin_is_pointer_interconvertible_with_class;
   if (is_or_was_ptr_to_member_function_type(pm->type) ||
-      !class_symbol_supp(symbol_for(class_type))->standard_layout) {
-    /* Non-standard-layout classes or pointer-to-member functions always
-       elicit a "false" result.  Replace the call with "(pm, 0)". */
+      (!class_symbol_supp(symbol_for(class_type))->standard_layout &&
+       !(gnu_rules && is_union_type(class_type))) ||
+      !is_pointer_interconvertible_member(
+                         class_type, (a_field_ptr)NULL,
+                         pm_member_type(get_underlying_type(pm->type)),
+                         gnu_rules)) {
+    /* Non-standard-layout classes (including unions, except for the GNU
+       builtin, which follows g++) or pointer-to-member functions always
+       elicit a "false" result.  So does a member type that is not the type
+       of any member pointer-interconvertible with the object (e.g., the
+       type of an empty [[no_unique_address]] member that is not the first
+       member, which can have a zero offset nevertheless).  Replace the call
+       with "(pm, 0)".  Otherwise, only the offset is known at run time, so
+       a member at offset zero that is not pointer-interconvertible with the
+       object gives "true" if a member of the same type is (e.g., the second
+       member of an anonymous struct in a union, after an empty
+       [[no_unique_address]] member).  That is what g++ does for the GNU
+       builtin even for a constant pointer to member. */
     a_constant_ptr zero_con = alloc_constant((a_constant_repr_kind)ck_integer);
     make_zero_of_proper_type(expr->type, zero_con);
     overwrite_node(expr, make_comma_node(pm,
@@ -15971,6 +15988,73 @@ lowering).  Note that eok_class_rvalue_adjust operations are not modified here
 }  /* remove_qualifiers_from_expr_type_if_needed */
 
 
+static a_boolean replace_param_ref_with_aggregate_this(
+                                         an_expr_node_ptr expr,
+                                         a_boolean        candidates_only)
+/*
+expr is an enk_param_ref node that represents "this" while lowering an
+aggregate constant.  Go backwards through aggregate_this_stack, the stack of
+nested potential "this" pointers, looking for the innermost entry that
+matches the type of expr.  If candidates_only is TRUE, skip the entries
+whose not_this_candidate flag is set (see
+lower_dynamic_init_aggregate_constant).  If an entry is found, replace expr
+by an expression that points to the beginning of that aggregate and return
+TRUE; otherwise, return FALSE.  Note that the code below is inefficient in
+that it creates an expression representation for the initialization position
+description just to find out its type (and discards expression trees that
+don't match), but the type is difficult to determine (because of potential
+modifiers) and this case doesn't occur frequently.
+*/
+{
+  a_boolean             found = FALSE;
+  an_expr_node_ptr      new_expr = NULL;
+  an_init_pos_descr_ptr ipdp;
+  a_type_ptr            new_type,
+                        old_type= skip_typerefs(type_pointed_to(expr->type));
+
+  for (ipdp = aggregate_this_stack; ipdp != NULL; ipdp = ipdp->next) {
+    a_type_ptr subobj_type;
+    if (candidates_only && ipdp->not_this_candidate) {
+      /* An explicitly specified element of this aggregate is being lowered,
+         so this aggregate is not what "this" refers to. */
+      continue;
+    }  /* if */
+    new_expr = make_address_of_init_entity_node(ipdp,
+                                                /*using_as_dest=*/FALSE);
+    new_type = skip_typerefs(type_pointed_to(new_expr->type));
+    if (identical_types_ignoring_qualifiers(new_type, old_type) ||
+        (aggregate_classes_can_have_bases &&
+         !class_type_supp(old_type)->is_lambda_closure_class &&
+         !class_type_supp(new_type)->is_lambda_closure_class &&
+         (subobj_type = subobject_for_class(old_type),
+          identical_types_ignoring_qualifiers(new_type, subobj_type)))) {
+      found = TRUE;
+      new_expr = add_cast_if_necessary(new_expr, expr->type);
+      overwrite_node(expr, new_expr);
+      break;
+    } else if (aggregate_classes_can_have_bases &&
+               ipdp->base_class_subobject) {
+      /* See if this initialization position has been modified to point
+         to a subobject base class.  If so, temporarily remove the modifier
+         to see if the non-modified type is the "this" type that we're
+         looking for. */
+      an_init_pos_modifier_ptr save_modifiers = ipdp->modifiers;
+      ipdp->modifiers = NULL;
+      new_expr = make_address_of_init_entity_node(ipdp,
+                                                  /*using_as_dest=*/FALSE);
+      new_type = type_pointed_to(new_expr->type);
+      ipdp->modifiers = save_modifiers;
+      if (identical_types_ignoring_qualifiers(new_type, old_type)) {
+        found = TRUE;
+        overwrite_node(expr, new_expr);
+        break;
+      }  /* if */
+    }  /* if */
+  }  /* for */
+  return found;
+}  /* replace_param_ref_with_aggregate_this */
+
+
 static void lower_param_ref(an_expr_node_ptr expr)
 /*
 The front end uses enk_param_refs to represent "this" in two particular
@@ -16001,6 +16085,20 @@ as in this case:
   } a;
 
 If we're in a non-constant aggregate initialization, search for that first.
+Several nested aggregates can have the type of "this", as in:
+
+  struct Y { unsigned k; unsigned n = Y{2, k}.n; };
+
+where "k" refers to the Y being initialized, not to the temporary
+initialized by "Y{2, k}".  The aggregates for which an explicitly specified
+element is being lowered are therefore skipped.  When no other aggregate
+matches, the "this" parameter of a constructor init comes next, as in:
+
+  struct D : Y { D() {} };
+
+where the default member initializer of Y::n is lowered by the constructor
+of Y, and "k" refers to the object that constructor initializes.  Only
+then are the skipped aggregates searched.
 */
 {
   a_boolean found = FALSE;
@@ -16008,65 +16106,26 @@ If we're in a non-constant aggregate initialization, search for that first.
   check_assertion(expr->kind == (an_expr_node_kind)enk_param_ref &&
                   expr->variant.param_ref.param_num == 0);
   if (aggregate_this_stack != NULL) {
-    /* We must be lowering an aggregate constant; go backwards through the
-       stack of nested potential "this" pointers looking for one that matches
-       the type of the enk_param_ref node (there can only be one) and
-       create an expression that points to the beginning of that aggregate.
-       Note that the code below is inefficient in that it creates an
-       expression representation for the initialization position description
-       just to find out its type (and discards expression trees that don't
-       match), but the type is difficult to determine (because of potential
-       modifiers) and this case doesn't occur frequently. */
-    an_expr_node_ptr      new_expr = NULL;
-    an_init_pos_descr_ptr ipdp;
-    a_type_ptr            new_type,
-                          old_type= skip_typerefs(type_pointed_to(expr->type));
-    for (ipdp = aggregate_this_stack; ipdp != NULL; ipdp = ipdp->next) {
-      a_type_ptr subobj_type;
-      new_expr = make_address_of_init_entity_node(ipdp,
-                                                  /*using_as_dest=*/FALSE);
-      new_type = skip_typerefs(type_pointed_to(new_expr->type));
-      if (identical_types_ignoring_qualifiers(new_type, old_type) ||
-          (aggregate_classes_can_have_bases &&
-           !class_type_supp(old_type)->is_lambda_closure_class &&
-           !class_type_supp(new_type)->is_lambda_closure_class &&
-           (subobj_type = subobject_for_class(old_type),
-            identical_types_ignoring_qualifiers(new_type, subobj_type)))) {
-        found = TRUE;
-        new_expr = add_cast_if_necessary(new_expr, expr->type);
-        overwrite_node(expr, new_expr);
-        break;
-      } else if (aggregate_classes_can_have_bases &&
-                 ipdp->base_class_subobject) {
-        /* See if this initialization position has been modified to point
-           to a subobject base class.  If so, temporarily remove the modifier
-           to see if the non-modified type is the "this" type that we're
-           looking for. */
-        an_init_pos_modifier_ptr save_modifiers = ipdp->modifiers;
-        ipdp->modifiers = NULL;
-        new_expr = make_address_of_init_entity_node(ipdp,
-                                                    /*using_as_dest=*/FALSE);
-        new_type = type_pointed_to(new_expr->type);
-        ipdp->modifiers = save_modifiers;
-        if (identical_types_ignoring_qualifiers(new_type, old_type)) {
-          found = TRUE;
-          overwrite_node(expr, new_expr);
-          break;
-        }  /* if */
-      }  /* if */
-    }  /* for */
+    /* We must be lowering an aggregate constant.  Look for a candidate
+       aggregate. */
+    found = replace_param_ref_with_aggregate_this(expr,
+                                                  /*candidates_only=*/TRUE);
+  }  /* if */
+  if (!found && ctor_init_this != NULL &&
+      identical_types_ignoring_qualifiers(ctor_init_this->type, expr->type)) {
+    /* We're lowering a constructor init; use the "this" parameter for
+       the function. */
+    set_expr_node_kind(expr, enk_variable);
+    node_variable(expr) = ctor_init_this;
+    found = TRUE;
+  }  /* if */
+  if (!found && aggregate_this_stack != NULL) {
+    /* Fall back on all the aggregates on the stack. */
+    found = replace_param_ref_with_aggregate_this(expr,
+                                                  /*candidates_only=*/FALSE);
   }  /* if */
   if (!found) {
-    if (ctor_init_this != NULL) {
-      /* We're lowering a constructor init; use the "this" parameter for
-         the function. */
-      check_assertion(identical_types_ignoring_qualifiers(ctor_init_this->type,
-                                                          expr->type));
-      set_expr_node_kind(expr, (an_expr_node_kind)enk_variable);
-      node_variable(expr) = ctor_init_this;
-    } else {
-      unexpected_condition();
-    }  /* if */
+    unexpected_condition();
   }  /* if */
 }  /* lower_param_ref */
 
@@ -16295,6 +16354,7 @@ Floating-point types require additional run-time checking for NaN (see below).
   an_expr_node_ptr  op2 = op1->next;
   an_expr_node_ptr  temp1, temp2, one, zero, minus_one, cmp, unordered, eptr;
   a_boolean         op1_has_side_effects, op2_has_side_effects;
+  a_boolean         temp1_used, temp2_used;
   a_type_kind       type_kind = expr->variant.operation.type_kind;
   
   one = spaceship_result_constant_expr(1, expr->type);
@@ -16327,15 +16387,24 @@ Floating-point types require additional run-time checking for NaN (see below).
     minus_one = spaceship_result_constant_expr(-1, expr->type);
     op1_has_side_effects = node_has_side_effects(op1, (a_boolean *)NULL);
     op2_has_side_effects = node_has_side_effects(op2, (a_boolean *)NULL);
-    temp1 = make_reusable_copy(op1, op1_has_side_effects);
-    temp2 = make_reusable_copy(op2, op2_has_side_effects);
+    temp1 = make_reusable_copy_full(op1, op1_has_side_effects, &temp1_used,
+                                    /*treat_as_potential_prvalue=*/FALSE);
+    temp2 = make_reusable_copy_full(op2, op2_has_side_effects, &temp2_used,
+                                    /*treat_as_potential_prvalue=*/FALSE);
     if (type_kind_is_simple_float_like(type_kind)) {
       /* If either operand is a NaN, then return
-         std::partial_ordering::unordered:
-        (__isnan(temp1 = x) || __isnan(temp2 = y)) ? RT(unordered) :
+         std::partial_ordering::unordered.  Each operand is evaluated
+         exactly once, and the NaN test and the comparisons use the same
+         operand values:
+        ((temp1 = x), (temp2 = y), __isnan(temp1) | __isnan(temp2))
+                                                   ? RT(unordered) :
                                      temp1 < temp2 ? RT(-1) :
                                      temp2 < temp1 ? RT(1)
                                                    : RT(0)
+         An operand that needs a temporary is assigned to it before the NaN
+         test.  An operand that needs no temporary is used directly, and its
+         assignment to temp1 or temp2 is omitted; it is read only by the NaN
+         test and the comparisons.
       */
       /* Note that the value of std::partial_ordering::unordered can vary
          based on the implementation.  Look for its definition in the headers
@@ -16353,6 +16422,22 @@ Floating-point types require additional run-time checking for NaN (see below).
       check_assertion(!ovflo);
       unordered = spaceship_result_constant_expr((int)unordered_val,
                                                  expr->type);
+      /* Make "__isnan(temp1) | __isnan(temp2)". */
+      eptr = make_isnan_call(make_reusable_copy(temp1,
+                                                /*vars_can_change=*/FALSE));
+      eptr->next = make_isnan_call(make_reusable_copy(temp2,
+                                                /*vars_can_change=*/FALSE));
+      eptr = make_operator_node(eok_or, integer_type(ik_int), eptr);
+      /* Evaluate the operands that were copied to temporaries before the
+         NaN test. */
+      op1->next = NULL;
+      op2->next = NULL;
+      if (temp2_used) {
+        eptr = make_comma_node(op2, eptr);
+      }  /* if */
+      if (temp1_used) {
+        eptr = make_comma_node(op1, eptr);
+      }  /* if */
       temp2->next = temp1;
       cmp = make_operator_node(eok_lt, integer_type(ik_int), temp2);
       cmp->next = one;
@@ -16365,11 +16450,6 @@ Floating-point types require additional run-time checking for NaN (see below).
       cmp = make_operator_node(eok_lt, integer_type(ik_int), temp1);
       cmp->next = minus_one;
       cmp = make_operator_node(eok_question, expr->type, cmp);
-      op2->next = NULL;
-      eptr = make_isnan_call(op2);
-      op1->next = NULL;
-      eptr->next = make_isnan_call(op1);
-      eptr = make_operator_node(eok_lor, integer_type(ik_int), eptr);
       unordered->next = cmp;
       eptr->next = unordered;
       set_node_operator(expr, eok_question, expr->type, expr->is_lvalue, eptr);
@@ -18407,7 +18487,7 @@ the try-block has been rewritten).
 }  /* put_block_around_try_block */
 
 
-static void turn_statement_into_block_transferring_pragma(
+void turn_statement_into_block_transferring_pragma(
                                         a_statement_ptr        statement,
                                         an_insert_location_ptr insert_location,
                                         a_statement_ptr        *orig_statement,
@@ -18914,7 +18994,11 @@ block.
        flag variables). */
     an_insert_location insert_location;
     set_block_start_insert_location(block_statement, &insert_location);
-    begin_block_object_lifetime(lifetime, &insert_location);
+    if (lifetime != NULL && lifetime_is(lifetime, olk_expr_temporary)) {
+      begin_object_lifetime(lifetime, &insert_location);
+    } else {
+      begin_block_object_lifetime(lifetime, &insert_location);
+    }  /* if */
   }  /* if */
 }  /* push_block_statement_context */
 
@@ -19763,9 +19847,12 @@ If the "for" statement has an associated "break" label, lower it also.
       break_label_stmt->next = NULL;
     }  /* if */
     /* Put a block statement around the for-loop and attach the scope
-       to that block. */
+       to that block.  Any pragmas attached to the for-loop (e.g., a
+       "#pragma GCC unroll") stay with the for-loop. */
     block_stmt = for_stmt;
-    turn_statement_into_block(for_stmt, &insert_location, &for_stmt);
+    turn_statement_into_block_transferring_pragma(for_stmt, &insert_location,
+                                                  &for_stmt,
+                                                  curr_context->scope);
     if (break_label_stmt != NULL) {
       /* Re-attach the break label after the "for" statement entry. */
       check_assertion(for_stmt->next == NULL);
@@ -19795,7 +19882,10 @@ If the "for" statement has an associated "break" label, lower it also.
       /* Put a block around the for loop if we didn't previously. */
       if (block_stmt == NULL) {
         block_stmt = for_stmt;
-        turn_statement_into_block(for_stmt, &insert_location, &for_stmt);
+        turn_statement_into_block_transferring_pragma(for_stmt,
+                                                      &insert_location,
+                                                      &for_stmt,
+                                                      curr_context->scope);
       }  /* if */
       reinsert_for_loop_initialization(init_stmt, &insert_location);
     }  /* if */
@@ -19895,11 +19985,14 @@ Notes:
   push_context(&range_based_for_context, range_based_for_scope,
                (an_object_lifetime_ptr)NULL);
   /* Put a block statement around the range-based-for and attach the
-     range_based_for scope to that block.  Note that any pragmas attached to
-     the range-based-for statement will now be associated with the block. */
+     range_based_for scope to that block.  Any pragmas attached to the
+     range-based-for statement (e.g., a "#pragma GCC unroll") stay with the
+     statement, which becomes the lowered "for" loop. */
   outer_block = range_based_for_stmt;
-  turn_statement_into_block(range_based_for_stmt, &outer_insert_location,
-                            &range_based_for_stmt);
+  turn_statement_into_block_transferring_pragma(range_based_for_stmt,
+                                                &outer_insert_location,
+                                                &range_based_for_stmt,
+                                                curr_context->scope);
   outer_block->variant.block.extra_info->assoc_scope = range_based_for_scope;
   range_based_for_scope->assoc_block = outer_block;
   if (range_based_for_scope->lifetime != NULL) {
@@ -19977,6 +20070,146 @@ Notes:
   /* Pop the context pushed for the outer scope. */
   pop_context();
 }  /* lower_range_based_for_statement */
+
+
+static void visit_object_lifetime_tree(an_object_lifetime_ptr olp,
+                                       a_boolean              detach);
+
+
+static void discard_expansion_prototype_scope(a_scope_ptr scope)
+/*
+Remove references from scope and its subscopes to discarded expansion
+prototype statements.  Keep the scopes themselves so local declarations
+and scope references remain reachable for IL writing.
+*/
+{
+  a_scope_ptr  subscope;
+  a_label_ptr  label;
+
+  visit_object_lifetime_tree(scope->lifetime, /*detach=*/TRUE);
+  for (label = scope->labels; label != NULL; label = label->next) {
+    label->exec_stmt = NULL;
+  }  /* for */
+  scope->assoc_block = NULL;
+  if (scope->kind == sck_block) {
+    scope->variant.assoc_handler = NULL;
+  } else if (scope->kind == sck_condition) {
+    scope->variant.assoc_statement = NULL;
+  }  /* if */
+  for (subscope = scope->scopes; subscope != NULL; subscope = subscope->next) {
+    discard_expansion_prototype_scope(subscope);
+  }  /* for */
+}  /* discard_expansion_prototype_scope */
+
+
+static void discard_expansion_prototype_statement(
+                         a_statement_ptr                                stmt,
+                         ARG_UNUSED an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called during traversal of a discarded expansion prototype statement.  Clear
+its label definition or detach its object lifetimes so that they do not retain
+references to statements no longer in the tree.  tblock is ignored.
+*/
+{
+  if (stmt->kind == stmk_label) {
+    stmt->variant.label.ptr->exec_stmt = NULL;
+  } else if (stmt->kind == stmk_try_block) {
+    visit_object_lifetime_tree(stmt->variant.try_block->lifetime,
+                               /*detach=*/TRUE);
+  } else if (stmt->kind == stmk_block) {
+    visit_object_lifetime_tree(
+                        stmt->variant.block.extra_info->lifetime,
+                        /*detach=*/TRUE);
+  }  /* if */
+}  /* discard_expansion_prototype_statement */
+
+
+static void discard_expansion_prototype_expr(
+                         an_expr_node_ptr                               node,
+                         ARG_UNUSED an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called during traversal of a discarded expansion prototype expression.
+Eliminate the node's object lifetime so that it does not retain a reference to
+a discarded expression.  tblock is ignored.
+*/
+{
+  eliminate_expr_object_lifetime(node);
+}  /* discard_expansion_prototype_expr */
+
+
+static void lower_expansion_statement(a_statement_ptr statement)
+/*
+Lower statement if its compile-time expansion was done.  Replace it with a
+block carrying the expansion scope and containing its lowered init-statement,
+equivalent compound-statement, and cleanup actions.  Eliminate the object
+lifetimes of discarded compile-time expressions so they do not retain
+references to those expressions.  If the expansion was not done, leave the
+statement and its subtree unchanged.
+*/
+{
+  an_expansion_stmt_info_ptr expn_info = expn_info_of(statement);
+  a_statement_ptr            wrapper = expn_info->expanded_statement;
+  a_statement_ptr            prototype_statement =
+                              statement->variant.expansion_statement.statement;
+  an_expr_node_ptr           expr;
+  a_context                  context;
+  an_insert_location         insert_location;
+
+  check_assertion(statement->expr == NULL &&
+                  pending_stmk_init_statements == NULL);
+  if (wrapper != NULL) {
+    /* Push the expansion scope (which contains the init-statement
+       declarations). */
+    push_context(&context, expn_info->expansion_scope,
+                 (an_object_lifetime_ptr)NULL);
+    /* Replace the expansion statement with its enclosing block. */
+    set_statement_kind(statement, stmk_block);
+    statement->variant.block.extra_info->assoc_scope =
+                                                   expn_info->expansion_scope;
+    expn_info->expansion_scope->assoc_block = statement;
+    set_block_start_insert_location(statement, &insert_location);
+    if (expn_info->expansion_scope->lifetime != NULL) {
+      begin_object_lifetime(expn_info->expansion_scope->lifetime,
+                            &insert_location);
+    }  /* if */
+    if (expn_info->initialization != NULL) {
+      lower_statement(expn_info->initialization);
+      insert_statement(expn_info->initialization, &insert_location);
+    }  /* if */
+    lower_statement(wrapper);
+    insert_statement(wrapper, &insert_location);
+    /* Insert any stmk_init statements generated by the lowering above. */
+    insert_pending_stmk_init_statements(statement);
+    if (expn_info->expansion_scope->lifetime != NULL) {
+      /* Insert any needed destructions for variables declared in the
+         init-statement. */
+      set_insert_location(wrapper, &insert_location);
+      gen_cleanup_actions(expn_info->expansion_scope->lifetime,
+                          &insert_location);
+    }  /* if */
+    pop_context();
+    /* Discard prototype-only lifetime bindings and label definitions.
+       Neither may retain references to statements that are no longer in
+       the tree. */
+    if (prototype_statement != NULL) {
+      an_expr_or_stmt_traversal_block  tblock;
+
+      clear_expr_or_stmt_traversal_block(&tblock);
+      tblock.process_statement = discard_expansion_prototype_statement;
+      tblock.process_expr = discard_expansion_prototype_expr;
+      traverse_statement(prototype_statement, &tblock);
+      /* The prototype statement is no longer reachable from the lowered
+         tree; remove pragmas that still point into it. */
+      eliminate_statement_pragmas(prototype_statement);
+    }  /* if */
+    discard_expansion_prototype_scope(expn_info->iterator_scope);
+    /* These expressions were used only to perform compile-time expansion.
+       Their lifetimes must not point back into the discarded supplement. */
+    for (expr = expn_info->initializer; expr != NULL; expr = expr->next) {
+      eliminate_expr_object_lifetime(expr);
+    }  /* for */
+  }  /* if */
+}  /* lower_expansion_statement */
 
 #if MICROSOFT_EXTENSIONS_ALLOWED
 
@@ -20242,14 +20475,16 @@ Do IL lowering of the indicated statement and everything under it.
     switch (statement->kind) {
       case stmk_empty:
         /* If the statement includes an [[assume(...)]] attribute, lower
-           its operand. */
+           its operand.  The operand is not the statement's own expression,
+           so do not pass the statement (inlining a call would then turn
+           the statement into a block and drop the attribute). */
         for (an_attribute  *ap = statement->attributes;
              ap != NULL;
              ap = ap->next) {
           if (ap->kind == ak_assume) {
             an_expr_node  *expr = expr_node_from_attribute_arg(ap->arguments);
             if (expr != NULL) {
-              lower_full_expr(expr, statement);
+              lower_full_expr(expr, (a_statement_ptr)NULL);
             }  /* if */
           }  /* if */
         }  /* for */
@@ -20303,6 +20538,9 @@ Do IL lowering of the indicated statement and everything under it.
         break;
       case stmk_range_based_for:
         lower_range_based_for_statement(statement);
+        break;
+      case stmk_expansion_statement:
+        lower_expansion_statement(statement);
         break;
       case stmk_block:
         lower_block_statement(statement,
@@ -20533,7 +20771,11 @@ Promote the static variables on the variables list of the indicated scope
 #endif /* DEBUG */
     add_to_variables_list(variable, DEPTH_OF_FILE_SCOPE);
 #if IA64_ABI
-    if (variable->is_template_variable && 
+    if (variable->is_template_variable &&
+        /* A nonreal (template-dependent) instance is skipped by IL lowering
+           and the code-generating back ends, so it never needs a COMDAT
+           group (and has no mangled name to build one from). */
+        !variable->is_nonreal &&
         variable->storage_class == (a_storage_class)sc_unspecified) {
       put_variable_into_comdat_group(variable);
     }  /* if */
@@ -20936,7 +21178,9 @@ and all subscopes.
   for (block_scope = scope->scopes;
        block_scope != NULL;
        block_scope = block_scope->next) {
-    do_scope_class_member_promotion(block_scope);
+    if (!block_scope->is_expansion_prototype) {
+      do_scope_class_member_promotion(block_scope);
+    }  /* if */
   }  /* for */
 }  /* do_scope_class_member_promotion */
 
@@ -21078,7 +21322,8 @@ by things that will be in the file scope.
     for (block_scope = scope->scopes;
          block_scope != NULL;
          block_scope = block_scope->next) {
-      if (local_entities_should_be_promoted(block_scope)) {
+      if (!block_scope->is_expansion_prototype &&
+          local_entities_should_be_promoted(block_scope)) {
         promotion_needed = TRUE;
         break;
       }  /* if */
@@ -21666,11 +21911,13 @@ block -- scopes for "for" init blocks do not have one.
   for (block_scope = scope->scopes;
        block_scope != NULL;
        block_scope = block_scope->next) {
-    r_promote_local_entities_to_file_scope(block_scope,
-                                           (block_scope->assoc_block != NULL) ?
-                                             block_scope : scope_with_block,
-                                           routine,
-                                           do_type_promotion);
+    if (!block_scope->is_expansion_prototype) {
+      r_promote_local_entities_to_file_scope(
+                                         block_scope,
+                                         (block_scope->assoc_block != NULL) ?
+                                           block_scope : scope_with_block,
+                                         routine, do_type_promotion);
+    }  /* if */
   }  /* for */
 }  /* r_promote_local_entities_to_file_scope */
 
@@ -21833,8 +22080,10 @@ handled at the function level.)
   a_scope_ptr scope;
 
   for (scope = scope_list; scope != NULL; scope = scope->next) {
-    lower_scope(scope);
-    lower_scope_list(scope->scopes);
+    if (!scope->is_expansion_prototype) {
+      lower_scope(scope);
+      lower_scope_list(scope->scopes);
+    }  /* if */
   }  /* for */
 }  /* lower_scope_list */
 
@@ -22414,8 +22663,9 @@ not reachable from the normal file-scope IL tree.
   for (solhp = il_header.scope_orphaned_list_headers;
        solhp != NULL;
        solhp = solhp->next) {
-    /* Don't process routines that are prototype instantiations. */
-    if (ignore_routine_in_back_end(solhp->assoc_routine)) continue;
+    /* Ignore template and expansion prototypes. */
+    if (solhp->in_expansion_prototype ||
+        ignore_routine_in_back_end(solhp->assoc_routine)) continue;
     lower_type_list(solhp->orphaned_types);
     lower_variable_list(solhp->orphaned_variables);
 #if LOWER_VARIABLE_LENGTH_ARRAYS

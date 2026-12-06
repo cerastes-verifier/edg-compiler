@@ -55,6 +55,18 @@ a_boolean interpret_constexpr_call(an_expr_node_ptr  call_expr,
                                    a_constant_ptr    result_con,
                                    a_diag_list_ptr   diag_list);
 
+a_boolean interpret_expansion_synthesized_variables(
+                                     a_variable_ptr     *synthesized_variables,
+                                     a_source_position  *pos,
+                                     a_diag_list_ptr    diag_list);
+
+a_boolean interpret_expansion_element_binding(
+                                     a_variable_ptr     *synthesized_variables,
+                                     a_variable_ptr     var,
+                                     a_source_position  *pos,
+                                     a_constant_ptr     result_con,
+                                     a_diag_list_ptr    diag_list);
+
 a_boolean interpret_dynamic_init_full(
                                   a_dynamic_init_ptr  dip,
                                   a_source_position   *pos,
@@ -133,6 +145,9 @@ must be defined in interpret.c to implement its evaluation.
   M(std, construct_at, "<T,>(*.,)*.") \
   M(std, __report_constexpr_value, "(I)v|(*C)v|(*C,I)v") \
   M(std, is_string_literal, "(*G)b") \
+  M(std, current_exception, "().") \
+  M(std, rethrow_exception, "(.)v") \
+  M(std, uncaught_exceptions, "()I") \
   M(std_meta, identifier_of, "(r)Sv") \
   M(std_meta, u8identifier_of, "(r)Su") \
   M(std_meta, display_string_of, "(r)Sv") \

@@ -937,6 +937,10 @@ extern void more_info_sym_tap_diagnostic(an_error_code     error_code,
                                          a_template_arg    *tap,
                                          a_diag_list_ptr   diag_list);
 
+extern void error_with_notes(an_error_code      main_code,
+                             a_source_position  *main_pos,
+                             a_diag_list        *notes);
+
 extern void add_more_info_list(a_diagnostic_ptr		dp,
 			       a_diag_list_ptr		dlp);
 
@@ -945,6 +949,9 @@ extern void splice_diag_list(a_diag_list_ptr   src,
                              a_diagnostic_ptr  insert_after);
 
 extern void discard_more_info_list(a_diag_list_ptr	dlp);
+
+extern void truncate_more_info_list(a_diag_list_ptr   dlp,
+                                    a_diagnostic_ptr  last_kept);
 
 extern void pch_message(an_error_code error_code,
    		        a_const_char  *fill_in_str);

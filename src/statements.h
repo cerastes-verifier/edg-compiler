@@ -256,6 +256,7 @@ enum a_struct_stmt_kind {
   ssk_do,		/* do {} while (...); statement. */
   ssk_for,		/* for (...; ...; ...) {} statement. */
   ssk_range_based_for,  /* for (... : ...) {} statement. */
+  ssk_expansion,	/* C++26 template for (... : ...) {} statement. */
 #if MICROSOFT_EXTENSIONS_ALLOWED
   ssk_for_each,		/* for each (...) {} statement. */
   ssk_microsoft_try,	/* Microsoft try-except or try-finally. */
@@ -331,6 +332,12 @@ typedef struct a_struct_stmt_stack_entry {
 			/* Set only in entries with kind == ssk_switch.
 			   Indicates that at least one case contains a
 			   template-dependent constant. */
+  a_bit_field	in_switch_condition:1;
+			/* Set only in entries with kind == ssk_switch.  TRUE
+			   while the condition of the switch statement is
+			   being scanned.  A break statement or a case label in
+			   the condition (in a GNU statement expression) does
+			   not apply to that switch statement. */
   a_bit_field	contains_user_label:1;
 			/* TRUE if the structured statement contains a user-
 			   declared label (used to avoid spurious reachability
@@ -604,6 +611,11 @@ extern a_boolean inside_finally_clause(void);
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
 extern a_boolean in_switch_statement(void);
+
+extern a_struct_stmt_stack_entry_ptr find_enclosing_struct_stmt(
+                                                 a_boolean  find_switch,
+                                                 a_boolean  find_loop,
+                                                 a_boolean  stop_at_expansion);
 
 extern void record_entity_in_decl_stmt_if_needed(a_symbol_ptr  sym);
 

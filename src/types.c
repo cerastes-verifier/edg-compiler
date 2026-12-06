@@ -814,6 +814,26 @@ when bool_is_keyword is FALSE (which, among other times, means when in C mode).
 }  /* is_bool_type */
 
 
+#if !STANDALONE_UTILITY_PROGRAM
+
+a_type_ptr explicit_enum_underlying_type(a_type_ptr enum_type)
+/*
+Return the explicitly specified underlying type of enum_type, or NULL if
+there is no explicit base.  enum_type must be an enumeration type with no
+typerefs.  Ignore cv-qualification without changing the base recorded in the
+IL for source reproduction.
+*/
+{
+  a_type_ptr  base_type = integer_type_supp(enum_type)->base_type;
+
+  return base_type != NULL
+             ? remove_qualifiers(base_type, TQ_CONST | TQ_VOLATILE)
+             : NULL;
+}  /* explicit_enum_underlying_type */
+
+#endif /* !STANDALONE_UTILITY_PROGRAM */
+
+
 a_boolean enum_has_bool_underlying_type(a_type_ptr tp)
 /*
 Return TRUE if the given type is an enumeration type whose fixed underlying
@@ -3614,18 +3634,17 @@ diagnostic in error cases.  error_pos is the position to use for diagnostics
     case trk_is_underlying_type:
       if (is_enum_type(tp)) {
         /* Extract the underlying integral type. */
-        an_integer_type_supplement_ptr  itsp;
         result = skip_typerefs(tp);
-        itsp = integer_type_supp(result);
         if (result->incomplete) {
           if (diagnostic_should_be_issued) {
             pos_ty_error(ec_incomplete_type_not_allowed, error_pos, tp);
           }  /* if */
           result = error_type();
         } else if (result->variant.integer.has_explicit_enum_base) {
-          result = itsp->base_type;
+          result = explicit_enum_underlying_type(result);
 #if GNU_EXTENSIONS_ALLOWED
-        } else if (itsp->underlying_type_should_use_unsigned) {
+        } else if (integer_type_supp(result)->
+                                         underlying_type_should_use_unsigned) {
           /* Usually, the underlying type of an enum type corresponds to
              the integer type the enum type promotes to.  In GCC that is
              not the case, and "int_kind" represents the integer kind
@@ -5109,6 +5128,114 @@ identical to base_class_type.  Return NULL if none is found.
 }  /* find_direct_base_class_of */
 
 #if !STANDALONE_UTILITY_PROGRAM
+
+a_boolean is_pointer_interconvertible_member(a_type_ptr  class_type,
+                                             a_field_ptr field,
+                                             a_type_ptr  member_type,
+                                             a_boolean   gnu_rules)
+/*
+class_type is a standard-layout class type, or a union if gnu_rules is TRUE.
+Look for a non-static data member with which each object of type class_type
+is pointer-interconvertible ([basic.compound]): the first non-static data
+member of a non-union class, or any member of a union, looking through
+anonymous unions and structs (if they are standard-layout or unions) and
+through the base class that declares the members.  If field is non-NULL,
+return TRUE if field is such a member.  Otherwise, return TRUE if such a
+member has the type member_type (ignoring cv-qualifiers).  Fields added by IL
+lowering (e.g., for base classes) are ignored, so class_type can have been
+lowered.  An unnamed bit-field is not a member, but if gnu_rules is TRUE it
+is treated as one that never matches, as g++ does: a member that follows it
+in a non-union class is not the first member.  The caller checks that the
+member is at offset zero, since an unnamed bit-field can precede the first
+member.
+*/
+{
+  a_boolean        found = FALSE, member_seen = FALSE;
+  a_field_ptr      fp;
+  a_base_class_ptr bcp;
+
+  class_type = skip_typerefs(class_type);
+  /* For a non-union class, only the first member is considered. */
+  for (fp = class_type->variant.class_struct_union.field_list;
+       fp != NULL && !found && (is_union_type(class_type) || !member_seen);
+       fp = fp->next) {
+    if (fp->compiler_generated && !fp->is_anonymous_parent_object) {
+      /* Not a member: a compiler-generated field other than the parent
+         object of an anonymous union or struct (e.g., a field added by IL
+         lowering for a base class). */
+    } else if (fp->is_bit_field && fp->source_corresp.name == NULL) {
+      /* An unnamed bit-field, which is not a member (but blocks the
+         following members under the g++ rules). */
+      if (gnu_rules) member_seen = TRUE;
+    } else {
+      member_seen = TRUE;
+      if (field != NULL ? fp == field
+                        : identical_types_ignoring_qualifiers(fp->type,
+                                                              member_type)) {
+        found = TRUE;
+      } else if (fp->is_anonymous_parent_object &&
+                 (is_union_type(fp->type) ||
+                  class_symbol_supp(symbol_for(skip_typerefs(fp->type)))->
+                                                           standard_layout)) {
+        found = is_pointer_interconvertible_member(fp->type, field,
+                                                   member_type, gnu_rules);
+      }  /* if */
+    }  /* if */
+  }  /* for */
+  if (!member_seen && !is_union_type(class_type)) {
+    /* The class has no non-static data members of its own, so they are all
+       declared in one of its base classes, each of which is
+       pointer-interconvertible with the object. */
+    for (bcp = base_classes_of(class_type);
+         bcp != NULL && !found;
+         bcp = bcp->next) {
+      if (bcp->direct) {
+        found = is_pointer_interconvertible_member(bcp->type, field,
+                                                   member_type, gnu_rules);
+      }  /* if */
+    }  /* for */
+  }  /* if */
+  return found;
+}  /* is_pointer_interconvertible_member */
+
+
+a_boolean field_is_at_offset_zero(a_field_ptr field)
+/*
+Return TRUE if field is at offset zero in its class, including the offsets of
+the anonymous unions and structs that contain it, if any.
+*/
+{
+  a_boolean                   at_zero = TRUE;
+  a_type_ptr                  field_class;
+  a_class_type_supplement_ptr ctsp;
+  a_symbol_ptr                field_sym;
+
+  while (at_zero) {
+    if (field->offset != 0) {
+      at_zero = FALSE;
+    } else {
+      field_class = parent_class_of(field);
+      ctsp = class_type_supp(field_class);
+      if (field_class->
+                   variant.class_struct_union.is_nonstd_anonymous_union_type) {
+        /* A nonstandard anonymous union or anonymous struct: continue with
+           the field that is its parent object. */
+        field_sym = symbol_for(field)->variant.field.anonymous_parent_object;
+        check_assertion(field_sym != NULL &&
+                        field_sym->kind == (a_symbol_kind)sk_field);
+        field = field_sym->variant.field.ptr;
+      } else if (ctsp->anonymous_union_kind ==
+                                          (an_anonymous_union_kind)auk_field) {
+        /* A standard anonymous union: continue with its field. */
+        field = ctsp->anonymous_union_field;
+      } else {
+        break;
+      }  /* if */
+    }  /* if */
+  }  /* while */
+  return at_zero;
+}  /* field_is_at_offset_zero */
+
 
 a_boolean is_on_any_derivation_of(a_base_class_ptr  bcp,
                                   a_base_class_ptr  ref_bcp)
@@ -10430,6 +10557,34 @@ value of the expression they are equivalent.
 }  /* same_type_with_added_qualifiers */
 
 
+static a_base_class_ptr unambiguous_public_base_class(
+                                                  a_type_ptr  derived_class,
+                                                  a_type_ptr  base_class)
+/*
+If the class base_class is an unambiguous and public base class of the class
+derived_class, return the base class entry for it.  Otherwise, return NULL.
+*/
+{
+  a_base_class_ptr             bcp;
+  a_base_class_derivation_ptr  preferred_derivation;
+
+  bcp = find_base_class_of(derived_class, base_class);
+  if (bcp != NULL) {
+    if (bcp->ambiguous) {
+      bcp = NULL;
+    } else {
+      /* Be sure bcp points to a public base class of derived_class. */
+      preferred_derivation = preferred_derivation_of(bcp);
+      if (access_to_end_of_path(as_public, preferred_derivation->path,
+                                preferred_derivation) != as_public) {
+        bcp = NULL;
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  return bcp;
+}  /* unambiguous_public_base_class */
+
+
 static a_boolean type_is_catchable_by_handler_for_other_type(
                                                       a_type_ptr  type,
                                                       a_type_ptr  other_type)
@@ -10439,8 +10594,6 @@ handler-parameter is of type "other_type".
 */
 {
   a_boolean                    match;
-  a_base_class_ptr             bcp;
-  a_base_class_derivation_ptr  preferred_derivation;
 
   /* Return TRUE if the types are identical. */
   match = identical_types(type, other_type);
@@ -10454,24 +10607,96 @@ handler-parameter is of type "other_type".
     }  /* if */
     type = skip_typerefs(type);
     other_type = skip_typerefs(other_type);
-    if (is_immediate_class_type(type) && is_immediate_class_type(other_type)) {
-      /* bcp will come back non-NULL if type is a base class of other_type. */
-      bcp = find_base_class_of(other_type, type);
-      /* now be sure bcp is unambiguous and public. */
-      if (bcp != NULL && !bcp->ambiguous) {
-        /* Be sure bcp points to a public base class of other_type. */
-        preferred_derivation = preferred_derivation_of(bcp);
-        if (access_to_end_of_path((an_access_specifier)as_public,
-                                  preferred_derivation->path,
-                                  preferred_derivation) ==
-                                             (an_access_specifier)as_public) {
+    if (is_immediate_class_type(type) && is_immediate_class_type(other_type) &&
+        unambiguous_public_base_class(other_type, type) != NULL) {
+      match = TRUE;
+    }  /* if */
+  }  /* if */
+  return match;
+}  /* type_is_catchable_by_handler_for_other_type */
+
+
+a_boolean exception_matches_handler(a_type_ptr        exception_type,
+                                    a_type_ptr        handler_type,
+                                    a_base_class_ptr  *p_base_class)
+/*
+Return TRUE if a handler whose exception-declaration has type handler_type
+matches an exception object of type exception_type (N5054 [except.handle]).  If
+the match involves a conversion to a base class (of the exception object
+itself, or of the class that the pointer that is the exception object points
+to), the entry for that base class of the derived class is returned in
+*p_base_class; otherwise, *p_base_class is set to NULL.
+*/
+{
+  a_boolean   match = FALSE;
+  a_boolean   by_value_or_const_ref = TRUE;
+  a_type_ptr  etp = skip_typerefs(exception_type);
+  a_type_ptr  htp = skip_typerefs(handler_type);
+
+  *p_base_class = NULL;
+  if (is_any_reference_type(htp)) {
+    htp = type_pointed_to(htp);
+    by_value_or_const_ref = is_const_qualified_type(htp) &&
+                            !is_volatile_qualified_type(htp);
+    htp = skip_typerefs(htp);
+  }  /* if */
+  if (identical_types(etp, htp)) {
+    match = TRUE;
+  } else if (is_immediate_class_type(etp) && is_immediate_class_type(htp)) {
+    /* A handler for a public and unambiguous base class. */
+    *p_base_class = unambiguous_public_base_class(etp, htp);
+    match = (*p_base_class != NULL);
+  } else if (!by_value_or_const_ref) {
+    /* The conversions below do not apply. */
+  } else if (is_pointer_type(htp) || is_ptr_to_member_type(htp)) {
+    if (is_nullptr_type(etp)) {
+      match = TRUE;
+    } else if (is_ptr_to_member_type(htp) && is_ptr_to_member_type(etp)) {
+      /* A qualification conversion or a function pointer conversion. */
+      match = (identical_types(pm_class_type(etp), pm_class_type(htp)) &&
+               qualification_conversion_possible(pm_member_type(etp),
+                                                 pm_member_type(htp),
+                                                 (a_boolean*)NULL,
+                                                 (an_error_code*)NULL,
+                                                 /*ignore_underlying_type=*/
+                                                 FALSE)) ||
+              (is_function_type(pm_member_type(etp)) &&
+               identical_types(
+                         function_type_without_noexcept_exception_spec(etp),
+                         htp));
+    } else if (is_pointer_type(htp) && is_pointer_type(etp)) {
+      a_type_ptr  esub = type_pointed_to(etp);
+      a_type_ptr  hsub = type_pointed_to(htp);
+      if (qualification_conversion_possible(esub, hsub, (a_boolean*)NULL,
+                                            (an_error_code*)NULL,
+                                            /*ignore_underlying_type=*/
+                                            FALSE)) {
+        match = TRUE;
+      } else if (is_function_type(esub)) {
+        /* A function pointer conversion. */
+        match = is_function_type(hsub) &&
+                identical_types(
+                        function_type_without_noexcept_exception_spec(esub),
+                        hsub);
+      } else if (!any_qualifier_in_set_missing(get_type_qualifiers(hsub),
+                                               get_type_qualifiers(esub))) {
+        /* A standard pointer conversion (to a pointer to void or to a pointer
+           to a public and unambiguous base class), possibly combined with a
+           qualification conversion. */
+        esub = skip_typerefs(esub);
+        hsub = skip_typerefs(hsub);
+        if (is_void_type(hsub)) {
           match = TRUE;
+        } else if (is_immediate_class_type(esub) &&
+                   is_immediate_class_type(hsub)) {
+          *p_base_class = unambiguous_public_base_class(esub, hsub);
+          match = (*p_base_class != NULL);
         }  /* if */
       }  /* if */
     }  /* if */
   }  /* if */
   return match;
-}  /* type_is_catchable_by_handler_for_other_type */
+}  /* exception_matches_handler */
 
 
 a_boolean is_nothrow_spec(an_exception_specification_ptr  esp)
@@ -11682,11 +11907,15 @@ operators), 3.3.15 (?: operator), and 3.3.16.1 (simple assignment).
           /* Allow conversion between pointers where type qualifiers are
              being added at levels other than the first, e.g.,
              "int **" -> "const int * const *".  These are the const-safe
-             cases.  This is an extension in C mode. */
+             cases.  In C mode, this is an extension, and a diagnostic is
+             issued since the types pointed to are not "compatible". */
           okay = TRUE;
           std_conv->nontrivial_conversion = FALSE;
           std_conv->type_qualifiers_added = qualifiers_added;
           std_conv->warning_suggested = warning_suggested;
+          if (C_mode() && warning_suggested == ec_no_error) {
+            std_conv->warning_suggested = default_warning_code;
+          }  /* if */
           qualifiers_checked = TRUE;
         } else if ((!suppress_extensions || any_cfront_mode()) &&
                     same_type_with_added_qualifiers(
@@ -13256,7 +13485,7 @@ See conversion_possible.
              is a promotion, and is preferred over other kinds of promotions.
              (See core issue 1601 and [conv.prom]/4 in N4659.)  Not all
              versions of Clang and GCC implemented this. */
-          base_type = source_type->variant.integer.extra_info->base_type;
+          base_type = explicit_enum_underlying_type(source_type);
           if (cpp14_mode &&
               !(gpp_version_is(<100000) || clang_version_is(<100000)) &&
               identical_types(base_type, dest_type)) {
@@ -18937,7 +19166,7 @@ to the caller.  If no modification is done return the original type.
       force_strip_nonreal = TRUE;
     }  /* if */
   }  /* if */
-  keep_local = is_prototype_instantiation_context() &&
+  keep_local = is_prototype_instantiation_or_expansion_context() &&
                in_generic_lambda_in_prototype_instantiation();
   while (type->kind == (a_type_kind)tk_typeref) {
     a_boolean  is_nonreal = FALSE;

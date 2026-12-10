@@ -7905,6 +7905,16 @@ for the code already.  Return TRUE if an error was issued for the code.
          /* The bindings of a structured binding are variables of their own
             that the copy of the attribute does not mark. */
          !((a_variable_ptr)ielep->entity.ptr)->is_struct_binding_container;
+    if (ok && !spec_only_variable_type_is_ok(
+                                   (a_variable_ptr)ielep->entity.ptr)) {
+      /* The variable would be constructed and destroyed in code that is not
+         spec-only. */
+      a_variable_ptr  vp = (a_variable_ptr)ielep->entity.ptr;
+      pos_sy_error(ec_spec_only_class_type, &spec_only_ap->position,
+                   symbol_for(vp));
+      diagnosed = TRUE;
+      ok = FALSE;
+    }  /* if */
   }  /* if */
   if (struct_stmt_stack_top().prefix_attributes != NULL) {
     /* The copy of the attribute was not used: it did not apply. */

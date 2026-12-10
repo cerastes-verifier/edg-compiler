@@ -5339,6 +5339,25 @@ control bypasses the initialization of a variable (the program that is compiled
 without spec-only code does not have the variable).  The diagnostics about an
 ordinary variable are as before.
 
+A variable of spec-only code cannot have a class type (or an array of one) that
+is not trivial: a constructor and a destructor are called where the variable
+is declared and where its scope ends, in code that is not spec-only (the error
+that the variable has a class type that is not trivial).
+
+Spec-only entities and statements are left out of the code that the back ends
+that generate code write (``--gen_c_file_name`` for C++ and the C that the
+front end generates): the functions, the variables (their declaration and the
+statement that initializes them) and the statements that are marked.  The IL
+lowering does not lower them (the macros ``ignore_routine_in_back_end`` and
+``ignore_variable_in_back_end`` of ``il.h`` are true for them, and
+``statement_is_spec_only`` is true for a marked statement and for the statement
+that initializes a spec-only variable).  The generator of C++, which follows
+the source sequence list, generates them and discards the output, so that its
+checks and its position in the list are the same.  A program that embeds the
+front end and has another back end finds them the same way: by the routine,
+variable or statement for which ``routine_is_spec_only``,
+``variable_is_spec_only`` or ``statement_is_spec_only`` is true.
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

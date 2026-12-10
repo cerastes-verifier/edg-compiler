@@ -895,7 +895,7 @@ and C++20 consteval functions.
 #define ignore_routine_in_back_end(rout)				\
   ((rout)->is_prototype_instantiation ||                                \
    special_kind_is((rout), sfk_deduction_guide) ||                      \
-   (rout)->is_consteval)
+   (rout)->is_consteval || routine_is_spec_only(rout))
 
 /*
 Return TRUE if var should be ignored by IL lowering and code generating
@@ -904,7 +904,8 @@ used for structured bindings.
 */
 #define ignore_variable_in_back_end(var)				\
   ((var)->is_prototype_instantiation || (var)->is_nonreal ||            \
-   (var)->init_kind == ((an_init_kind)initk_binding))
+   (var)->init_kind == ((an_init_kind)initk_binding) ||                 \
+   variable_is_spec_only(var))
 
 /*
 Return TRUE if constant should be ignored by IL lowering and code generating
@@ -918,8 +919,8 @@ In cases where we're not doing lowering, process prototype instantiations
 (may be useful in cases where mangled names are desired).
 */
 #define ignore_type_in_back_end(type) FALSE
-#define ignore_routine_in_back_end(rout) FALSE
-#define ignore_variable_in_back_end(var) FALSE
+#define ignore_routine_in_back_end(rout) routine_is_spec_only(rout)
+#define ignore_variable_in_back_end(var) variable_is_spec_only(var)
 #define ignore_constant_in_back_end(constant) FALSE
 #endif /* DO_IL_LOWERING */
 

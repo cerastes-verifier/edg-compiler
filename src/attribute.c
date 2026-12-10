@@ -2971,11 +2971,38 @@ Return TRUE if the variable was declared by spec-only code.
 
 a_boolean statement_is_spec_only(a_statement_ptr  sp)
 /*
-Return TRUE if the statement is spec-only code.
+Return TRUE if the statement is spec-only code: a statement that has the copy
+of the attribute (an expression statement), or the statement that initializes a
+spec-only variable (the declaration statement of the variable is not marked: it
+declares only entities that the back ends ignore).
 */
 {
-  return attributes_are_spec_only(sp->attributes);
+  a_boolean  result = attributes_are_spec_only(sp->attributes);
+
+  if (!result && sp->kind == (a_statement_kind)stmk_init &&
+      sp->variant.dynamic_init != NULL &&
+      sp->variant.dynamic_init->variable != NULL) {
+    result = variable_is_spec_only(sp->variant.dynamic_init->variable);
+  }  /* if */
+  return result;
 }  /* statement_is_spec_only */
+
+
+a_boolean spec_only_variable_type_is_ok(a_variable_ptr  vp)
+/*
+Return TRUE if the type of the variable, which spec-only code declares, can be
+the type of a spec-only variable: not a class type (or an array of one) that
+has a constructor or a destructor to be called (the front end makes the
+variable live for a scope and calls them when the scope ends, in code that is
+not spec-only, and that is not omitted from the program with the variable).
+*/
+{
+  a_type_ptr  tp = skip_typerefs(vp->type);
+
+  if (is_array_type(tp)) tp = underlying_array_element_type(tp);
+  tp = skip_typerefs(tp);
+  return !is_class_struct_union_type(tp) || is_trivial_class(tp);
+}  /* spec_only_variable_type_is_ok */
 
 
 void enter_spec_only_code(void)

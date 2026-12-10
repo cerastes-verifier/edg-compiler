@@ -21347,8 +21347,8 @@ The current token is the semicolon of an attribute-declaration with the
 attributes state->prefix_attributes.  If one of them has spec-only code (see
 attribute.c), queue the code for scanning as the next declaration of the
 scope, take the attribute off the list and return TRUE.  (An attribute that
-cannot be queued here is diagnosed, and so is a second attribute with spec-only
-code.)  Otherwise return FALSE.
+cannot be queued here is diagnosed and dropped, and FALSE is returned; so is a
+second attribute with spec-only code diagnosed.)  Otherwise return FALSE.
 */
 {
   a_boolean         result = FALSE;
@@ -21365,8 +21365,10 @@ code.)  Otherwise return FALSE.
            != NULL) {
       report_spec_only_attribute_error(ec_spec_only_two_attributes, other_ap);
     }  /* while */
-    (void)queue_spec_only_code(ap, cache, first_seq);
-    result = TRUE;
+    /* If it cannot be queued here, the attribute is diagnosed and dropped,
+       and the declaration is an empty declaration with an attribute that is
+       ignored, as for any other. */
+    result = queue_spec_only_code(ap, cache, first_seq, /*in_block=*/FALSE);
   }  /* if */
   return result;
 }  /* spec_only_attribute_stands_alone */

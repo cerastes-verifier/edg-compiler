@@ -5287,6 +5287,31 @@ written in front of it.  Two attributes with spec-only code on one
 attribute-declaration are an error, and in a class the attribute-declaration is
 as for any attribute (``attributes ignored here``).
 
+The attribute also stands alone as a null statement (``[[ns::a(code)]];``)
+directly in a compound statement, a block of a function (also the body of a
+``switch``, of a ``try``, of a lambda, after a label), in C23 as well as in
+C++.  The null statement is then replaced by the code, scanned as the next
+statement of the block: an expression becomes an expression statement and the
+declaration of a variable becomes a declaration statement, the ordinary ones, at
+the positions of the tokens.  The statement is marked by a copy of the
+attribute, on the expression statement and on the variable (the declaration
+statement and the statement that initializes the variable have none: a program
+that reads the IL finds the variable by the entity that the declaration
+statement declares).  The code must be one expression, or the declaration of one
+variable with at most one declarator, that is not a structured binding and does
+not define a type: anything else (a declaration of a type, of a function or with
+two declarators, a statement that is not an expression, a label, a compound
+statement, ``return``, two statements) is the error that spec-only code must be a
+declaration of variables, an expression or a function definition (or the error
+of the extra tokens).  The code cannot start with an attribute, here and at file scope (the
+attributes in front of a statement are scanned apart from the attribute that
+marks it).  The attribute is not
+spec-only code where it is the body of ``if``, ``else``, a loop (its code would
+be the body to another compiler: an error that the code cannot be the body of a
+statement), in the initialization statement of ``for``, on a statement that is
+not a null statement, and in a template or in the instance of one (the error
+that the code cannot be in a template).
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

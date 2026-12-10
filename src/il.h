@@ -872,6 +872,14 @@ for more information.
                            entity.kind);
 }  /* entity_is_nonreal */
 
+/* Spec-only entities and statements are marked by a copy of the registered
+   attribute whose spec-only code declared them (see attribute.c). */
+extern a_boolean routine_is_spec_only(a_routine_ptr  rp);
+
+extern a_boolean variable_is_spec_only(a_variable_ptr  vp);
+
+extern a_boolean statement_is_spec_only(a_statement_ptr  sp);
+
 #if DO_IL_LOWERING
 /*
 When doing IL lowering, prototype instantiations are ignored during the

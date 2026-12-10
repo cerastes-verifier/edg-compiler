@@ -531,9 +531,14 @@ extern void report_spec_only_attribute_error(an_error_code     ec,
 
 extern an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap);
 
+extern a_boolean is_spec_only_attribute(an_attribute_ptr  ap);
+
+extern a_boolean attributes_are_spec_only(an_attribute_ptr  attributes);
+
 extern a_boolean queue_spec_only_code(an_attribute_ptr  ap,
                                       a_token_cache     *cache,
-                                      a_seq_number      first_seq);
+                                      a_seq_number      first_seq,
+                                      a_boolean         in_block);
 
 extern an_attribute_ptr spec_only_attribute_of_injection(
                                            void          *token_cache,

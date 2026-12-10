@@ -2843,6 +2843,11 @@ that holds the position of the first.
   a_token_cache         *cache = new_fe<a_token_cache>(/*is_reusable=*/TRUE);
   a_spec_only_arg_ptr   sap;
 
+  a_boolean             starts_with_attribute =
+                    std_attribute_tokens_next() || curr_token == tok_alignas ||
+                    curr_token == tok_attribute ||
+                    (curr_token == tok_declspec && ms_declspec_attributes_enabled);
+
   aap->kind = (an_attribute_arg_kind)aak_empty;
   aap->position = pos_curr_token;
   clear_token_set_array(stop_tokens);
@@ -2850,6 +2855,12 @@ that holds the position of the first.
   cache_token_stream(cache, stop_tokens);
   if (cache->is_empty()) {
     pos_error(ec_exp_declaration, &pos_curr_token);
+    make_attr_unrecognized(ap);
+  } else if (starts_with_attribute) {
+    /* The attributes that start a declaration or a statement are scanned
+       apart from the attribute that marks it as spec-only (see
+       queue_spec_only_code): that would be lost. */
+    pos_error(ec_spec_only_starts_with_attribute, &aap->position);
     make_attr_unrecognized(ap);
   } else if (curr_token != tok_rparen) {
     /* End of source (or the like): The caller issues the error. */
@@ -2900,6 +2911,67 @@ code cannot be scanned, and it does not apply to any entity or statement.
 {
   return find_pending_spec_only_arg(ap) != NULL;
 }  /* spec_only_tokens_are_pending */
+
+
+a_boolean is_spec_only_attribute(an_attribute_ptr  ap)
+/*
+Return TRUE if ap is a registered attribute whose argument is spec-only code
+(its signature is "(D)"), or a copy of one that marks what the code declares.
+*/
+{
+  a_boolean  result = FALSE;
+
+  if (ap->kind == (an_attribute_kind)ak_registered) {
+    an_attr_namespace_registration_ptr  nsp;
+    an_attr_registration const          *rp =
+          find_registered_attribute(ap->namespace_name, ap->name, &nsp);
+    result = rp != NULL && rp->sig != NULL && strcmp(rp->sig, "(D)") == 0;
+  }  /* if */
+  return result;
+}  /* is_spec_only_attribute */
+
+
+a_boolean attributes_are_spec_only(an_attribute_ptr  attributes)
+/*
+Return TRUE if the list holds a spec-only attribute (a copy that marks an
+entity or a statement; the attribute that has the code is not on any list that
+the IL keeps).
+*/
+{
+  a_boolean  result = FALSE;
+
+  for (; attributes != NULL && !result; attributes = attributes->next) {
+    result = is_spec_only_attribute(attributes);
+  }  /* for */
+  return result;
+}  /* attributes_are_spec_only */
+
+
+a_boolean routine_is_spec_only(a_routine_ptr  rp)
+/*
+Return TRUE if the routine was declared by spec-only code.
+*/
+{
+  return attributes_are_spec_only(rp->source_corresp.attributes);
+}  /* routine_is_spec_only */
+
+
+a_boolean variable_is_spec_only(a_variable_ptr  vp)
+/*
+Return TRUE if the variable was declared by spec-only code.
+*/
+{
+  return attributes_are_spec_only(vp->source_corresp.attributes);
+}  /* variable_is_spec_only */
+
+
+a_boolean statement_is_spec_only(a_statement_ptr  sp)
+/*
+Return TRUE if the statement is spec-only code.
+*/
+{
+  return attributes_are_spec_only(sp->attributes);
+}  /* statement_is_spec_only */
 
 
 an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
@@ -2975,20 +3047,29 @@ STATIC_THREAD a_spec_only_injection_ptr
 
 a_boolean queue_spec_only_code(an_attribute_ptr  ap,
                                a_token_cache     *cache,
-                               a_seq_number      first_seq)
+                               a_seq_number      first_seq,
+                               a_boolean         in_block)
 /*
 The attribute ap, whose spec-only code is in cache, stands alone where a
-declaration can be.  If that is a place for spec-only code (file or namespace
-scope), queue the code for scanning in the scope by the loop that scans the
-scope's declarations (as the code that a reflection injects is queued), and
-return TRUE.  Otherwise issue an error, drop the attribute and return FALSE.
+declaration (in_block is FALSE) or a statement (in_block is TRUE) can be.  If
+that is a place for spec-only code (file or namespace scope, or directly in a
+block of a function, and not in a template), queue the code for scanning in the
+scope by the loop that scans the scope's declarations or statements (as the code
+that a reflection injects is queued), and return TRUE.  Otherwise issue an
+error, drop the attribute and return FALSE.
 */
 {
   a_boolean  ok = TRUE;
 
-  if (!is_file_or_namespace_scope(&scope_stack_top())) {
+  if (is_template_declaration_context() || is_prototype_instantiation_context() ||
+      depth_innermost_instantiation_scope != NO_SCOPE_DEPTH) {
+    report_spec_only_attribute_error(ec_spec_only_in_template, ap);
+    ok = FALSE;
+  } else if (in_block ? !scope_stack_top().is_compound_statement_block :
+                        !is_file_or_namespace_scope(&scope_stack_top())) {
     /* The code that stands alone as a declaration is only at file or
-       namespace scope (a class member is diagnosed before). */
+       namespace scope (a class member is diagnosed before), and a statement
+       is only directly in a block. */
     report_bad_attribute_target(es_error, ap);
     ok = FALSE;
   } else {

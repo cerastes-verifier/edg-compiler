@@ -1,0 +1,18 @@
+[GH #?]
+No unreferenced or jump diagnostics for spec-only variables
+
+A spec-only variable or function (declared by the spec-only code of a
+registered attribute, see ext_intf.rst) is not in the program that is compiled
+without spec-only code, so the front end says nothing about it being declared
+but never referenced or set but never used, and a jump over its initialization
+(a case label of a switch, a goto) is not a diagnostic:
+
+  switch (x) {
+  case 1:
+    [[edg::r_ghost(int g = 2)]];    // No warning that it is unreferenced.
+    return 1;
+  case 2:                           // No warning that this jumps over it.
+    return 2;
+  }
+
+The diagnostics about an ordinary variable are as before.

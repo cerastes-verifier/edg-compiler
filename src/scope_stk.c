@@ -6634,9 +6634,16 @@ static void report_unreferenced(a_symbol_ptr  	  sym,
 /*
 Issue a warning for an unreferenced entity.  However, demote the warning to
 a remark if the entity is a file-scope entity declared in an include file.
+Nothing is said about a spec-only entity: the program that is compiled without
+it cannot refer to it, and its uses in spec-only code do not count.
 */
 {
-  if (normal_severity == es_none) {
+  if ((sym->kind == (a_symbol_kind)sk_variable &&
+       variable_is_spec_only(sym->variant.variable.ptr)) ||
+      (sym->kind == (a_symbol_kind)sk_routine &&
+       routine_is_spec_only(sym->variant.routine.ptr))) {
+    /* No diagnostic. */
+  } else if (normal_severity == es_none) {
     /* Call the diagnostic routine anyway to allow the user to choose to
        see the warning. */
     pos_sy_diagnostic(es_none, error_code, &sym->decl_position, sym);

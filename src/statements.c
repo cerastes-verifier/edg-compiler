@@ -1008,6 +1008,11 @@ that is being generated.
           }  /* if */
           severity = es_error;
         }  /* if */
+        if (vp != NULL && variable_is_spec_only(vp)) {
+          /* The program that is compiled without spec-only code does not have
+             the variable. */
+          severity = es_none;
+        }  /* if */
         if (severity != es_none) {
           if (severity != *prev_severity) {
             if (*prev_severity != es_none) end_diagnostic(*prev_dp);
@@ -6161,6 +6166,11 @@ generated.
           check_assertion(sp->kind == (a_statement_kind)stmk_set_vla_size);
         }  /* if */
         severity = es_error;
+      }  /* if */
+      if (vp != NULL && variable_is_spec_only(vp)) {
+        /* The program that is compiled without spec-only code does not have
+           the variable. */
+        severity = es_none;
       }  /* if */
       if (severity != es_none) {
         if (severity != *prev_severity) {

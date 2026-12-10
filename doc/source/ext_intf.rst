@@ -5330,6 +5330,15 @@ used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
 
+Nothing is said about a spec-only variable or function that nothing in the
+code refers to (the warnings that a variable or function is declared but never
+referenced or is set but never used: its uses are in spec-only code), and a
+jump over the initialization of a spec-only variable (to a ``case`` label of a
+``switch`` or by a ``goto``) is not the warning or the error that a transfer of
+control bypasses the initialization of a variable (the program that is compiled
+without spec-only code does not have the variable).  The diagnostics about an
+ordinary variable are as before.
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

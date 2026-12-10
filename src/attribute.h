@@ -519,6 +519,26 @@ extern void note_attribute_copy(an_attribute_ptr  from,
 
 extern a_boolean attribute_is_entity_attached(an_attribute_ptr  ap);
 
+/* Spec-only code: the argument of a registered attribute whose signature is
+   "(D)" (see attribute.c). */
+extern an_attribute_ptr extract_spec_only_attribute(
+                                           an_attribute_ptr  *p_list,
+                                           a_token_cache     **p_cache,
+                                           a_seq_number      *p_first_seq);
+
+extern void report_spec_only_attribute_error(an_error_code     ec,
+                                             an_attribute_ptr  ap);
+
+extern an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap);
+
+extern a_boolean queue_spec_only_code(an_attribute_ptr  ap,
+                                      a_token_cache     *cache,
+                                      a_seq_number      first_seq);
+
+extern an_attribute_ptr spec_only_attribute_of_injection(
+                                           void          *token_cache,
+                                           a_seq_number  *p_first_seq);
+
 extern a_boolean is_must_match_registered_attribute(an_attribute_ptr  ap);
 
 extern a_boolean routine_has_no_constant_evaluation_attribute(

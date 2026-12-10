@@ -3696,5 +3696,8 @@ ec_attr_result_name_no_result_type;;"attribute %sq cannot name the result of a c
 ec_generic_lambda_not_scanned_again;;"an \"auto\" parameter of a lambda cannot be used in this part of the declaration of a function template"
 ec_constexpr_call_of_function_with_attribute;;"cannot call %nd in a constant expression: an attribute of the function does not allow it"
 ec_attr_no_constant_evaluation_on_defaulted_function;;"an attribute that forbids constant evaluation cannot be applied to a function that is defaulted"
+ec_spec_only_bad_form;;"spec-only code must be a declaration of variables, an expression or a function definition"
+ec_spec_only_redeclares;;"%n was declared before: spec-only code cannot redeclare it"
+ec_spec_only_two_attributes;;"attribute %sq cannot be written with another attribute that has spec-only code"
  ###############################################################################
 

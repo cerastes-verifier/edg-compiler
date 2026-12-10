@@ -14359,6 +14359,10 @@ is present when a "=" is not there.
 
 #endif /* C_ANACHRONISMS_ALLOWED */
 
+static void attach_spec_only_attribute(a_decl_parse_state  *dps,
+                                       an_attribute_ptr    spec_only_ap,
+                                       a_boolean           diagnosed);
+
 static inline void scan_namespace_declaration_list(a_boolean  is_top_level)
 /*
 Scan a list of declarations in namespace (incl. file) scope.  is_top_level is
@@ -14369,7 +14373,9 @@ generated code) not delimited by braces.
   while ((curr_token != tok_end_of_source &&
           (is_top_level || curr_token != tok_rbrace)) ||
          scope_stack_top().injections != NULL) {
-    a_boolean  injected_decl = FALSE;
+    a_boolean         injected_decl = FALSE;
+    an_attribute_ptr  spec_only_ap = NULL;
+    a_seq_number      spec_only_first_seq = 0;
     /* A C99 or C++11 predefined pragma in the file scope must appear
        between top-level declarations. */
     if (c99_mode || cpp11_mode || fixed_point_enabled) {
@@ -14384,12 +14390,35 @@ generated code) not delimited by braces.
       rescan_persistent_reusable_cache(((a_token_cache*)tsp->token_cache));
       scope_stack_top().injections = ielep->next;
       injected_decl = TRUE;
+      spec_only_ap = spec_only_attribute_of_injection(tsp->token_cache,
+                                                      &spec_only_first_seq);
     }  /* if */
-    declaration(/*function_definition_allowed=*/TRUE,
-                /*is_old_style_param_decl=*/FALSE,
-                /*is_top_level_declaration=*/is_top_level,
-                /*marked_as_gnu_extension=*/FALSE,
-                (a_param_id_ptr)NULL, (a_source_range *)NULL);
+    if (spec_only_ap != NULL) {
+      /* Spec-only code: what it declares is marked by a copy of the
+         attribute. */
+      a_decl_parse_state  spec_only_dps;
+      unsigned long       errors_before =
+                              diagnostic_counters.total.all_error_types();
+      init_decl_parse_state(&spec_only_dps);
+      declaration(/*function_definition_allowed=*/TRUE,
+                  /*is_old_style_param_decl=*/FALSE,
+                  /*is_top_level_declaration=*/is_top_level,
+                  /*marked_as_gnu_extension=*/FALSE,
+                  (a_param_id_ptr)NULL, (a_source_range *)NULL,
+                  &spec_only_dps);
+      attach_spec_only_attribute(&spec_only_dps, spec_only_ap,
+                                 diagnostic_counters.total.all_error_types() !=
+                                                               errors_before);
+      /* The semicolon that ends the code is not part of a function
+         definition. */
+      if (curr_token == tok_semicolon) (void)get_token();
+    } else {
+      declaration(/*function_definition_allowed=*/TRUE,
+                  /*is_old_style_param_decl=*/FALSE,
+                  /*is_top_level_declaration=*/is_top_level,
+                  /*marked_as_gnu_extension=*/FALSE,
+                  (a_param_id_ptr)NULL, (a_source_range *)NULL);
+    }  /* if */
     if (injected_decl) {
       /* The declaration we just saw was injected.  The next token should be
          the cache terminator. */
@@ -21274,6 +21303,75 @@ to:
 }  /* rewrite_consteval_block */
 
 
+static void attach_spec_only_attribute(a_decl_parse_state  *dps,
+                                       an_attribute_ptr    spec_only_ap,
+                                       a_boolean           diagnosed)
+/*
+The spec-only code of the attribute spec_only_ap has been scanned as the
+declaration described by dps (diagnosed is TRUE if an error was issued in the
+scan).  It must be the definition of a function or the declaration of one
+variable, with no declaration of a type and no other declarator, of a name that
+was not declared before (a declaration that exists is never changed to be
+spec-only).  Mark what it declares with a copy of the attribute.  Anything else
+is an error.
+*/
+{
+  an_il_entry_kind  entity_kind = iek_none;
+  char              *entity = NULL;
+  a_boolean         ok = FALSE;
+
+  if (dps->sym != NULL && !dps->secondary_declarator &&
+      (dps->dso_flags & (DSO_DECLARES_SOMETHING | DSO_DEFINES_SOMETHING |
+                         DSO_FRIEND)) == 0) {
+    entity = il_entry_for_symbol(dps->sym, &entity_kind);
+  }  /* if */
+  if (entity != NULL && entity_kind == iek_routine) {
+    ok = ((a_routine_ptr)entity)->defined;
+  } else if (entity != NULL && entity_kind == iek_variable) {
+    ok = TRUE;
+  }  /* if */
+  if (ok && dps->prev_type != NULL) {
+    pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);
+  } else if (ok) {
+    attach_attributes(spec_only_attribute_copy(spec_only_ap), entity,
+                      entity_kind);
+  } else if (!diagnosed) {
+    pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
+  }  /* if */
+}  /* attach_spec_only_attribute */
+
+
+static a_boolean spec_only_attribute_stands_alone(a_decl_parse_state  *state)
+/*
+The current token is the semicolon of an attribute-declaration with the
+attributes state->prefix_attributes.  If one of them has spec-only code (see
+attribute.c), queue the code for scanning as the next declaration of the
+scope, take the attribute off the list and return TRUE.  (An attribute that
+cannot be queued here is diagnosed, and so is a second attribute with spec-only
+code.)  Otherwise return FALSE.
+*/
+{
+  a_boolean         result = FALSE;
+  a_token_cache     *cache = NULL, *other_cache = NULL;
+  a_seq_number      first_seq = 0, other_first_seq = 0;
+  an_attribute_ptr  ap = extract_spec_only_attribute(&state->prefix_attributes,
+                                                     &cache, &first_seq);
+  an_attribute_ptr  other_ap;
+
+  if (ap != NULL) {
+    while ((other_ap = extract_spec_only_attribute(&state->prefix_attributes,
+                                                   &other_cache,
+                                                   &other_first_seq))
+           != NULL) {
+      report_spec_only_attribute_error(ec_spec_only_two_attributes, other_ap);
+    }  /* while */
+    (void)queue_spec_only_code(ap, cache, first_seq);
+    result = TRUE;
+  }  /* if */
+  return result;
+}  /* spec_only_attribute_stands_alone */
+
+
 static an_end_of_decl_action
               check_special_declaration_form(a_decl_parse_state  *state,
                                              a_token_kind        *final_token)
@@ -21309,7 +21407,16 @@ processing should proceed after the call.
       next_token() == tok_lbrace) {
     rewrite_consteval_block();
   }  /* if */
-  if (curr_token == tok_static_assert) {
+  if (curr_token == tok_semicolon &&
+      attributes_include_registered(state->prefix_attributes) &&
+      spec_only_attribute_stands_alone(state)) {
+    /* An attribute-declaration with spec-only code: The code is scanned as
+       the next declaration of the scope (see spec_only_attribute_stands_
+       alone). */
+    end_potential_abbr_func_templ_caching(state);
+    cannot_bind_to_curr_construct();
+    end_of_decl_action = eoda_check_semicolon;
+  } else if (curr_token == tok_static_assert) {
     end_potential_abbr_func_templ_caching(state);
     if (scope_stack_top().exporting_decl) {
       pos_error(ec_export_must_introduce_name, &pos_curr_token);

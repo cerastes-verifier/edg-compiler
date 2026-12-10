@@ -5267,6 +5267,26 @@ is not a null statement, say) does not apply to any entity: it is the error
 that the attribute does not apply there.  The target of the attribute names the
 entities that its copies are attached to (see below): ``"r|v|s"``.
 
+The attribute stands alone in an attribute-declaration at file or namespace
+scope (``[[ns::a(code)]];``, in C23 as well as in C++, where a lone attribute
+is otherwise an empty declaration).  The tokens are then scanned, once, as the
+next declaration of the scope, as if they were written there, so that what they
+declare is the ordinary function or variable that it is, in the scope, at the
+positions of its own tokens (the position of a diagnostic in them is that of
+the token).  The code must be the definition of one function or the declaration
+of one variable that was not declared before: anything else (a ``typedef``, a
+declaration of a type, with or without a variable, a using-directive, a
+namespace, a linkage specification, a template, ``static_assert``, ``asm``, a
+declaration of a function that is not defined, two declarators, an expression
+that is not a declaration, two declarations) is the error that spec-only code
+must be a declaration of variables, an expression or a function definition (or
+the error of the declaration or of the extra tokens), and so is the declaration
+of a name that was declared before.  What the code declares is marked by a copy
+of the attribute, attached to the function or the variable like an attribute
+written in front of it.  Two attributes with spec-only code on one
+attribute-declaration are an error, and in a class the attribute-declaration is
+as for any attribute (``attributes ignored here``).
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

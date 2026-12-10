@@ -2902,6 +2902,136 @@ code cannot be scanned, and it does not apply to any entity or statement.
 }  /* spec_only_tokens_are_pending */
 
 
+an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
+                                             a_token_cache     **p_cache,
+                                             a_seq_number      *p_first_seq)
+/*
+Remove the first attribute of the list *p_list that has kept tokens not scanned
+yet, return it and set *p_cache to its tokens and *p_first_seq to the sequence
+number of the first.  Return NULL if there is none.  The attribute is accounted
+for (it is now the caller's to queue or to diagnose).
+*/
+{
+  an_attribute_ptr  *pp, result = NULL;
+
+  for (pp = p_list; *pp != NULL && result == NULL; pp = &(*pp)->next) {
+    a_spec_only_arg_ptr  *link = find_pending_spec_only_arg(*pp);
+    if (link != NULL) {
+      a_spec_only_arg_ptr  sap = *link;
+      result = *pp;
+      *p_cache = sap->cache;
+      *p_first_seq = sap->first_seq;
+      *link = sap->next;
+      *pp = result->next;
+      result->next = NULL;
+      account_for_registered_attribute(result);
+      break;
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* extract_spec_only_attribute */
+
+
+void report_spec_only_attribute_error(an_error_code     ec,
+                                      an_attribute_ptr  ap)
+/*
+Issue the error ec, which takes the name of the attribute ap, whose spec-only
+code cannot be used, and drop the attribute.
+*/
+{
+  pos_st_diagnostic(es_error, ec, &ap->position, attribute_display_name(ap));
+  note_registered_attribute_dropped(ap);
+  make_attr_unrecognized(ap);
+}  /* report_spec_only_attribute_error */
+
+
+an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap)
+/*
+Return a copy of ap, which marks an entity or statement as spec-only (it is
+attached to the entity or statement that the code of ap declares).
+*/
+{
+  an_attribute_ptr  copy;
+
+  copy_attribute(ap, copy);
+  return copy;
+}  /* spec_only_attribute_copy */
+
+
+typedef struct a_spec_only_injection *a_spec_only_injection_ptr;
+typedef struct a_spec_only_injection {
+  a_spec_only_injection_ptr
+		next;
+  a_token_cache	*cache;
+  an_attribute_ptr
+		ap;
+  a_seq_number	first_seq;
+} a_spec_only_injection;
+
+STATIC_THREAD a_spec_only_injection_ptr
+		spec_only_injections;
+			/* The attributes whose code was queued in a scope. */
+
+
+a_boolean queue_spec_only_code(an_attribute_ptr  ap,
+                               a_token_cache     *cache,
+                               a_seq_number      first_seq)
+/*
+The attribute ap, whose spec-only code is in cache, stands alone where a
+declaration can be.  If that is a place for spec-only code (file or namespace
+scope), queue the code for scanning in the scope by the loop that scans the
+scope's declarations (as the code that a reflection injects is queued), and
+return TRUE.  Otherwise issue an error, drop the attribute and return FALSE.
+*/
+{
+  a_boolean  ok = TRUE;
+
+  if (!is_file_or_namespace_scope(&scope_stack_top())) {
+    /* The code that stands alone as a declaration is only at file or
+       namespace scope (a class member is diagnosed before). */
+    report_bad_attribute_target(es_error, ap);
+    ok = FALSE;
+  } else {
+    a_token_sequence         *tsp = alloc_token_sequence();
+    an_il_entity_list_entry  **end_list =
+         get_last_simple_list_link(&scope_stack_top().injections);
+    a_spec_only_injection_ptr  sip = alloc_fe_of_type(a_spec_only_injection);
+
+    tsp->tokens = NULL;
+    tsp->token_cache = cache;
+    *end_list = alloc_il_entity_list_entry();
+    (*end_list)->entity.kind = iek_token_sequence;
+    (*end_list)->entity.ptr = (char*)tsp;
+    sip->cache = cache;
+    sip->ap = ap;
+    sip->first_seq = first_seq;
+    sip->next = spec_only_injections;
+    spec_only_injections = sip;
+  }  /* if */
+  return ok;
+}  /* queue_spec_only_code */
+
+
+an_attribute_ptr spec_only_attribute_of_injection(void       *token_cache,
+                                                  a_seq_number *p_first_seq)
+/*
+Return the attribute whose spec-only code the given queued token cache is, or
+NULL if it is not one (see queue_spec_only_code).  Set *p_first_seq to the
+sequence number of the first token of the code.
+*/
+{
+  a_spec_only_injection_ptr  sip;
+
+  for (sip = spec_only_injections; sip != NULL; sip = sip->next) {
+    if (sip->cache == (a_token_cache*)token_cache) {
+      *p_first_seq = sip->first_seq;
+      return sip->ap;
+    }  /* if */
+  }  /* for */
+  return NULL;
+}  /* spec_only_attribute_of_injection */
+
+
 static void check_registered_attribute_packs(
                                   an_attribute_ptr      ap,
                                   an_attribute_arg_ptr  aap,
@@ -12804,6 +12934,7 @@ attributes.
   register_trans_unit_variable(registered_attr_buckets);
   register_trans_unit_variable(already_diagnosed_using);
   register_trans_unit_variable(pending_spec_only_args);
+  register_trans_unit_variable(spec_only_injections);
 }  /* attribute_one_time_init */
 
 

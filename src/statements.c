@@ -7853,6 +7853,7 @@ start counting the statements that it adds.
   state->errors_before = diagnostic_counters.total.all_error_types();
   spec_only_stmt_depth = depth_stmt_stack;
   spec_only_stmt_count = 0;
+  enter_spec_only_code();
   struct_stmt_stack_top().prefix_attributes =
                                       spec_only_attribute_copy(spec_only_ap);
 }  /* begin_spec_only_statement */
@@ -7905,6 +7906,7 @@ for the code already.  Return TRUE if an error was issued for the code.
     pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
     diagnosed = TRUE;
   }  /* if */
+  leave_spec_only_code();
   spec_only_stmt_depth = state->saved_depth;
   spec_only_stmt_count = state->saved_count;
   for (i = 0; i < MAX_SPEC_ONLY_STMTS; ++i) {

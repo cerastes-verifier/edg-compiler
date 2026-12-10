@@ -533,6 +533,12 @@ extern an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap);
 
 extern a_boolean is_spec_only_attribute(an_attribute_ptr  ap);
 
+extern void enter_spec_only_code(void);
+
+extern void leave_spec_only_code(void);
+
+extern a_boolean in_spec_only_code(void);
+
 extern a_boolean attributes_are_spec_only(an_attribute_ptr  attributes);
 
 extern a_boolean queue_spec_only_code(an_attribute_ptr  ap,

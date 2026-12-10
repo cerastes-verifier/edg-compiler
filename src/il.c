@@ -24766,6 +24766,20 @@ return value is FALSE.
 }  /* cannot_be_null */
 
 
+static void check_not_spec_only(a_source_correspondence  *scp,
+                                a_symbol_ptr             sym)
+/*
+An expression node that refers to the entity with the given source
+correspondence (and symbol) is being built.  An entity that is spec-only
+(see attribute.c) can only be named in spec-only code.
+*/
+{
+  if (!in_spec_only_code() && attributes_are_spec_only(scp->attributes)) {
+    pos_sy_error(ec_spec_only_name_in_code, &error_position, sym);
+  }  /* if */
+}  /* check_not_spec_only */
+
+
 an_expr_node_ptr var_lvalue_expr(a_variable_ptr var)
 /*
 Build an expression node that represents an lvalue for var and return a
@@ -24774,6 +24788,8 @@ for variables with reference type.
 */
 {
   an_expr_node_ptr node;
+
+  check_not_spec_only(&var->source_corresp, symbol_for(var));
 
   node = alloc_expr_node((an_expr_node_kind)enk_variable);
   node->type = var->type;
@@ -24791,6 +24807,8 @@ for variables with reference type.
 */
 {
   an_expr_node_ptr node;
+
+  check_not_spec_only(&var->source_corresp, symbol_for(var));
 
   node = alloc_expr_node((an_expr_node_kind)enk_variable);
   /* Drop any type qualifiers on the variable type as appropriate. */
@@ -24834,6 +24852,8 @@ and return a pointer to it.
 {
   an_expr_node_ptr node;
 
+  check_not_spec_only(&rout->source_corresp, symbol_for(rout));
+
   if (rout->has_deducible_return_type && !rout->has_deduced_return_type) {
     finalize_deduced_return_type(rout, &error_position);
   }  /* if */
@@ -24855,6 +24875,8 @@ flag is not set.
 {
   an_expr_node_ptr node;
 
+  check_not_spec_only(&rout->source_corresp, symbol_for(rout));
+
   if (rout->has_deducible_return_type && !rout->has_deduced_return_type) {
     finalize_deduced_return_type(rout, &error_position);
   }  /* if */
@@ -24874,6 +24896,8 @@ in order to call it.
 */
 {
   an_expr_node_ptr node;
+
+  check_not_spec_only(&rout->source_corresp, symbol_for(rout));
 
   node = alloc_expr_node((an_expr_node_kind)enk_routine);
   node->type = make_pointer_type(rout->type);

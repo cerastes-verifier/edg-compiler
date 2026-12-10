@@ -2829,6 +2829,10 @@ typedef struct a_spec_only_arg {
 STATIC_THREAD a_spec_only_arg_ptr
 		pending_spec_only_args;
 			/* The attributes with kept tokens not scanned yet. */
+STATIC_THREAD unsigned int
+		spec_only_code_depth;
+			/* Nonzero while spec-only code or an argument of a
+			   registered attribute is being scanned. */
 
 
 static an_attribute_arg_ptr scan_attr_spec_only_arg(an_attribute_ptr ap)
@@ -2972,6 +2976,34 @@ Return TRUE if the statement is spec-only code.
 {
   return attributes_are_spec_only(sp->attributes);
 }  /* statement_is_spec_only */
+
+
+void enter_spec_only_code(void)
+/*
+Spec-only code (see queue_spec_only_code) or the argument of a registered
+attribute is about to be scanned: the names of spec-only entities can be used in
+it (the calls are matched by leave_spec_only_code).
+*/
+{
+  ++spec_only_code_depth;
+}  /* enter_spec_only_code */
+
+
+void leave_spec_only_code(void)
+{
+  check_assertion(spec_only_code_depth > 0);
+  --spec_only_code_depth;
+}  /* leave_spec_only_code */
+
+
+a_boolean in_spec_only_code(void)
+/*
+Return TRUE if what is being scanned is spec-only code or the argument of a
+registered attribute.
+*/
+{
+  return spec_only_code_depth != 0;
+}  /* in_spec_only_code */
 
 
 an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
@@ -3590,6 +3622,7 @@ ak_unrecognized.
 {
   a_source_position         lparen_pos;
   a_post_func_attr_context  *ctx = post_func_attr_ctx;
+  a_boolean                 registered;
 
   /* The context is for this attribute only, not for the attributes that its
      arguments may contain. */
@@ -3614,8 +3647,12 @@ ak_unrecognized.
     ++sig;
     /* Skip over the left parenthesis. */
     (void)get_token();
-    /* Scan the non-empty argument list. */
+    /* Scan the non-empty argument list.  The arguments of a registered
+       attribute are spec-only code: they can name spec-only entities. */
+    registered = ap->kind == (an_attribute_kind)ak_registered;
+    if (registered) enter_spec_only_code();
     scan_attr_arg_list(ap, sig, ctx);
+    if (registered) leave_spec_only_code();
     if (ap->arguments == NULL) {
       /* An empty attribute argument "()". */
       record_empty_attribute_argument(ap, sig, &lparen_pos);

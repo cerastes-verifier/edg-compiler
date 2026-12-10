@@ -5312,6 +5312,24 @@ statement), in the initialization statement of ``for``, on a statement that is
 not a null statement, and in a template or in the instance of one (the error
 that the code cannot be in a template).
 
+The name of an entity that spec-only code declares (the marked functions and
+variables) can only be used in spec-only code and in the arguments of
+registered attributes (which are spec-only code too: a contract can name a
+variable or a function that is spec-only).  Anywhere else it is an error that
+the entity is spec-only and its name can only be used in spec-only code, in
+every context, the unevaluated and constant ones included (``sizeof``,
+``decltype``, ``noexcept``, ``typeof``, ``_Generic``, an array bound, a
+``case`` label, ``static_assert``, a template argument, a default argument, a
+lambda's capture and body, the address of a function, an overloaded call that
+resolves to a spec-only function, a call found by argument-dependent lookup or
+through a using-declaration, and the body of a function template when it is
+instantiated): the error is where the front end builds the expression that
+names the entity (the primary expression, and the six routines of ``il.c`` that
+build the node of a variable or a function), and a name that is found and not
+used builds none (a using-declaration alone).  A declaration in code of an
+entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
+declaration of a lemma) is an error too.
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

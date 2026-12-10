@@ -829,6 +829,19 @@ primary_decl is TRUE, the on_primary_declaration flag of the attributes is
 set to TRUE before they are attached.
 */
 {
+  if (!in_spec_only_code() && dps->sym != NULL && dps->prev_type != NULL) {
+    /* A declaration in code of an entity that is spec-only. */
+    an_il_entry_kind  prev_kind;
+    char              *prev_entity = il_entry_for_symbol(dps->sym, &prev_kind);
+    if (prev_entity != NULL &&
+        ((prev_kind == iek_routine &&
+          routine_is_spec_only((a_routine_ptr)prev_entity)) ||
+         (prev_kind == iek_variable &&
+          variable_is_spec_only((a_variable_ptr)prev_entity)))) {
+      pos_sy_error(ec_spec_only_redeclared_in_code, &dps->declarator_pos,
+                   dps->sym);
+    }  /* if */
+  }  /* if */
   if (dps->sym != NULL && (dps->sym->kind == (a_symbol_kind)sk_routine ||
                            dps->sym->kind == (a_symbol_kind)sk_member_function)
       && dps->sym->variant.routine.ptr != NULL) {
@@ -14400,12 +14413,14 @@ generated code) not delimited by braces.
       unsigned long       errors_before =
                               diagnostic_counters.total.all_error_types();
       init_decl_parse_state(&spec_only_dps);
+      enter_spec_only_code();
       declaration(/*function_definition_allowed=*/TRUE,
                   /*is_old_style_param_decl=*/FALSE,
                   /*is_top_level_declaration=*/is_top_level,
                   /*marked_as_gnu_extension=*/FALSE,
                   (a_param_id_ptr)NULL, (a_source_range *)NULL,
                   &spec_only_dps);
+      leave_spec_only_code();
       attach_spec_only_attribute(&spec_only_dps, spec_only_ap,
                                  diagnostic_counters.total.all_error_types() !=
                                                                errors_before);

@@ -3702,5 +3702,7 @@ ec_spec_only_two_attributes;;"attribute %sq cannot be written with another attri
 ec_spec_only_in_template;;"the spec-only code of attribute %sq cannot be in a template"
 ec_spec_only_dependent_statement;;"the spec-only code of attribute %sq cannot be the body of a statement"
 ec_spec_only_starts_with_attribute;;"spec-only code cannot start with an attribute"
+ec_spec_only_name_in_code;;"%n is spec-only: its name can only be used in spec-only code"
+ec_spec_only_redeclared_in_code;;"%n is spec-only: it cannot be declared again in code"
  ###############################################################################
 

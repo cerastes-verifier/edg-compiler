@@ -394,6 +394,17 @@ EDG_ATTRIBUTE_REGISTRATION lets a program test for this interface.
 */
 #define EDG_ATTRIBUTE_REGISTRATION 1
 
+/*
+A registered attribute whose signature is "(D)" has as its argument spec-only
+code: a declaration of variables, an expression or a function definition,
+which is not part of the program that the front end compiles for a back end
+but is scanned like any other code, once, where the attribute stands (an
+attribute-declaration at file or namespace scope, and a null statement in a
+block).  What it declares is marked by a copy of the attribute.  The macro
+EDG_SPEC_ONLY_ATTRIBUTES lets a program test for this interface.
+*/
+#define EDG_SPEC_ONLY_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.

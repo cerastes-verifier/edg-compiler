@@ -144,6 +144,12 @@ typedef struct an_attr_descr {
 			          object of the type that the function returns).
 			          In either case a function parameter is a
 			          parameter of the level above.
+			     "D": spec-only code: a declaration of variables, an
+			          expression or a function definition, kept as
+			          tokens and scanned once where the attribute
+			          stands (see EDG_SPEC_ONLY_ATTRIBUTES in
+			          attribute.h); only for a registered attribute,
+			          and only as the sole argument: "(D)"
 			     "X": an unevaluated expression
 			     "Xc": an unevaluated conditional-expression
 			     "Xe": an evaluated expression
@@ -1598,6 +1604,11 @@ that can be used in a registration.
             if (*p == 'e') ++p;
             if (*p == 'b') ++p;
             break;
+          case 'D':
+            /* A declaration, an expression or a function definition
+               (spec-only code): the only argument, and not optional. */
+            if (!first || *p != ')' || *sig == '?') ok = FALSE;
+            break;
           case 'n':
           case 't':
           case '*':
@@ -2795,6 +2806,102 @@ such cases an error is issued and ap->kind is set to ak_unrecognized.
 }  /* scan_attr_remaining_arg_tokens */
 
 
+/*
+Spec-only code.  A registered attribute whose signature is "(D)" has as its
+argument a declaration of variables, an expression or a function definition.
+Its tokens are kept in a token cache when the attribute is scanned, so that
+they can be scanned later, once, as the declaration or statement that they
+are (in the scope where the attribute stands), and not as an argument.  Until
+that happens the attribute is "pending", and it cannot be applied to anything.
+*/
+typedef struct a_spec_only_arg *a_spec_only_arg_ptr;
+typedef struct a_spec_only_arg {
+  a_spec_only_arg_ptr
+		next;
+  an_attribute_ptr
+		ap;	/* The attribute (only to be compared). */
+  a_token_cache	*cache;	/* The tokens, terminated by a ";" and an
+			   end-of-source token. */
+  a_seq_number	first_seq;
+			/* The sequence number of the first token. */
+} a_spec_only_arg;
+
+STATIC_THREAD a_spec_only_arg_ptr
+		pending_spec_only_args;
+			/* The attributes with kept tokens not scanned yet. */
+
+
+static an_attribute_arg_ptr scan_attr_spec_only_arg(an_attribute_ptr ap)
+/*
+Keep the tokens up to the right parenthesis that ends the argument list of the
+given attribute (whose signature is "(D)") and return an aak_empty argument
+that holds the position of the first.
+*/
+{
+  an_attribute_arg_ptr  aap = alloc_attribute_arg();
+  a_token_set_array     stop_tokens;
+  a_token_cache         *cache = new_fe<a_token_cache>(/*is_reusable=*/TRUE);
+  a_spec_only_arg_ptr   sap;
+
+  aap->kind = (an_attribute_arg_kind)aak_empty;
+  aap->position = pos_curr_token;
+  clear_token_set_array(stop_tokens);
+  incr_token_set_array_element(stop_tokens, tok_rparen);
+  cache_token_stream(cache, stop_tokens);
+  if (cache->is_empty()) {
+    pos_error(ec_exp_declaration, &pos_curr_token);
+    make_attr_unrecognized(ap);
+  } else if (curr_token != tok_rparen) {
+    /* End of source (or the like): The caller issues the error. */
+    make_attr_unrecognized(ap);
+  } else {
+    /* The terminator of what is scanned later: a semicolon (a declaration
+       of a variable or an expression has none of its own) and the end of
+       the source. */
+    a_token_sequence_number  seq =
+                    cache->get_last_token()->get_starting_seq_number();
+    a_cached_token           semicolon(tok_semicolon, pos_curr_token, seq);
+    cache->append_token(semicolon);
+    terminate_token_cache(cache);
+    sap = alloc_fe_of_type(a_spec_only_arg);
+    sap->ap = ap;
+    sap->cache = cache;
+    sap->first_seq = aap->position.seq;
+    sap->next = pending_spec_only_args;
+    pending_spec_only_args = sap;
+  }  /* if */
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+  aap->end_position = pos_curr_token;
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  return aap;
+}  /* scan_attr_spec_only_arg */
+
+
+static a_spec_only_arg_ptr *find_pending_spec_only_arg(an_attribute_ptr  ap)
+/*
+Return the link to the entry for ap in the list of attributes with kept tokens
+that are not scanned yet, or NULL.
+*/
+{
+  a_spec_only_arg_ptr  *link;
+
+  for (link = &pending_spec_only_args; *link != NULL; link = &(*link)->next) {
+    if ((*link)->ap == ap) break;
+  }  /* for */
+  return *link == NULL ? NULL : link;
+}  /* find_pending_spec_only_arg */
+
+
+static a_boolean spec_only_tokens_are_pending(an_attribute_ptr  ap)
+/*
+Return TRUE if ap has kept tokens that nobody has scanned: It is where spec-only
+code cannot be scanned, and it does not apply to any entity or statement.
+*/
+{
+  return find_pending_spec_only_arg(ap) != NULL;
+}  /* spec_only_tokens_are_pending */
+
+
 static void check_registered_attribute_packs(
                                   an_attribute_ptr      ap,
                                   an_attribute_arg_ptr  aap,
@@ -3167,6 +3274,12 @@ ak_unrecognized.
             *p_aap = scan_attr_expr_arg(ap, precedence, evaluated,
                                         convert_to_bool);
           }  /* if */
+          break;
+        case 'D':
+          /* Keep the tokens of spec-only code (a declaration of variables,
+             an expression or a function definition) to be scanned where the
+             attribute stands. */
+          *p_aap = scan_attr_spec_only_arg(ap);
           break;
         case '*':
           /* Scan the remaining tokens (including commas) up until an unmatched
@@ -4966,8 +5079,13 @@ properties required by constr are met (if not, issue a diagnostic as
 appropriate and set ap->kind to ak_unrecognized).
 */
 {
-  a_boolean  match_found = FALSE, weak_mismatch;
+  a_boolean  match_found = FALSE, weak_mismatch = FALSE;
 
+  if (spec_only_tokens_are_pending(ap)) {
+    /* The tokens of spec-only code can only be scanned where the attribute
+       stands alone. */
+    goto no_match;
+  }  /* if */
   if (constr[0] == '\0') {
     /* No (simple) target entity constraint. */
     match_found = TRUE;
@@ -5125,6 +5243,7 @@ appropriate and set ap->kind to ak_unrecognized).
     /* Pass over the "|". */
     ++constr;
   }  /* for */
+no_match:
   if (!match_found || weak_mismatch) {
     /* Issue a diagnostic if no match was found. */
     an_error_severity  sev = es_error;
@@ -12599,6 +12718,7 @@ static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_pre", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_pre2", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_post", "(R,Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
+  { "r_ghost", "(D)", "r|v|s", RAF_NO_FLAGS },
   { NULL, NULL, NULL, RAF_NO_FLAGS }
 };
 
@@ -12683,6 +12803,7 @@ attributes.
   register_trans_unit_variable(registered_attr_account);
   register_trans_unit_variable(registered_attr_buckets);
   register_trans_unit_variable(already_diagnosed_using);
+  register_trans_unit_variable(pending_spec_only_args);
 }  /* attribute_one_time_init */
 
 

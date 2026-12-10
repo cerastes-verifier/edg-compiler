@@ -5251,6 +5251,22 @@ also when there is no name for the result, so the form of the references does
 not depend on it.  The result type is substituted in the instances of a
 template like the parameter types.
 
+A signature that is ``"(D)"`` (the code ``D`` can only be the sole argument,
+and it is not optional) makes the argument of the attribute *spec-only code*: a
+declaration of variables, an expression or a function definition, for a program
+that embeds the front end and keeps code that is part of a specification, and
+not of the program that is compiled.  The macro ``EDG_SPEC_ONLY_ATTRIBUTES``
+(in ``attribute.h``) tells a program that the front end has it.  The tokens of
+the argument (up to the right parenthesis that closes the argument list, with
+nested parentheses, brackets and braces) are kept, as tokens with their own
+positions, and not scanned as an argument.  They are scanned later, once, as
+the declaration or statement that they are, where the attribute stands alone
+(see below).  An attribute whose code has not been scanned (the attribute is
+written on a declaration, a class, a parameter, a function or a statement that
+is not a null statement, say) does not apply to any entity: it is the error
+that the attribute does not apply there.  The target of the attribute names the
+entities that its copies are attached to (see below): ``"r|v|s"``.
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

@@ -5354,6 +5354,14 @@ used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
 
+A set of overloaded functions that name lookup finds, all of them spec-only, is
+refused outside spec-only code at the name, as a single spec-only function is:
+lookup stops at the scope that has the set, so that a function of an enclosing
+scope that the program without the spec-only code would find is hidden, and when
+overload resolution finds no viable function in the set (a requires-expression,
+SFINAE) no spec-only function is selected and nothing else would be refused.  A
+set that has a function of the program too is not refused by this rule.
+
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever
 instantiates it first, and the call in it that overload resolution or

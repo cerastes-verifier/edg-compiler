@@ -1,0 +1,23 @@
+[GH #?]
+A set of spec-only overloads cannot be named by code that is not spec-only
+
+A set of functions that name lookup finds, all of them declared by spec-only code,
+hides the function of an enclosing scope that the program without the spec-only
+code would find.  When overload resolution finds no viable function in the set (a
+requires-expression, SFINAE) no spec-only function is selected and nothing was
+refused, so a requires-expression said false where the program without the
+spec-only code says true.  The name of such a set is now refused outside
+spec-only code, as the name of a single spec-only function is:
+
+  constexpr int h(long) { return 1; }
+  namespace N {
+    [[edg::r_ghost(void h(Tag) { })]];
+    [[edg::r_ghost(void h(Tag2) { })]];
+    template <class T> concept C = requires(T t) { h(t); };   // Error: function
+  }                                                           // "N::h(Tag)" is
+                                                              // spec-only
+
+A set that also has a function of the program is not refused (overload
+resolution can select the function of the program, which is the one that the
+program without the spec-only code selects; when the resolution fails because
+of a spec-only overload that remains).

@@ -25699,6 +25699,34 @@ Create the resulting operand for the gcnew variant of "new".
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
 
+static a_symbol_ptr spec_only_overload_set(a_symbol_ptr  sym)
+/*
+If sym is an overloaded function symbol (a set of functions that name lookup
+found) whose routines are all spec-only, return the symbol of the first of them,
+else NULL.  Real code that names such a set meets only spec-only functions: in
+the program without them lookup would not have stopped at this scope, so the
+set can hide a function of an enclosing scope (when overload resolution finds no
+viable function in it, in an unevaluated or SFINAE context, nothing selects a
+spec-only function and no error would be issued).
+*/
+{
+  a_symbol_ptr  first = NULL, member;
+  a_boolean     all = TRUE;
+
+  for (member = sym->variant.overloaded_function.symbols;
+       member != NULL && all; member = member->next) {
+    a_symbol_ptr  fund_sym = fundamental_symbol_of(member);
+    if (symbol_is(fund_sym, sk_routine) &&
+        routine_is_spec_only(fund_sym->variant.routine.ptr)) {
+      if (first == NULL) first = fund_sym;
+    } else {
+      all = FALSE;
+    }  /* if */
+  }  /* for */
+  return all ? first : NULL;
+}  /* spec_only_overload_set */
+
+
 static void check_routine_not_spec_only(a_routine_ptr       rp,
                                         a_source_position  *pos)
 /*
@@ -41220,7 +41248,14 @@ normal_function:
         case sk_overloaded_function:
 overloaded_function:
           /* Overloaded function. */
-          if (curr_expr_kind_is(ek_integral_constant) &&
+          if (!in_spec_only_code() &&
+              spec_only_overload_set(sym_ptr) != NULL) {
+            /* A set of spec-only functions can only be named in spec-only
+               code, as a single one can (see the case sk_routine). */
+            pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
+                         spec_only_overload_set(sym_ptr));
+            make_error_operand(result);
+          } else if (curr_expr_kind_is(ek_integral_constant) &&
               curr_expr_kind_is_traditional_const()) {
             /* Not allowed in integral constant expressions. */
             error_and_make_error_operand(ec_expr_not_constant, result);

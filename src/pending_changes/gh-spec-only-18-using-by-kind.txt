@@ -1,0 +1,16 @@
+[GH #?]
+A using-declaration in spec-only code is refused by what it is, not by where it stands
+
+The check that the entity of spec-only code was created by the declaration
+compared the source position of the entity with the position of the declarator.
+The tokens of one macro expansion have one source position, so a namespace with a
+variable and the using-declaration of it, written by one macro, passed the check
+and the real variable was marked spec-only:
+
+  #define DECL(ns, name) namespace ns { int name = 1; } [[edg::r_ghost(using ns::name)]];
+  DECL(M, v)        // Error: variable "M::v" was declared before: spec-only code
+                    // cannot declare it again or name it in a using-declaration
+
+The declaration state now records that the declaration is a using-declaration
+(it declares nothing), and a using-declaration in spec-only code is the error
+whatever its position.  The comparison of the positions stays as a second net.

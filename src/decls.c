@@ -17103,6 +17103,7 @@ there are attributes in that position.
   a_using_decl_ptr         prev_udp = NULL;
 
   db_enter(3, "nonmember_using_declaration");
+  dps->is_using_declaration = TRUE;
   /* A using declaration is outside the "Embedded C++" subset. */
   feature_is_not_part_of_embedded_cplusplus_subset(
                                           &dps->start_pos,
@@ -21379,11 +21380,19 @@ is an error.
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */
+  if (ok && dps->is_using_declaration) {
+    /* A using-declaration declares nothing: the entity that dps->sym names
+       exists, is not spec-only and must not be marked as if it were. */
+    pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                 dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
   if (ok && !diagnosed) {
-    /* The declaration must have created the entity: the position of its
-       declaration is the position of the declarator (a using-declaration
-       finds an entity that exists, which is not spec-only and must not be
-       marked as if it were). */
+    /* A second net: the declaration must have created the entity, so the
+       position of its declaration is the position of the declarator (the
+       tokens of one macro expansion have one position, so this alone does not
+       tell an entity that exists from one that the code declares). */
     a_source_position  *entity_pos =
         entity_kind == iek_routine
             ? &((a_routine_ptr)entity)->source_corresp.decl_position

@@ -843,6 +843,11 @@ typedef struct a_decl_parse_state {
 			/* TRUE if the current declaration corresponds to a
 			   secondary declarator (e.g., "y" in "int x, y;"). */
   a_bit_field
+		is_using_declaration:1;
+			/* TRUE if the current declaration is a using-declaration
+			   (a nonmember one): it declares nothing, and sym is the
+			   symbol of the entity that it names. */
+  a_bit_field
 		is_definition:1;
 			/* TRUE if the current declaration defines a variable
 			   or function. */

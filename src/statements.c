@@ -7902,6 +7902,16 @@ for the code already.  Return TRUE if an error was issued for the code.
                spec_only_stmts[1]->kind == (a_statement_kind)stmk_init))) {
     /* The declaration of a variable, and the statement that initializes it. */
     an_il_entity_list_entry_ptr  ielep = sp->variant.decl.entities;
+    if (ielep != NULL && ielep->next == NULL &&
+        ielep->entity.kind == iek_variable &&
+        !variable_is_spec_only((a_variable_ptr)ielep->entity.ptr) &&
+        !diagnosed) {
+      /* The declaration is of a variable that exists (not marked: see
+         attach_decl_attributes). */
+      pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                   symbol_for((a_variable_ptr)ielep->entity.ptr));
+      diagnosed = TRUE;
+    }  /* if */
     ok = ielep != NULL && ielep->next == NULL &&
          ielep->entity.kind == iek_variable &&
          variable_is_spec_only((a_variable_ptr)ielep->entity.ptr) &&

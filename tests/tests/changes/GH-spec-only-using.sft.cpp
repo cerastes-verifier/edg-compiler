@@ -1,0 +1,66 @@
+//type:fn
+//options_all:--c++20
+//remark:[GH #?] Spec-only code cannot name an entity that exists, and does not mark one
+//require:INCLUDE_EDG_TEST_ATTRIBUTES 1
+//cases:8
+//match_regex:line 26: error:\s+variable "M::w1" was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 30: error:\s+function\s+"M::h(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 36: error:\s+variable\s+"M::w3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 43: error:\s+variable\s+"G4::g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 47: error:\s+variable\s+"e5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 52: error:\s+function\s+"h6(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 58: error:\s+variable\s+"g7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 64: error:\s+function\s+"S8::m(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+//match_regex:^1 error detected in the compilation
+// 12/11/26  [GH #?]
+//
+// A using-declaration in spec-only code names an entity that exists (it declares nothing): the code would have marked
+// that entity spec-only, and the program that is compiled without the spec-only code would have lost it.  The code
+// must declare an entity of its own: a using-declaration, or any declaration that resolves to an entity that exists,
+// is an error, and the entity is not marked (the uses of its name after the code are not errors of their own: each
+// case has its one error, at its own line).
+
+namespace M {
+  int v = 1;
+  int h(int x) { return x + 1; }
+  int h(long x) { return 0; }
+  int w1, w2, w3;
+}
+int before() { return M::v + M::h(1); }
+
+#if TEST_NUMBER == 1
+// A using-declaration of a variable.
+[[edg::r_ghost(using M::w1)]]; //!re variable "M::w1" was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+int after1() { return M::w1; }
+#elif TEST_NUMBER == 2
+// A using-declaration of a function (the overloads).
+[[edg::r_ghost(using M::h)]]; //!re function\s+"M::h(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+int after2() { return M::h(1) + M::h(1L); }
+#elif TEST_NUMBER == 3
+// A using-declaration in a namespace that is not the global one.
+namespace Out {
+  namespace In {
+    [[edg::r_ghost(using M::w3)]]; //!re variable\s+"M::w3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+  }
+}
+int after3() { return M::w3; }
+#elif TEST_NUMBER == 4
+// A using-declaration of a ghost variable.
+namespace G4 { [[edg::r_ghost(int g4 = 0)]]; }
+[[edg::r_ghost(using G4::g4)]]; //!re variable\s+"G4::g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+#elif TEST_NUMBER == 5
+// A declaration of a variable that exists.
+extern int e5;
+[[edg::r_ghost(extern int e5)]]; //!re variable\s+"e5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+int after5() { return e5; }
+#elif TEST_NUMBER == 6
+// A definition of a function that is declared.
+int h6(int x);
+[[edg::r_ghost(int h6(int x) { return x; })]]; //!re function\s+"h6(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+int after6() { return h6(1); }
+#elif TEST_NUMBER == 7
+// A declaration of a variable of a block that exists (a block extern): the variable is not marked.
+int g7 = 1;
+int f7() {
+  [[edg::r_ghost(extern int g7)]]; //!re variable\s+"g7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+  return g7;
+}
+#elif TEST_NUMBER == 8
+// A declaration of a member of a class outside the class.
+struct S8 { void m(); int a; };
+[[edg::r_ghost(void S8::m() { a = 1; })]]; //!re function\s+"S8::m(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+void f8(S8& s) { s.m(); }
+#endif

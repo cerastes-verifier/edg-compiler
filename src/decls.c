@@ -842,6 +842,17 @@ set to TRUE before they are attached.
                    dps->sym);
     }  /* if */
   }  /* if */
+  if (in_spec_only_code() && dps->sym != NULL && dps->prev_type != NULL) {
+    /* The attribute that marks what spec-only code declares must not mark an
+       entity that exists (a redeclaration is an error that the code issues). */
+    an_attribute_ptr  ap;
+    for (ap = dps->prefix_attributes; ap != NULL; ap = ap->next) {
+      if (is_spec_only_attribute(ap)) make_attr_unrecognized(ap);
+    }  /* for */
+    for (ap = dps->id_attributes; ap != NULL; ap = ap->next) {
+      if (is_spec_only_attribute(ap)) make_attr_unrecognized(ap);
+    }  /* for */
+  }  /* if */
   if (dps->sym != NULL && (dps->sym->kind == (a_symbol_kind)sk_routine ||
                            dps->sym->kind == (a_symbol_kind)sk_member_function)
       && dps->sym->variant.routine.ptr != NULL) {
@@ -21348,8 +21359,27 @@ is an error.
   if (ok && dps->prev_type != NULL) {
     pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);
     diagnosed = TRUE;
-  } else if (ok && entity_kind == iek_variable &&
-             !spec_only_variable_type_is_ok((a_variable_ptr)entity)) {
+    ok = FALSE;
+  }  /* if */
+  if (ok) {
+    /* The declaration must have created the entity: the position of its
+       declaration is the position of the declarator (a using-declaration
+       finds an entity that exists, which is not spec-only and must not be
+       marked as if it were). */
+    a_source_position  *entity_pos =
+        entity_kind == iek_routine
+            ? &((a_routine_ptr)entity)->source_corresp.decl_position
+            : &((a_variable_ptr)entity)->source_corresp.decl_position;
+    if (entity_pos->seq != dps->declarator_pos.seq ||
+        entity_pos->column != dps->declarator_pos.column) {
+      pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                   dps->sym);
+      diagnosed = TRUE;
+      ok = FALSE;
+    }  /* if */
+  }  /* if */
+  if (ok && entity_kind == iek_variable &&
+      !spec_only_variable_type_is_ok((a_variable_ptr)entity)) {
     pos_sy_error(ec_spec_only_class_type, &spec_only_ap->position, dps->sym);
     diagnosed = TRUE;
   } else if (ok) {

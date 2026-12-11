@@ -5281,7 +5281,12 @@ declaration of a function that is not defined, two declarators, an expression
 that is not a declaration, two declarations) is the error that spec-only code
 must be a declaration of variables, an expression or a function definition (or
 the error of the declaration or of the extra tokens), and so is the declaration
-of a name that was declared before.  What the code declares is marked by a copy
+of a name that was declared before.  That includes a using-declaration, which
+declares nothing and names an entity that exists (the error that the entity was
+declared before and the code cannot declare it again or name it in a
+using-declaration): the code declares an entity of its own, created by the
+declaration itself, and an entity that exists is never marked, here or in a
+block.  What the code declares is marked by a copy
 of the attribute, attached to the function or the variable like an attribute
 written in front of it.  Two attributes with spec-only code on one
 attribute-declaration are an error, and in a class the attribute-declaration is

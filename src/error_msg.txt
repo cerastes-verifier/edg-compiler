@@ -3707,6 +3707,7 @@ ec_spec_only_static_local;;"%n is static, thread-local or extern: a spec-only va
 ec_spec_only_name_in_code;;"%n is spec-only: its name can only be used in spec-only code"
 ec_spec_only_redeclared_in_code;;"%n is spec-only: it cannot be declared again in code"
 ec_spec_only_enumerator_in_code;;"spec-only code would declare the enumerator %sq in a scope that code can see: spec-only code can only declare an enumerator in a function that it defines"
+ec_spec_only_names_existing;;"%n was declared before: spec-only code cannot declare it again or name it in a using-declaration"
 ec_spec_only_tag_in_code;;"spec-only code would declare the tag %sq in a scope that code can see: spec-only code can only declare a tag in a function that it defines"
  ###############################################################################
 

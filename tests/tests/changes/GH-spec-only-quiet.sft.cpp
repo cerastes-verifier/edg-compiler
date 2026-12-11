@@ -1,4 +1,4 @@
-//type:fn
+//type:fp
 //options_all:--c++20
 //remark:[GH #?] No unreferenced or jump-over-initialization diagnostics for spec-only variables
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1

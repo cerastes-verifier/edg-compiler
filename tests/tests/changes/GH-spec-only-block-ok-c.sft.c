@@ -1,5 +1,5 @@
 //type:fp
-//options_all:--c23 --no_il_lowering --il_display
+//options_all:--c23 --no_il_lowering --il_display --clang_version=210108
 //remark:[GH #?] Spec-only code in a block in C
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //require:DO_IL_LOWERING 1

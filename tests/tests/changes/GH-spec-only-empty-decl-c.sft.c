@@ -2,6 +2,7 @@
 //options_all:--c23
 //remark:[GH #?] An attribute-declaration without spec-only code is as before in C23
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
+//options:;fp:;fn:;fp
 //cases:3
 //match_regex:(line 15:\s+warning:\s+unknown\s+attribute\s+"gnu::foo"|line 19: error:\s+attribute\s+does\s+not\s+apply\s+to\s+any\s+entity|line 22:\s+warning:\s+expected\s+a\s+declaration)
 // 12/10/26  [GH #?]

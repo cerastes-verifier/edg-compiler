@@ -1,5 +1,5 @@
-//type:fn
-//options_all:--c++20
+//type:fp
+//options_all:--c++20 --clang_version=210108
 //remark:[GH #?] A spec-only variable can have a class type with a trivial destructor
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:5

@@ -1,7 +1,8 @@
-//type:fn
+//type:fp
 //options_all:--c++20 --instantiate=used
 //remark:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
+//require:DO_IL_LOWERING 1
 //cases:4
 //match_regex:\A(?![\s\S]*error)
 // 12/10/26  [GH #?]

@@ -1,4 +1,4 @@
-//type:fn
+//type:fp
 //options_all:--c23
 //remark:[GH #?] What stays accepted of the storage of a spec-only variable (C23)
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1

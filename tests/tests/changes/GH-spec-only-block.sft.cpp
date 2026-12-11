@@ -1,5 +1,5 @@
 //type:fn
-//options_all:--c++20 --instantiate=used
+//options_all:--c++20 --instantiate=used --clang_version=210108
 //remark:[GH #?] Errors in spec-only code in a block
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:24

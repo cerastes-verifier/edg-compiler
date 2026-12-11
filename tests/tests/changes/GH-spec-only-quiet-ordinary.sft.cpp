@@ -1,4 +1,4 @@
-//type:fn
+//type:fp
 //options_all:--c++20
 //remark:[GH #?] The diagnostics about ordinary variables are as before
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1

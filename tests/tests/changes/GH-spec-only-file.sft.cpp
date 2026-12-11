@@ -1,5 +1,5 @@
 //type:fn
-//options_all:--c++20
+//options_all:--c++20 --clang_version=210108
 //remark:[GH #?] Errors in spec-only code at file and namespace scope
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:18

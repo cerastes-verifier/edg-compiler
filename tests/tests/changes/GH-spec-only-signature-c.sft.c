@@ -1,5 +1,5 @@
 //type:fn
-//options_all:--c23
+//options_all:--c23 --clang_version=210108
 //remark:[GH #?] The signature code D of a registered attribute in C: the argument is spec-only code
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:10

@@ -1,4 +1,4 @@
-//type:fn
+//type:fp
 //options_all:--c++20
 //remark:[GH #?] What stays accepted of the storage of a spec-only variable
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1

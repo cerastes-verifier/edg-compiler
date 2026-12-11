@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=2 --g++ --c++20 Test_name.c
+"Test_name.c", line 25: error: a statement expression cannot be in spec-only code
+    [[edg::r_ghost(int g = ({ if (x) goto out; 1; }))]]; //!re a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code
+                            ^
+
+"Test_name.c", line 27: warning: label "out" was declared but never referenced
+  out:
+  ^
+
+1 error detected in the compilation of "Test_name.c".

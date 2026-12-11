@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=6 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 55: error: function "cl(int)" is spec-only: its name can only be used in spec-only code
+  template <class T> struct W6 { static constexpr int v = cl(T(1)); }; //!re function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
+                                                          ^
+          detected during instantiation of class "W6<T> [with T=int]" at line 57
+
+1 error detected in the compilation of "Test_name.c".

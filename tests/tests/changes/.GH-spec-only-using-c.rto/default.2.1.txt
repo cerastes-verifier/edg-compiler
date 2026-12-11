@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=2 --c23 Test_name.c
+"Test_name.c", line 23: error: function "h3" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(int h3(void) { return 1; })]]; //!re function\s+"h3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+1 error detected in the compilation of "Test_name.c".

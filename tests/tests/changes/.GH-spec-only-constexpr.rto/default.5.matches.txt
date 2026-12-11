@@ -1,0 +1,8 @@
+Matches for "line 19: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 26: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 35: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 43: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 50: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 58: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 68: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr|line 78: error:\s+the\s+spec\-only\s+code\s+of\s+attribute\s+"edg::r_ghost"\s+cannot\s+be\s+in\s+a\s+constexpr":
+  <-----------------------------------------------------------------------------
+  line 50: error: the spec-only code of attribute "edg::r_ghost" cannot be in a constexpr
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

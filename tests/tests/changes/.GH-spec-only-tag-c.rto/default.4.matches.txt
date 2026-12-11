@@ -1,0 +1,8 @@
+Matches for "line 16: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T1"|line 27: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T2"|line 32: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A3"|line 41: error:\s+(spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A4"|spec\-only\s+code\s+must\s+be\s+a\s+declaration)|line 47: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition|line 52: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T6"":
+  <-----------------------------------------------------------------------------
+  line 41: error: spec-only code would declare the enumerator "A4"
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

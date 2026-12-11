@@ -1,0 +1,14 @@
+fe_only -DTEST_NUMBER=3 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 39: error: identifier "gv" is undefined
+  template < class T > [ [ edg :: r_pre ( gv > 0 ) ] ] T f1 ( T x ) { return x; }
+                                          ^
+
+"Test_name.c", line 40: error: identifier "gh" is undefined
+  template < class T > [ [ edg :: r_pre ( gh ( sizeof ( T ) ) > 0 ) ] ] T f2 ( T x ) { return x; }
+                                          ^
+
+"Test_name.c", line 41: error: identifier "gv" is undefined
+  template < class T > struct S { [ [ edg :: r_pre ( gv > 0 ) ] ] T m ( T x ) { return x; } };
+                                                     ^
+
+3 errors detected in the compilation of "Test_name.c".

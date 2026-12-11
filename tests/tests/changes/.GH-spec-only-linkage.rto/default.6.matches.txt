@@ -1,0 +1,8 @@
+Matches for "line 16: error:\s+a\s+linkage\s+specification\s+cannot\s+be\s+in\s+spec\-only\s+code|line 19: error:\s+a\s+linkage\s+specification\s+cannot\s+be\s+in\s+spec\-only\s+code|line 22: error:\s+a\s+linkage\s+specification\s+cannot\s+be\s+in\s+spec\-only\s+code|line 26: error:\s+a\s+linkage\s+specification\s+cannot\s+be\s+in\s+spec\-only\s+code|line 30: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables|line 33: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables":
+  <-----------------------------------------------------------------------------
+  line 33: error: spec-only code must be a declaration of variables
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

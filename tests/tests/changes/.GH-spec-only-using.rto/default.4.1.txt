@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --c++20 Test_name.c
+"Test_name.c", line 43: error: variable "G4::g4" was declared before: spec-only code cannot declare it again or name it in a using-declaration
+  [[edg::r_ghost(using G4::g4)]]; //!re variable\s+"G4::g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+    ^
+
+1 error detected in the compilation of "Test_name.c".

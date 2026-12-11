@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=1 --c23 Test_name.c
+"Test_name.c", line 19: error: variable "w1" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(extern int w1)]]; //!re variable\s+"w1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,0 +1,8 @@
+Matches for "line 14: error:\s+(function|variable)\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code":
+  <-----------------------------------------------------------------------------
+  line 14: error: function "lem1" is spec-only: its name can only be used in spec-only code
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

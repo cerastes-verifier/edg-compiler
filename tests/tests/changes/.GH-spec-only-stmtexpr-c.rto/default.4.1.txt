@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --gcc --c23 Test_name.c
+"Test_name.c", line 35: error: a statement expression cannot be in spec-only code
+    [[edg::r_ghost(int g = ({ struct ST { int a; } s = { 1 }; typedef int TD; enum { EN = 9 }; s.a; }))]]; //!re a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code
+                            ^
+
+1 error detected in the compilation of "Test_name.c".

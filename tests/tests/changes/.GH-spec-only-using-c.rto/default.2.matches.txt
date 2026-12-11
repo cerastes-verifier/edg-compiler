@@ -1,0 +1,8 @@
+Matches for "line 19: error:\s+variable\s+"w1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 23: error:\s+function\s+"h3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 28: error:\s+variable\s+"g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again":
+  <-----------------------------------------------------------------------------
+  line 23: error: function "h3" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --c23 Test_name.c
+"Test_name.c", line 41: error: spec-only code must be a declaration of variables, an expression or a function definition
+    [[edg::r_ghost(unsigned long g4 = sizeof(enum { A4 = 7 }))]]; //!re (spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A4"|spec\-only\s+code\s+must\s+be\s+a\s+declaration)
+      ^
+
+1 error detected in the compilation of "Test_name.c".

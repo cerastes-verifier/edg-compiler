@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=5 --c23 Test_name.c
+"Test_name.c", line 47: error: spec-only code must be a declaration of variables, an expression or a function definition
+    [[edg::r_ghost(unsigned long g5 = sizeof(struct T5 *))]]; //! spec-only code must be a declaration of variables, an expression or a function definition
+      ^
+
+1 error detected in the compilation of "Test_name.c".

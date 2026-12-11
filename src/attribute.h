@@ -534,6 +534,7 @@ extern an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap);
 extern a_boolean is_spec_only_attribute(an_attribute_ptr  ap);
 
 extern a_boolean spec_only_variable_type_is_ok(a_variable_ptr  vp);
+extern a_boolean spec_only_block_variable_storage_is_ok(a_variable_ptr  vp);
 
 extern void enter_spec_only_code(void);
 

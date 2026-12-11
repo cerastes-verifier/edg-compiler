@@ -1,0 +1,17 @@
+[GH #?]
+A spec-only variable in a block has automatic storage duration
+
+A variable that the spec-only code of a registered attribute declares in a
+block (a null statement scanned as spec-only code) must not be static,
+thread-local or extern: it is an error, whatever its initializer is.  A static
+one with a dynamic initializer made the front end that generates C read freed
+memory at the end of the file (a crash of cpfe, in the walk that sets the
+"needed" flags of the IL), because the statement that initializes it is not
+lowered.  File and namespace scope variables, and the static variables in the
+body of a function that spec-only code defines, are as before.
+
+  int f(int x) {
+    [[edg::r_ghost(static int s = x)]];   // error: static
+    [[edg::r_ghost(int a = x)]];          // fine
+    return x;
+  }

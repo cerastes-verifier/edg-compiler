@@ -5346,6 +5346,12 @@ type with a non-trivial destructor).  A class with constructors and a trivial
 destructor is fine: the variable is constructed by the statement that
 initializes it, which is spec-only.
 
+A variable of spec-only code in a block has automatic storage duration: a
+``static``, ``thread_local`` or ``extern`` one is an error (the error that the
+variable is static, thread-local or extern), whatever its initializer is.
+Variables of file and namespace scope can have any storage, and a function
+that spec-only code defines can have static variables of its own.
+
 Spec-only entities and statements are left out of the code that the back ends
 that generate code write (``--gen_c_file_name`` for C++ and the C that the
 front end generates): the functions, the variables (their declaration and the

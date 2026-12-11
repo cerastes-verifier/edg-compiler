@@ -3008,6 +3008,20 @@ is spec-only, and a constructor that the code calls is an ordinary routine.
 }  /* spec_only_variable_type_is_ok */
 
 
+a_boolean spec_only_block_variable_storage_is_ok(a_variable_ptr  vp)
+/*
+Return TRUE if the variable, which spec-only code declares in a block, has
+automatic storage duration: it is not static, thread-local or extern.  (A static
+variable of a block with a dynamic initializer made the end-of-file walk of
+the IL read freed memory when the statement that initializes it is not lowered.)
+*/
+{
+  return (vp->storage_class == (a_storage_class)sc_auto ||
+          vp->storage_class == (a_storage_class)sc_register) &&
+         !is_effective_thread_local(vp);
+}  /* spec_only_block_variable_storage_is_ok */
+
+
 void enter_spec_only_code(void)
 /*
 Spec-only code (see queue_spec_only_code) or the argument of a registered

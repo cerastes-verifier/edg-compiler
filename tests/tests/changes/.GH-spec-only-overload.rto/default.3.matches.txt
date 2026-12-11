@@ -1,0 +1,8 @@
+Matches for "line 27: error:\s+function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 34: error:\s+function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 42: error:\s+function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 49: error:\s+function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 55: error:\s+function\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code":
+  <-----------------------------------------------------------------------------
+  line 42: error: function "N3::h(Tag2)" is spec-only: its name can only be used in spec-only code
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

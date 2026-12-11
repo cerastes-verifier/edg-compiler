@@ -1,6 +1,6 @@
 fe_only -DTEST_NUMBER=3 --g++ --c++20 Test_name.c
-"Test_name.c", line 35: error: function "operator delete(void *, int) noexcept" is spec-only: its name can only be used in spec-only code
-    return new (1) C3; //!re (function|variable)\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
-           ^
+"Test_name.c", line 35: error: function "operator delete(void *, int) noexcept" is an operator function: spec-only code cannot declare one, since it would hide the operators of the scopes around it from the code there
+  [[edg::r_ghost(void operator delete(void* p, int tag) noexcept { })]]; //!re (function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one
+    ^
 
 1 error detected in the compilation of "Test_name.c".

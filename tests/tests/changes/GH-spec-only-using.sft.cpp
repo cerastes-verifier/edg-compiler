@@ -2,8 +2,8 @@
 //options_all:--c++20
 //remark:[GH #?] Spec-only code cannot name an entity that exists, and does not mark one
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
-//cases:10
-//match_regex:line 26: error:\s+variable "M::w1" was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 30: error:\s+function\s+"M::h(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 36: error:\s+variable\s+"M::w3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 43: error:\s+variable\s+"G4::g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 47: error:\s+variable\s+"e5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 52: error:\s+function\s+"h6(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 58: error:\s+variable\s+"g7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 64: error:\s+function\s+"S8::m(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 71: error:\s+variable\s+"M9::w9"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 76: error:\s+function\s+"M10::h10(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+//cases:11
+//match_regex:line 26: error:\s+variable "M::w1" was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 30: error:\s+function\s+"M::h(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 36: error:\s+variable\s+"M::w3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 43: error:\s+variable\s+"G4::g4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 47: error:\s+variable\s+"e5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 52: error:\s+function\s+"h6(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 58: error:\s+variable\s+"g7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 64: error:\s+function\s+"S8::m(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it|line 71: error:\s+variable\s+"M9::w9"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 76: error:\s+function\s+"M10::h10(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again|line 82: error:\s+function\s+"M11::operator==(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
 //match_regex:^1 error detected in the compilation
 // 12/11/26  [GH #?]
 //
@@ -75,4 +75,9 @@ int after9() { return 0; }
 #define DECL_F10 namespace M10 { int h10(int x) { return x + 1; } } [[edg::r_ghost(using M10::h10)]];
 DECL_F10 //!re function\s+"M10::h10(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
 int after10() { return M10::h10(1); }
+#elif TEST_NUMBER == 11
+// A using-declaration of an operator function: the error is the using-declaration's (it declares nothing), not the one
+// of a spec-only operator function.
+namespace M11 { struct S { }; constexpr bool operator==(S, S) { return true; } }
+[[edg::r_ghost(using M11::operator==)]]; //!re function\s+"M11::operator==(\(.*\))?"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
 #endif

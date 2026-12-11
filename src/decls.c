@@ -21369,6 +21369,14 @@ is an error.
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */
+  if (ok && dps->is_using_declaration) {
+    /* A using-declaration declares nothing: the entity that dps->sym names
+       exists, is not spec-only and must not be marked as if it were. */
+    pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                 dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
   if (ok && entity_kind == iek_routine &&
       (special_kind_is((a_routine_ptr)entity, sfk_operator) ||
        special_kind_is((a_routine_ptr)entity, sfk_udl_operator))) {
@@ -21377,14 +21385,6 @@ is an error.
        never applies to it: one in a namespace would hide the operators of the
        scopes around it from the code there. */
     pos_sy_error(ec_spec_only_operator, &spec_only_ap->position, dps->sym);
-    diagnosed = TRUE;
-    ok = FALSE;
-  }  /* if */
-  if (ok && dps->is_using_declaration) {
-    /* A using-declaration declares nothing: the entity that dps->sym names
-       exists, is not spec-only and must not be marked as if it were. */
-    pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
-                 dps->sym);
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */

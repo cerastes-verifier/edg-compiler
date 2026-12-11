@@ -5317,6 +5317,13 @@ statement), in the initialization statement of ``for``, on a statement that is
 not a null statement, and in a template or in the instance of one (the error
 that the code cannot be in a template).
 
+A statement expression (``({ ... })``, the GNU extension) cannot be in spec-only
+code, in the body of a function that the code defines and in the arguments of
+the other registered attributes included: its statements are statements of the
+function (a ``return``, a ``goto`` to a label of the function, a ``static``
+variable, a type), and the code is not statements (the error that a statement
+expression cannot be in spec-only code; the statements are not scanned).
+
 The attribute is not spec-only code where it is a statement of the body of a
 constexpr or consteval function, of a lambda (its call operator is constexpr when
 it can be), or of a function in the body of one (a member function of a local

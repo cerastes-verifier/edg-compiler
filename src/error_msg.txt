@@ -3702,6 +3702,7 @@ ec_spec_only_two_attributes;;"attribute %sq cannot be written with another attri
 ec_spec_only_in_template;;"the spec-only code of attribute %sq cannot be in a template"
 ec_spec_only_dependent_statement;;"the spec-only code of attribute %sq cannot be the body of a statement"
 ec_spec_only_in_constexpr;;"the spec-only code of attribute %sq cannot be in a constexpr or consteval function or a lambda: constant evaluation would execute it"
+ec_spec_only_statement_expression;;"a statement expression cannot be in spec-only code"
 ec_spec_only_starts_with_attribute;;"spec-only code cannot start with an attribute"
 ec_spec_only_class_type;;"%n has a class type with a non-trivial destructor: a spec-only variable cannot have a destructor"
 ec_spec_only_static_local;;"%n is static, thread-local or extern: a spec-only variable in a block must have automatic storage duration"

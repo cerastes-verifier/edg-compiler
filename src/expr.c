@@ -29882,7 +29882,18 @@ already been consumed.
        C++11 constant expressions. */
     err = TRUE;
   }  /* if */
-  if (expr_stack->expression_kind != (an_expression_kind)ek_sizeof &&
+  if (in_spec_only_code()) {
+    /* The statements of a statement expression are real statements of the
+       function (a return, a goto to a label, a static variable, a type), not
+       the expression that spec-only code is: don't scan them, flush to the
+       matching closing brace. */
+    expr_pos_error(ec_spec_only_statement_expression, &left_brace_position);
+    err = TRUE;
+    flush_until_matching_token();
+    /* Skip the closing brace. */
+    if (curr_token == tok_rbrace) (void)get_token();
+    expr_type = error_type();
+  } else if (expr_stack->expression_kind != (an_expression_kind)ek_sizeof &&
       (!is_local_scope_kind(scope_stack_top().kind) ||
        innermost_function_scope == NULL ||
        expr_stack->is_default_arg_expression ||

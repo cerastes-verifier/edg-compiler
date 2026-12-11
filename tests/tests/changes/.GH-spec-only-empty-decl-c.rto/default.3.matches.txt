@@ -1,0 +1,4 @@
+Matches for "(line 16:\s+warning:\s+unknown\s+attribute\s+"gnu::foo"|line 20: error:\s+attribute\s+does\s+not\s+apply\s+to\s+any\s+entity|line 16:\s+warning:\s+expected\s+a\s+declaration|line 23:\s+warning:\s+expected\s+a\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 23: warning: expected a declaration
+  ----------------------------------------------------------------------------->

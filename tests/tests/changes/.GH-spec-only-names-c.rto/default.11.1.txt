@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=11 --c23 Test_name.c
+"Test_name.c", line 74: error: variable "gv11" is spec-only: its name can only be used in spec-only code
+  int use11 = sizeof(gv11);
+                     ^
+
+1 error detected in the compilation of "Test_name.c".

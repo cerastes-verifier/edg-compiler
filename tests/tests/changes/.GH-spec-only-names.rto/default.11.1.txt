@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=11 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 76: error: variable "gv11" is spec-only: its name can only be used in spec-only code
+  void f11(int x = gv11);
+                   ^
+
+1 error detected in the compilation of "Test_name.c".

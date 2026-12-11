@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=1 --c23 Test_name.c
+"Test_name.c", line 15: error: attribute "edg::r_ghost" does not apply here
+    [[edg::r_ghost(typedef int T1)]];
+      ^
+
+1 error detected in the compilation of "Test_name.c".

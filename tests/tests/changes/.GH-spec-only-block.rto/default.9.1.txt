@@ -1,0 +1,14 @@
+fe_only -DTEST_NUMBER=9 --c++20 --instantiate=used --clang_version=210108 Test_name.c
+"Test_name.c", line 57: error: attribute "edg::r_ghost" does not apply here
+    [[edg::r_ghost(lbl9: x = 1)]];
+      ^
+
+"Test_name.c", line 56: warning: parameter "x" was set but never used
+  void f9(int x) {
+              ^
+
+"Test_name.c", line 57: warning: label "lbl9" was declared but never referenced
+    [[edg::r_ghost(lbl9: x = 1)]];
+                   ^
+
+1 error detected in the compilation of "Test_name.c".

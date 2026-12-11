@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=11 --c23 Test_name.c
+"Test_name.c", line 46: error: variable "v11" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(int v11 = 1)]];
+    ^
+
+1 error detected in the compilation of "Test_name.c".

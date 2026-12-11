@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --c23 Test_name.c
+"Test_name.c", line 35: error: function "lem4" is spec-only: its name can only be used in spec-only code
+    lem4(1);
+    ^
+
+1 error detected in the compilation of "Test_name.c".

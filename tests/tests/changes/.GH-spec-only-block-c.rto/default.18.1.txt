@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=18 --c23 Test_name.c
+"Test_name.c", line 98: error: attribute "edg::r_ghost" cannot be written with another attribute that has spec-only code
+    [[edg::r_ghost(x = 1), edg::r_ghost(x = 2)]];
+                           ^
+
+"Test_name.c", line 97: warning: parameter "x" was set but never used
+  void f17(int x) {
+               ^
+
+1 error detected in the compilation of "Test_name.c".

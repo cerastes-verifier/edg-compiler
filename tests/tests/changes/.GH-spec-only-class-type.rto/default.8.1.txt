@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=8 --c++20 Test_name.c
+"Test_name.c", line 104: error: variable "b8" has a class type with a non-trivial destructor: a spec-only variable cannot have a destructor
+    [[edg::r_ghost(B0 b8)]];
+      ^
+
+1 error detected in the compilation of "Test_name.c".

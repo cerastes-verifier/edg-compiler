@@ -1,0 +1,8 @@
+Matches for "(line 16: error:\s+variable\s+"s1"\s+is\s+static,\s+thread-local\s+or\s+extern:\s+a\s+spec-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration|line 22: error:\s+variable\s+"s2"\s+is\s+static,\s+thread-local\s+or\s+extern:\s+a\s+spec-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration|line 28: error:\s+variable\s+"s3"\s+is\s+static,\s+thread-local\s+or\s+extern:\s+a\s+spec-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration|line 34: error:\s+variable\s+"s4"\s+is\s+static,\s+thread-local\s+or\s+extern:\s+a\s+spec-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration)":
+  <-----------------------------------------------------------------------------
+  line 16: error: variable "s1" is static, thread-local or extern: a spec-only variable in a block must have automatic storage duration
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

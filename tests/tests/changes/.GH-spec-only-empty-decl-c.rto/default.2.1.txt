@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=2 --c23 Test_name.c
+"Test_name.c", line 20: warning: expected a declaration
+  [[edg::r_fn]];
+               ^
+
+"Test_name.c", line 20: error: attribute does not apply to any entity
+  [[edg::r_fn]];
+    ^
+
+1 error detected in the compilation of "Test_name.c".

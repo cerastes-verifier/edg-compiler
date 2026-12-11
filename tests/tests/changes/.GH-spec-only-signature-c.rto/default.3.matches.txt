@@ -1,0 +1,8 @@
+Matches for "(line 14: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 17: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 20: error:\s+attribute\s+does\s+not\s+apply\s+to\s+any\s+entity|line 23: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 26: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 29: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 33: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 37: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 40: error:\s+attribute\s+"edg::r_ghost"\s+does\s+not\s+apply\s+here|line 44: error:\s+expected\s+a\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 20: error: attribute does not apply to any entity
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=12 --c23 Test_name.c
+"Test_name.c", line 69: error: spec-only code cannot start with an attribute
+  [[edg::r_ghost([[gnu::unused]] int u11b = 1)]];
+                 ^
+
+"Test_name.c", line 69: warning: expected a declaration
+  [[edg::r_ghost([[gnu::unused]] int u11b = 1)]];
+                                                ^
+
+1 error detected in the compilation of "Test_name.c".

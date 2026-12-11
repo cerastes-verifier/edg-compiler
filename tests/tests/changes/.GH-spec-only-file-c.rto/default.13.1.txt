@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=13 --c23 Test_name.c
+"Test_name.c", line 52: error: expected a declaration
+  [[edg::r_ghost()]];
+                 ^
+
+"Test_name.c", line 52: warning: expected a declaration
+  [[edg::r_ghost()]];
+                    ^
+
+1 error detected in the compilation of "Test_name.c".

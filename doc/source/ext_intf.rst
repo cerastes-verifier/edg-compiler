@@ -5340,9 +5340,11 @@ without spec-only code does not have the variable).  The diagnostics about an
 ordinary variable are as before.
 
 A variable of spec-only code cannot have a class type (or an array of one) that
-is not trivial: a constructor and a destructor are called where the variable
-is declared and where its scope ends, in code that is not spec-only (the error
-that the variable has a class type that is not trivial).
+has a destructor that is not trivial: it is called where the variable's scope
+ends, in code that is not spec-only (the error that the variable has a class
+type with a non-trivial destructor).  A class with constructors and a trivial
+destructor is fine: the variable is constructed by the statement that
+initializes it, which is spec-only.
 
 Spec-only entities and statements are left out of the code that the back ends
 that generate code write (``--gen_c_file_name`` for C++ and the C that the

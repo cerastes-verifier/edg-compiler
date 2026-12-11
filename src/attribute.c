@@ -2992,16 +2992,19 @@ a_boolean spec_only_variable_type_is_ok(a_variable_ptr  vp)
 /*
 Return TRUE if the type of the variable, which spec-only code declares, can be
 the type of a spec-only variable: not a class type (or an array of one) that
-has a constructor or a destructor to be called (the front end makes the
-variable live for a scope and calls them when the scope ends, in code that is
-not spec-only, and that is not omitted from the program with the variable).
+has a destructor to be called.  The front end makes the variable live for a
+scope and calls the destructor when the scope ends, in code that is not
+spec-only (and that is not omitted from the program with the variable), and it
+builds the cleanup of the scope.  The constructor is no reason to refuse the
+type: the variable is constructed by the statement that initializes it, which
+is spec-only, and a constructor that the code calls is an ordinary routine.
 */
 {
   a_type_ptr  tp = skip_typerefs(vp->type);
 
   if (is_array_type(tp)) tp = underlying_array_element_type(tp);
   tp = skip_typerefs(tp);
-  return !is_class_struct_union_type(tp) || is_trivial_class(tp);
+  return !is_class_struct_union_type(tp) || !type_has_nontrivial_destructor(tp);
 }  /* spec_only_variable_type_is_ok */
 
 

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=15 --c23 Test_name.c
+"Test_name.c", line 93: error: function "lem15" has already been defined (previous definition at line 92)
+  void lem15(int n) { }
+       ^
+
+1 error detected in the compilation of "Test_name.c".

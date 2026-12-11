@@ -1,0 +1,118 @@
+Matches for "^  name:\s+file-scope id-name@X+: "lemma"\n(  .+\n)*?  attributes:\s+file-scope attribute@X+\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "lemma"
+    decl_position.seq:     18
+    decl_position.column:  21
+    identifier_range
+      start.seq:           18
+      start.column:        21
+      end.seq:             18
+      end.column:          25
+    specifiers_range
+      start.seq:           18
+      start.column:        16
+      end.seq:             18
+      end.column:          19
+    declarator_range
+      start.seq:           18
+      start.column:        21
+      end.seq:             18
+      end.column:          32
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    name_linkage:          C
+    attributes:            file-scope attribute@XXXXXXXX
+  next:
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+file-scope id-name@X+: "gv"\n(  .+\n)*?  attributes:\s+file-scope attribute@X+\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "gv"
+    decl_position.seq:     19
+    decl_position.column:  20
+    identifier_range
+      start.seq:           19
+      start.column:        20
+      end.seq:             19
+      end.column:          21
+    specifiers_range
+      start.seq:           19
+      start.column:        16
+      end.seq:             19
+      end.column:          18
+    declarator_range
+      start.seq:           19
+      start.column:        20
+      end.seq:             19
+      end.column:          21
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    name_linkage:          C
+    attributes:            file-scope attribute@XXXXXXXX
+  next:
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+(file|func)-scope id-name@X+: "real"\n(  .+\n)*?  attributes:\s+NULL\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "real"
+    decl_position.seq:     20
+    decl_position.column:  5
+    identifier_range
+      start.seq:           20
+      start.column:        5
+      end.seq:             20
+      end.column:          8
+    specifiers_range
+      start.seq:           20
+      start.column:        1
+      end.seq:             20
+      end.column:          3
+    declarator_range
+      start.seq:           20
+      start.column:        5
+      end.seq:             20
+      end.column:          8
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    name_linkage:          C
+    attributes:            NULL
+  next:
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+(file|func)-scope id-name@X+: "lemma"\n  decl_position\.seq:\s+18\n  decl_position\.column:\s+21\n":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "lemma"
+    decl_position.seq:     18
+    decl_position.column:  21
+  
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+(file|func)-scope id-name@X+: "gv"\n  decl_position\.seq:\s+19\n  decl_position\.column:\s+20\n":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "gv"
+    decl_position.seq:     19
+    decl_position.column:  20
+  
+  ----------------------------------------------------------------------------->
+Matches for "^kind:\s+registered\nnext:\s+NULL\nfamily:\s+std\nsyntactic_location:\s+prefix\nname:\s+file-scope other-text@X+: "r_ghost"\nnamespace_name:\s+file-scope other-text@X+: "edg"":
+  <-----------------------------------------------------------------------------
+  kind:                    registered
+  next:                    NULL
+  family:                  std
+  syntactic_location:      prefix
+  name:                    file-scope other-text@XXXXXXXX: "r_ghost"
+  namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  kind:                    registered
+  next:                    NULL
+  family:                  std
+  syntactic_location:      prefix
+  name:                    file-scope other-text@XXXXXXXX: "r_ghost"
+  namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+  ----------------------------------------------------------------------------->

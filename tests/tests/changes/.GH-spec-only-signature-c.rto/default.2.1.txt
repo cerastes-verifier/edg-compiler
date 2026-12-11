@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=2 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 17: error: attribute "edg::r_ghost" does not apply here
+  struct [[edg::r_ghost(int g)]] S2 { };
+           ^
+
+1 error detected in the compilation of "Test_name.c".

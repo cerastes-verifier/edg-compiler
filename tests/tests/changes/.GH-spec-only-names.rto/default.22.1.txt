@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=22 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 140: error: variable "g22" is spec-only: its name can only be used in spec-only code
+    X22<sizeof(g22)> x; (void)x;
+               ^
+
+1 error detected in the compilation of "Test_name.c".

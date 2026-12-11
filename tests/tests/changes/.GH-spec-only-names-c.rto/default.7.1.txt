@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=7 --c23 Test_name.c
+"Test_name.c", line 53: error: variable "g7" is spec-only: its name can only be used in spec-only code
+    int a[sizeof(g7)]; (void)a;
+                 ^
+
+1 error detected in the compilation of "Test_name.c".

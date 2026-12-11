@@ -1,0 +1,17 @@
+[GH #?]
+Spec-only code of a registered attribute is scanned at file and namespace scope
+
+A registered attribute whose signature is "(D)" (see ext_intf.rst) that stands
+alone in an attribute-declaration at file or namespace scope, in C23 as well
+as in C++, has its kept tokens scanned, once, as the next declaration of the
+scope:
+
+  [[edg::r_ghost(void lemma(int n) { })]];   // A function, as if written here.
+  [[edg::r_ghost(int gv = 3)]];              // A variable.
+
+What the code declares is the ordinary function or variable, at the positions
+of its own tokens, and is marked by a copy of the attribute.  The code must be
+the definition of one function or the declaration of one variable that was not
+declared before; anything else is an error ("spec-only code must be a
+declaration of variables, an expression or a function definition"), and so
+are two attributes with spec-only code on one attribute-declaration.

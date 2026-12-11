@@ -1,0 +1,4 @@
+Matches for "(line 14:\s+warning:\s+variable\s+"o1"\s+was\s+declared\s+but\s+never\s+referenced|line 21:\s+warning:\s+variable\s+"o2"\s+was\s+set\s+but\s+never\s+used|line 29:\s+warning:\s+transfer\s+of\s+control\s+bypasses\s+initialization\s+of:)":
+  <-----------------------------------------------------------------------------
+  line 29: warning: transfer of control bypasses initialization of:
+  ----------------------------------------------------------------------------->

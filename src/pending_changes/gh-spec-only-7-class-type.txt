@@ -1,0 +1,18 @@
+[GH #?]
+A spec-only variable can have a class type with a trivial destructor
+
+The class type of a variable that the spec-only code of a registered attribute
+declares (or the element type of its array type) is accepted when its
+destructor is trivial, whatever its constructors are (the previous change
+required a trivial class, which refused every class that has a constructor
+that the user writes).  The front end builds a call of the destructor at the
+end of the variable's scope, and the cleanup of the scope, outside the spec-only
+code, so a class with a non-trivial destructor is still an error; the
+construction is in the statement that initializes the variable, which is
+spec-only.
+
+  struct S { S(); explicit S(int); };         // constructors declared only
+  int f(int x) {
+    [[edg::r_ghost(S s = S(x))]];             // accepted: nothing is generated
+    return x;
+  }

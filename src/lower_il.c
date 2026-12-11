@@ -20455,7 +20455,10 @@ Do IL lowering of the indicated statement and everything under it.
   unsigned long      checksum = 0;
 #endif /* DEBUG */
 
-  if (statement != NULL) {
+  if (statement != NULL && statement_is_spec_only(statement)) {
+    /* A spec-only statement is not part of the program: it is not lowered,
+       and the back ends do not generate it. */
+  } else if (statement != NULL) {
     a_statement_ptr saved_pending_stmk_init_statements =
                                                   pending_stmk_init_statements;
     pending_stmk_init_statements = NULL;

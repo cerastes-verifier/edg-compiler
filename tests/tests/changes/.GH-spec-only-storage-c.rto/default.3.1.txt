@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c23 Test_name.c
+"Test_name.c", line 28: error: variable "s3" is static, thread-local or extern: a spec-only variable in a block must have automatic storage duration
+    [[edg::r_ghost(static thread_local int s3 = 4)]];
+      ^
+
+1 error detected in the compilation of "Test_name.c".

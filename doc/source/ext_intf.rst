@@ -5251,6 +5251,121 @@ also when there is no name for the result, so the form of the references does
 not depend on it.  The result type is substituted in the instances of a
 template like the parameter types.
 
+A signature that is ``"(D)"`` (the code ``D`` can only be the sole argument,
+and it is not optional) makes the argument of the attribute *spec-only code*: a
+declaration of variables, an expression or a function definition, for a program
+that embeds the front end and keeps code that is part of a specification, and
+not of the program that is compiled.  The macro ``EDG_SPEC_ONLY_ATTRIBUTES``
+(in ``attribute.h``) tells a program that the front end has it.  The tokens of
+the argument (up to the right parenthesis that closes the argument list, with
+nested parentheses, brackets and braces) are kept, as tokens with their own
+positions, and not scanned as an argument.  They are scanned later, once, as
+the declaration or statement that they are, where the attribute stands alone
+(see below).  An attribute whose code has not been scanned (the attribute is
+written on a declaration, a class, a parameter, a function or a statement that
+is not a null statement, say) does not apply to any entity: it is the error
+that the attribute does not apply there.  The target of the attribute names the
+entities that its copies are attached to (see below): ``"r|v|s"``.
+
+The attribute stands alone in an attribute-declaration at file or namespace
+scope (``[[ns::a(code)]];``, in C23 as well as in C++, where a lone attribute
+is otherwise an empty declaration).  The tokens are then scanned, once, as the
+next declaration of the scope, as if they were written there, so that what they
+declare is the ordinary function or variable that it is, in the scope, at the
+positions of its own tokens (the position of a diagnostic in them is that of
+the token).  The code must be the definition of one function or the declaration
+of one variable that was not declared before: anything else (a ``typedef``, a
+declaration of a type, with or without a variable, a using-directive, a
+namespace, a linkage specification, a template, ``static_assert``, ``asm``, a
+declaration of a function that is not defined, two declarators, an expression
+that is not a declaration, two declarations) is the error that spec-only code
+must be a declaration of variables, an expression or a function definition (or
+the error of the declaration or of the extra tokens), and so is the declaration
+of a name that was declared before.  What the code declares is marked by a copy
+of the attribute, attached to the function or the variable like an attribute
+written in front of it.  Two attributes with spec-only code on one
+attribute-declaration are an error, and in a class the attribute-declaration is
+as for any attribute (``attributes ignored here``).
+
+The attribute also stands alone as a null statement (``[[ns::a(code)]];``)
+directly in a compound statement, a block of a function (also the body of a
+``switch``, of a ``try``, of a lambda, after a label), in C23 as well as in
+C++.  The null statement is then replaced by the code, scanned as the next
+statement of the block: an expression becomes an expression statement and the
+declaration of a variable becomes a declaration statement, the ordinary ones, at
+the positions of the tokens.  The statement is marked by a copy of the
+attribute, on the expression statement and on the variable (the declaration
+statement and the statement that initializes the variable have none: a program
+that reads the IL finds the variable by the entity that the declaration
+statement declares).  The code must be one expression, or the declaration of one
+variable with at most one declarator, that is not a structured binding and does
+not define a type: anything else (a declaration of a type, of a function or with
+two declarators, a statement that is not an expression, a label, a compound
+statement, ``return``, two statements) is the error that spec-only code must be a
+declaration of variables, an expression or a function definition (or the error
+of the extra tokens).  The code cannot start with an attribute, here and at file scope (the
+attributes in front of a statement are scanned apart from the attribute that
+marks it).  The attribute is not
+spec-only code where it is the body of ``if``, ``else``, a loop (its code would
+be the body to another compiler: an error that the code cannot be the body of a
+statement), in the initialization statement of ``for``, on a statement that is
+not a null statement, and in a template or in the instance of one (the error
+that the code cannot be in a template).
+
+The name of an entity that spec-only code declares (the marked functions and
+variables) can only be used in spec-only code and in the arguments of
+registered attributes (which are spec-only code too: a contract can name a
+variable or a function that is spec-only).  Anywhere else it is an error that
+the entity is spec-only and its name can only be used in spec-only code, in
+every context, the unevaluated and constant ones included (``sizeof``,
+``decltype``, ``noexcept``, ``typeof``, ``_Generic``, an array bound, a
+``case`` label, ``static_assert``, a template argument, a default argument, a
+lambda's capture and body, the address of a function, an overloaded call that
+resolves to a spec-only function, a call found by argument-dependent lookup or
+through a using-declaration, and the body of a function template when it is
+instantiated): the error is where the front end builds the expression that
+names the entity (the primary expression, and the six routines of ``il.c`` that
+build the node of a variable or a function), and a name that is found and not
+used builds none (a using-declaration alone).  A declaration in code of an
+entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
+declaration of a lemma) is an error too.
+
+Nothing is said about a spec-only variable or function that nothing in the
+code refers to (the warnings that a variable or function is declared but never
+referenced or is set but never used: its uses are in spec-only code), and a
+jump over the initialization of a spec-only variable (to a ``case`` label of a
+``switch`` or by a ``goto``) is not the warning or the error that a transfer of
+control bypasses the initialization of a variable (the program that is compiled
+without spec-only code does not have the variable).  The diagnostics about an
+ordinary variable are as before.
+
+A variable of spec-only code cannot have a class type (or an array of one) that
+has a destructor that is not trivial: it is called where the variable's scope
+ends, in code that is not spec-only (the error that the variable has a class
+type with a non-trivial destructor).  A class with constructors and a trivial
+destructor is fine: the variable is constructed by the statement that
+initializes it, which is spec-only.
+
+A variable of spec-only code in a block has automatic storage duration: a
+``static``, ``thread_local`` or ``extern`` one is an error (the error that the
+variable is static, thread-local or extern), whatever its initializer is.
+Variables of file and namespace scope can have any storage, and a function
+that spec-only code defines can have static variables of its own.
+
+Spec-only entities and statements are left out of the code that the back ends
+that generate code write (``--gen_c_file_name`` for C++ and the C that the
+front end generates): the functions, the variables (their declaration and the
+statement that initializes them) and the statements that are marked.  The IL
+lowering does not lower them (the macros ``ignore_routine_in_back_end`` and
+``ignore_variable_in_back_end`` of ``il.h`` are true for them, and
+``statement_is_spec_only`` is true for a marked statement and for the statement
+that initializes a spec-only variable).  The generator of C++, which follows
+the source sequence list, generates them and discards the output, so that its
+checks and its position in the list are the same.  A program that embeds the
+front end and has another back end finds them the same way: by the routine,
+variable or statement for which ``routine_is_spec_only``,
+``variable_is_spec_only`` or ``statement_is_spec_only`` is true.
+
 The front end treats a registered attribute more strictly than the attributes
 it defines:
 

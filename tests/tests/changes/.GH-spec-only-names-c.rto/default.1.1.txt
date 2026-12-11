@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=1 --c23 Test_name.c
+"Test_name.c", line 17: error: variable "g1" is spec-only: its name can only be used in spec-only code
+    unsigned long z = sizeof g1; (void)z;
+                             ^
+
+1 error detected in the compilation of "Test_name.c".

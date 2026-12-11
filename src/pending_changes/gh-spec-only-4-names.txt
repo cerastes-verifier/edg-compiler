@@ -1,0 +1,18 @@
+[GH #?]
+The name of a spec-only entity can only be used in spec-only code
+
+The name of a function or variable that the spec-only code of a registered
+attribute declares (see ext_intf.rst) can only be used in spec-only code and in
+the arguments of registered attributes:
+
+  [[edg::r_ghost(int g = 0)]];
+  int f() [[edg::r_pre(g == 0)]];       // Fine: an argument of an attribute.
+  unsigned long n = sizeof g;           // Error: variable "g" is spec-only:
+                                        // its name can only be used in
+                                        // spec-only code
+
+Every context is an error, unevaluated and constant ones included (sizeof,
+decltype, an array bound, a template argument, a default argument, a lambda
+capture, an overloaded call that resolves to a spec-only function): the error
+is where the front end builds the expression.  An ordinary declaration of a
+spec-only entity is an error too.

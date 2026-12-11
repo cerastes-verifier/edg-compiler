@@ -1,0 +1,17 @@
+[GH #?]
+Spec-only code of a registered attribute is scanned in a block
+
+A registered attribute whose signature is "(D)" (see ext_intf.rst) on a null
+statement directly in a block of a function, in C23 as well as in C++, has its
+kept tokens scanned, once, as the next statement of the block:
+
+  void f(int x) {
+    [[edg::r_ghost(int g = x)]];   // A local variable, as if written here.
+    [[edg::r_ghost(g = g + 1)]];   // An expression statement.
+  }
+
+An expression statement and a variable are the ordinary ones, at the positions
+of their own tokens, and are marked by a copy of the attribute.  The code must
+be one expression or the declaration of one variable; anything else is an
+error.  The attribute is an error as the body of if, else or a loop, and in a
+template.

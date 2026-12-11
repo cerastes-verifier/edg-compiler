@@ -1010,6 +1010,11 @@ that is being generated.
           }  /* if */
           severity = es_error;
         }  /* if */
+        if (vp != NULL && variable_is_spec_only(vp)) {
+          /* The program that is compiled without spec-only code does not have
+             the variable. */
+          severity = es_none;
+        }  /* if */
         if (severity != es_none) {
           if (severity != *prev_severity) {
             if (*prev_severity != es_none) end_diagnostic(*prev_dp);
@@ -1565,6 +1570,19 @@ stack -- i.e., between calls of push_stmt_stack and pop_stmt_stack.
   ((sp)->variant.block.extra_info->lifetime != NULL)
 
 
+/*
+The statements that the spec-only code of an attribute adds to the statement
+sequence at the depth of the statement stack where the code is scanned, when
+there is such a scan (see begin_spec_only_statement): their number and the first of them.
+*/
+#define MAX_SPEC_ONLY_STMTS 2
+STATIC_THREAD int
+		spec_only_stmt_depth = -1;
+STATIC_THREAD unsigned int
+		spec_only_stmt_count;
+STATIC_THREAD a_statement_ptr
+		spec_only_stmts[MAX_SPEC_ONLY_STMTS];
+
 static void add_statement_list(a_statement_ptr  sp,
                                a_boolean        reachable)
 /*
@@ -1592,6 +1610,16 @@ should be set to TRUE.
   }  /* if */
 #endif /* CHECKING */
   sssep = &struct_stmt_stack_top();
+  if (depth_stmt_stack == spec_only_stmt_depth) {
+    /* The statements that spec-only code adds are counted (see
+       finish_spec_only_statement). */
+    for (temp_stmt = sp; temp_stmt != NULL; temp_stmt = temp_stmt->next) {
+      if (spec_only_stmt_count < MAX_SPEC_ONLY_STMTS) {
+        spec_only_stmts[spec_only_stmt_count] = temp_stmt;
+      }  /* if */
+      ++spec_only_stmt_count;
+    }  /* for */
+  }  /* if */
   statement_list_allowed = FALSE;
   if (sssep->extra_block != NULL) {
     /* An extra block statement has already been added under the primary
@@ -7515,6 +7543,11 @@ generated.
         }  /* if */
         severity = es_error;
       }  /* if */
+      if (vp != NULL && variable_is_spec_only(vp)) {
+        /* The program that is compiled without spec-only code does not have
+           the variable. */
+        severity = es_none;
+      }  /* if */
       if (severity != es_none) {
         if (severity != *prev_severity) {
           if (*prev_severity != es_none) end_diagnostic(*prev_dp);
@@ -9207,6 +9240,155 @@ Parse a statement of the form
 
 #endif /* UPC_EXTENSIONS_ALLOWED */
 
+typedef struct a_spec_only_stmt_state {
+  int              saved_depth;
+  unsigned int     saved_count;
+  a_statement_ptr  saved_stmts[MAX_SPEC_ONLY_STMTS];
+  unsigned long    errors_before;
+} a_spec_only_stmt_state;
+
+
+static void begin_spec_only_statement(an_attribute_ptr          spec_only_ap,
+                                      a_spec_only_stmt_state    *state)
+/*
+The spec-only code of the attribute spec_only_ap is about to be scanned as the
+next statement of the block (by statement()).  Mark what it declares or does by
+a copy of the attribute (as if the code had its attribute in front of it), and
+start counting the statements that it adds.
+*/
+{
+  unsigned int  i;
+
+  state->saved_depth = spec_only_stmt_depth;
+  state->saved_count = spec_only_stmt_count;
+  for (i = 0; i < MAX_SPEC_ONLY_STMTS; ++i) {
+    state->saved_stmts[i] = spec_only_stmts[i];
+    spec_only_stmts[i] = NULL;
+  }  /* for */
+  state->errors_before = diagnostic_counters.total.all_error_types();
+  spec_only_stmt_depth = depth_stmt_stack;
+  spec_only_stmt_count = 0;
+  enter_spec_only_code();
+  struct_stmt_stack_top().prefix_attributes =
+                                      spec_only_attribute_copy(spec_only_ap);
+}  /* begin_spec_only_statement */
+
+
+static a_boolean finish_spec_only_statement(
+                                       an_attribute_ptr          spec_only_ap,
+                                       a_spec_only_stmt_state    *state)
+/*
+The statement scanned from the spec-only code of the attribute spec_only_ap
+(see begin_spec_only_statement) has been scanned.  It must have been one
+expression statement or the declaration of one variable that has the copy of
+the attribute, with the statement that initializes it (not a declaration of a
+type, of a function, with another declarator, a label, a statement of another
+kind, and not two statements):
+otherwise issue the error that spec-only code must be a declaration of
+variables, an expression or a function definition, unless an error was issued
+for the code already.  Return TRUE if an error was issued for the code.
+*/
+{
+  a_boolean        diagnosed = diagnostic_counters.total.all_error_types() !=
+                                                            state->errors_before;
+  a_boolean        ok = FALSE;
+  a_statement_ptr  sp = spec_only_stmts[0];
+  unsigned int     i;
+
+  if (spec_only_stmt_count == 1 && sp != NULL &&
+      sp->kind == (a_statement_kind)stmk_expr) {
+    ok = attributes_are_spec_only(sp->attributes);
+  } else if (sp != NULL && sp->kind == (a_statement_kind)stmk_decl &&
+             (spec_only_stmt_count == 1 ||
+              (spec_only_stmt_count == 2 &&
+               spec_only_stmts[1]->kind == (a_statement_kind)stmk_init))) {
+    /* The declaration of a variable, and the statement that initializes it. */
+    an_il_entity_list_entry_ptr  ielep = sp->variant.decl.entities;
+    ok = ielep != NULL && ielep->next == NULL &&
+         ielep->entity.kind == iek_variable &&
+         variable_is_spec_only((a_variable_ptr)ielep->entity.ptr) &&
+         /* The bindings of a structured binding are variables of their own
+            that the copy of the attribute does not mark. */
+         !((a_variable_ptr)ielep->entity.ptr)->is_struct_binding_container;
+    if (ok && !spec_only_variable_type_is_ok(
+                                   (a_variable_ptr)ielep->entity.ptr)) {
+      /* The variable would be constructed and destroyed in code that is not
+         spec-only. */
+      a_variable_ptr  vp = (a_variable_ptr)ielep->entity.ptr;
+      pos_sy_error(ec_spec_only_class_type, &spec_only_ap->position,
+                   symbol_for(vp));
+      diagnosed = TRUE;
+      ok = FALSE;
+    } else if (ok && !spec_only_block_variable_storage_is_ok(
+                                   (a_variable_ptr)ielep->entity.ptr)) {
+      /* A variable that is static, thread-local or extern is not local to the
+         code (see spec_only_block_variable_storage_is_ok). */
+      a_variable_ptr  vp = (a_variable_ptr)ielep->entity.ptr;
+      pos_sy_error(ec_spec_only_static_local, &spec_only_ap->position,
+                   symbol_for(vp));
+      diagnosed = TRUE;
+      ok = FALSE;
+    }  /* if */
+  }  /* if */
+  if (struct_stmt_stack_top().prefix_attributes != NULL) {
+    /* The copy of the attribute was not used: it did not apply. */
+    account_for_registered_attributes(struct_stmt_stack_top().prefix_attributes);
+    struct_stmt_stack_top().prefix_attributes = NULL;
+    ok = FALSE;
+  }  /* if */
+  if (!ok && !diagnosed) {
+    pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
+    diagnosed = TRUE;
+  }  /* if */
+  leave_spec_only_code();
+  spec_only_stmt_depth = state->saved_depth;
+  spec_only_stmt_count = state->saved_count;
+  for (i = 0; i < MAX_SPEC_ONLY_STMTS; ++i) {
+    spec_only_stmts[i] = state->saved_stmts[i];
+  }  /* for */
+  return diagnosed;
+}  /* finish_spec_only_statement */
+
+
+static a_boolean spec_only_null_statement(a_boolean is_dependent_statement)
+/*
+The current token is the semicolon of a null statement.  If an attribute with
+spec-only code (see attribute.c) is on it, queue the code to be scanned as the
+next statement of the enclosing block (a statement that is not the dependent
+statement of another statement), skip the semicolon, add no statement and
+return TRUE.  Otherwise return FALSE.  (A second attribute with spec-only code
+on the statement is diagnosed.)
+*/
+{
+  a_boolean         result = FALSE;
+  a_token_cache     *cache = NULL, *other_cache = NULL;
+  a_seq_number      first_seq = 0, other_first_seq = 0;
+  an_attribute_ptr  ap = extract_spec_only_attribute(
+                              &struct_stmt_stack_top().prefix_attributes,
+                              &cache, &first_seq);
+  an_attribute_ptr  other_ap;
+
+  if (ap != NULL) {
+    while ((other_ap = extract_spec_only_attribute(
+                              &struct_stmt_stack_top().prefix_attributes,
+                              &other_cache, &other_first_seq)) != NULL) {
+      report_spec_only_attribute_error(ec_spec_only_two_attributes, other_ap);
+    }  /* while */
+    if (is_dependent_statement) {
+      report_spec_only_attribute_error(ec_spec_only_dependent_statement, ap);
+    } else if (queue_spec_only_code(ap, cache, first_seq, /*in_block=*/TRUE)) {
+      cannot_bind_to_curr_construct();
+      (void)get_token();
+      /* No statement is added here, which would end the use of the position of
+         the start of this statement (a variable of statement). */
+      struct_stmt_stack_top().p_start_pos = NULL;
+      result = TRUE;
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* spec_only_null_statement */
+
+
 static void statement(a_boolean is_dependent_statement,
                       a_boolean marked_as_gnu_extension)
 /*
@@ -9263,7 +9445,9 @@ rescan_statement:
   switch(curr_token) {
     case tok_semicolon:
       /* Empty statement (part of expression-statement, 3.6.3). */
-      empty_statement(/*compiler_generated=*/FALSE);
+      if (!spec_only_null_statement(is_dependent_statement)) {
+        empty_statement(/*compiler_generated=*/FALSE);
+      }  /* if */
       can_appear_in_constexpr_body = TRUE;
       break;
     case tok_lbrace:
@@ -9818,7 +10002,11 @@ is being parsed within the context of the __extension__ keyword.
     if (!C_mode()) {
       /* In C++ mode, where declarations can be interspersed with
          executable statements, statement() handles declarations, too. */
-      a_boolean  injected_stmt = FALSE;
+      a_boolean         injected_stmt = FALSE;
+      an_attribute_ptr  spec_only_ap = NULL;
+      a_seq_number      spec_only_first_seq = 0;
+      a_spec_only_stmt_state  spec_only_state;
+      a_boolean         spec_only_diagnosed = FALSE;
       if (scope_stack_top().injections != NULL) {
         /* If there are pending injections at this level, inject the tokens
            for the next one now. */
@@ -9827,12 +10015,21 @@ is being parsed within the context of the __extension__ keyword.
         rescan_persistent_reusable_cache((a_token_cache*)tsp->token_cache);
         scope_stack_top().injections = ielep->next;
         injected_stmt = TRUE;
+        spec_only_ap = spec_only_attribute_of_injection(tsp->token_cache,
+                                                        &spec_only_first_seq);
+      }  /* if */
+      if (spec_only_ap != NULL) {
+        begin_spec_only_statement(spec_only_ap, &spec_only_state);
       }  /* if */
       statement(/*is_dependent_statement=*/FALSE, marked_as_gnu_extension);
+      if (spec_only_ap != NULL) {
+        spec_only_diagnosed = finish_spec_only_statement(spec_only_ap,
+                                                         &spec_only_state);
+      }  /* if */
       if (injected_stmt) {
         /* The statement we just saw was injected.  The next token should be
            the cache terminator. */
-        if (curr_token != tok_end_of_source) {
+        if (curr_token != tok_end_of_source && !spec_only_diagnosed) {
           pos_error(ec_extraneous_injected_statement_tokens, &pos_curr_token);
         }  /* if */
         flush_past_token_cache_terminator();
@@ -9843,6 +10040,25 @@ is being parsed within the context of the __extension__ keyword.
          have to check for ident followed by ":".  In C99 and GNU C modes,
          declarations may be interspersed with statements. */
       a_source_position  gnu_extension_pos;
+      a_boolean          injected_stmt = FALSE;
+      an_attribute_ptr   spec_only_ap = NULL;
+      a_seq_number       spec_only_first_seq = 0;
+      a_spec_only_stmt_state  spec_only_state;
+      a_boolean          spec_only_diagnosed = FALSE;
+      if (scope_stack_top().injections != NULL) {
+        /* Pending injections at this level (spec-only code): inject the tokens
+           for the next one now. */
+        an_il_entity_list_entry  *ielep = scope_stack_top().injections;
+        a_token_sequence         *tsp = (a_token_sequence*)ielep->entity.ptr;
+        rescan_persistent_reusable_cache((a_token_cache*)tsp->token_cache);
+        scope_stack_top().injections = ielep->next;
+        injected_stmt = TRUE;
+        spec_only_ap = spec_only_attribute_of_injection(tsp->token_cache,
+                                                        &spec_only_first_seq);
+        if (spec_only_ap != NULL) {
+          begin_spec_only_statement(spec_only_ap, &spec_only_state);
+        }  /* if */
+      }  /* if */
       if (curr_token == tok_extension) {
         /* Record the presence of the __extension__ keyword and ensure that
            its position will be used as the starting position of the
@@ -9889,6 +10105,18 @@ is being parsed within the context of the __extension__ keyword.
         /* Scan a statement. */
         any_statements = TRUE;
         statement(/*is_dependent_statement=*/FALSE, marked_as_gnu_extension);
+      }  /* if */
+      if (spec_only_ap != NULL) {
+        spec_only_diagnosed = finish_spec_only_statement(spec_only_ap,
+                                                         &spec_only_state);
+      }  /* if */
+      if (injected_stmt) {
+        /* The statement we just saw was injected.  The next token should be
+           the cache terminator. */
+        if (curr_token != tok_end_of_source && !spec_only_diagnosed) {
+          pos_error(ec_extraneous_injected_statement_tokens, &pos_curr_token);
+        }  /* if */
+        flush_past_token_cache_terminator();
       }  /* if */
     }  /* if */
   }  /* while */

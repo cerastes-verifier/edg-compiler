@@ -1,0 +1,22 @@
+[GH #?]
+Spec-only code is left out of the code that the back ends generate
+
+The functions, variables and statements that the spec-only code of a
+registered attribute declares (see ext_intf.rst) are not in the program that
+the C and C++ generating back ends write, and IL lowering does not lower them:
+the macros ignore_routine_in_back_end and ignore_variable_in_back_end are true
+for them, and so is statement_is_spec_only for the statements, the statement
+that initializes a spec-only variable included.  The back end for C++ follows
+the source sequence list and generates them to output that it discards.
+
+  int sink = 0;
+  [[edg::r_ghost(void bad(int n) { sink = n; })]];
+  int main() {
+    [[edg::r_ghost(int g = 4)]];
+    [[edg::r_ghost(bad(g))]];
+    return sink;                    // The generated program returns 0.
+  }
+
+A variable of spec-only code cannot have a class type with a constructor or a
+destructor (it is an error): they would be called in code that is not
+spec-only.

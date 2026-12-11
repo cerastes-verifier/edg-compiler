@@ -1,0 +1,158 @@
+Matches for "^  name:\s+func-scope id-name@X+: "g"\n(    .+\n|  .+\n)*?  attributes:\s+file-scope attribute@X+\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  func-scope id-name@XXXXXXXX: "g"
+    decl_position.seq:     25
+    decl_position.column:  22
+    identifier_range
+      start.seq:           25
+      start.column:        22
+      end.seq:             25
+      end.column:          22
+    specifiers_range
+      start.seq:           25
+      start.column:        18
+      end.seq:             25
+      end.column:          20
+    declarator_range
+      start.seq:           25
+      start.column:        22
+      end.seq:             25
+      end.column:          22
+    extra_positions:       NULL
+    parent_scope:          func-scope scope@XXXXXXXX
+    enclosing_routine:     file-scope routine@XXXXXXXX: f
+    referenced:            TRUE
+    needed:                TRUE
+    is_local_to_function:  TRUE
+    name_linkage:          no
+    attributes:            file-scope attribute@XXXXXXXX
+  next:
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+func-scope id-name@X+: "h"\n(    .+\n|  .+\n)*?  attributes:\s+file-scope attribute@X+\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  func-scope id-name@XXXXXXXX: "h"
+    decl_position.seq:     29
+    decl_position.column:  24
+    identifier_range
+      start.seq:           29
+      start.column:        24
+      end.seq:             29
+      end.column:          24
+    specifiers_range
+      start.seq:           29
+      start.column:        20
+      end.seq:             29
+      end.column:          22
+    declarator_range
+      start.seq:           29
+      start.column:        24
+      end.seq:             29
+      end.column:          24
+    extra_positions:       NULL
+    parent_scope:          func-scope scope@XXXXXXXX
+    enclosing_routine:     file-scope routine@XXXXXXXX: f
+    referenced:            TRUE
+    needed:                TRUE
+    is_local_to_function:  TRUE
+    name_linkage:          no
+    attributes:            file-scope attribute@XXXXXXXX
+  next:
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+(file|func)-scope id-name@X+: "g"\n  decl_position\.seq:\s+25\n  decl_position\.column:\s+22\n":
+  <-----------------------------------------------------------------------------
+    name:                  func-scope id-name@XXXXXXXX: "g"
+    decl_position.seq:     25
+    decl_position.column:  22
+  
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+(file|func)-scope id-name@X+: "h"\n  decl_position\.seq:\s+29\n  decl_position\.column:\s+24\n":
+  <-----------------------------------------------------------------------------
+    name:                  func-scope id-name@XXXXXXXX: "h"
+    decl_position.seq:     29
+    decl_position.column:  24
+  
+  ----------------------------------------------------------------------------->
+Matches for "^position\.seq:\s+25\nposition\.column:\s+18\nend_position\.seq:\s+25\nend_position\.column:\s+27\nnext:.*\nparent:.*\nattributes:\s+NULL\n(has_associated_pragma:.*\n)?kind:\s+stmk_decl":
+  <-----------------------------------------------------------------------------
+  position.seq:            25
+  position.column:         18
+  end_position.seq:        25
+  end_position.column:     27
+  next:                    func-scope statement@XXXXXXXX
+  parent:                  func-scope statement@XXXXXXXX
+  attributes:              NULL
+  kind:                    stmk_decl
+  ----------------------------------------------------------------------------->
+Matches for "^position\.seq:\s+29\nposition\.column:\s+20\nend_position\.seq:\s+29\nend_position\.column:\s+29\nnext:.*\nparent:.*\nattributes:\s+NULL\n(has_associated_pragma:.*\n)?kind:\s+stmk_decl":
+  <-----------------------------------------------------------------------------
+  position.seq:            29
+  position.column:         20
+  end_position.seq:        29
+  end_position.column:     29
+  next:                    func-scope statement@XXXXXXXX
+  parent:                  func-scope statement@XXXXXXXX
+  attributes:              NULL
+  kind:                    stmk_decl
+  ----------------------------------------------------------------------------->
+Matches for "^position\.seq:\s+26\nposition\.column:\s+18\nend_position\.seq:\s+26\nend_position\.column:\s+27\nnext:.*\nparent:.*\nattributes:\s+file-scope attribute@X+\n(has_associated_pragma:.*\n)?kind:\s+stmk_expr":
+  <-----------------------------------------------------------------------------
+  position.seq:            26
+  position.column:         18
+  end_position.seq:        26
+  end_position.column:     27
+  next:                    func-scope statement@XXXXXXXX
+  parent:                  func-scope statement@XXXXXXXX
+  attributes:              file-scope attribute@XXXXXXXX
+  kind:                    stmk_expr
+  ----------------------------------------------------------------------------->
+Matches for "^position\.seq:\s+27\nposition\.column:\s+18\nend_position\.seq:\s+27\nend_position\.column:\s+26\nnext:.*\nparent:.*\nattributes:\s+file-scope attribute@X+\n(has_associated_pragma:.*\n)?kind:\s+stmk_expr":
+  <-----------------------------------------------------------------------------
+  position.seq:            27
+  position.column:         18
+  end_position.seq:        27
+  end_position.column:     26
+  next:                    func-scope statement@XXXXXXXX
+  parent:                  func-scope statement@XXXXXXXX
+  attributes:              file-scope attribute@XXXXXXXX
+  kind:                    stmk_expr
+  ----------------------------------------------------------------------------->
+Matches for "^position\.seq:\s+33\nposition\.column:\s+22\nend_position\.seq:\s+33\nend_position\.column:\s+27\nnext:.*\nparent:.*\nattributes:\s+file-scope attribute@X+\n(has_associated_pragma:.*\n)?kind:\s+stmk_expr":
+  <-----------------------------------------------------------------------------
+  position.seq:            33
+  position.column:         22
+  end_position.seq:        33
+  end_position.column:     27
+  next:                    func-scope statement@XXXXXXXX
+  parent:                  func-scope statement@XXXXXXXX
+  attributes:              file-scope attribute@XXXXXXXX
+  kind:                    stmk_expr
+  ----------------------------------------------------------------------------->
+Matches for "^  name:\s+file-scope id-name@X+: "lemma"\n(  .+\n)*?  attributes:\s+file-scope attribute@X+\nnext:":
+  <-----------------------------------------------------------------------------
+    name:                  file-scope id-name@XXXXXXXX: "lemma"
+    decl_position.seq:     23
+    decl_position.column:  21
+    identifier_range
+      start.seq:           23
+      start.column:        21
+      end.seq:             23
+      end.column:          25
+    specifiers_range
+      start.seq:           23
+      start.column:        16
+      end.seq:             23
+      end.column:          19
+    declarator_range
+      start.seq:           23
+      start.column:        21
+      end.seq:             23
+      end.column:          32
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    name_linkage:          C++
+    attributes:            file-scope attribute@XXXXXXXX
+  next:
+  ----------------------------------------------------------------------------->

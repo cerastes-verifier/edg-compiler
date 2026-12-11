@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=17 --c23 Test_name.c
+"Test_name.c", line 106: error: variable "g17" is spec-only: its name can only be used in spec-only code
+      x = g17;
+          ^
+
+1 error detected in the compilation of "Test_name.c".

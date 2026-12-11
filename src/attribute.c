@@ -144,6 +144,12 @@ typedef struct an_attr_descr {
 			          object of the type that the function returns).
 			          In either case a function parameter is a
 			          parameter of the level above.
+			     "D": spec-only code: a declaration of variables, an
+			          expression or a function definition, kept as
+			          tokens and scanned once where the attribute
+			          stands (see EDG_SPEC_ONLY_ATTRIBUTES in
+			          attribute.h); only for a registered attribute,
+			          and only as the sole argument: "(D)"
 			     "X": an unevaluated expression
 			     "Xc": an unevaluated conditional-expression
 			     "Xe": an evaluated expression
@@ -1598,6 +1604,11 @@ that can be used in a registration.
             if (*p == 'e') ++p;
             if (*p == 'b') ++p;
             break;
+          case 'D':
+            /* A declaration, an expression or a function definition
+               (spec-only code): the only argument, and not optional. */
+            if (!first || *p != ')' || *sig == '?') ok = FALSE;
+            break;
           case 'n':
           case 't':
           case '*':
@@ -2793,6 +2804,389 @@ such cases an error is issued and ap->kind is set to ak_unrecognized.
 }  /* scan_attr_remaining_arg_tokens */
 
 
+/*
+Spec-only code.  A registered attribute whose signature is "(D)" has as its
+argument a declaration of variables, an expression or a function definition.
+Its tokens are kept in a token cache when the attribute is scanned, so that
+they can be scanned later, once, as the declaration or statement that they
+are (in the scope where the attribute stands), and not as an argument.  Until
+that happens the attribute is "pending", and it cannot be applied to anything.
+*/
+typedef struct a_spec_only_arg *a_spec_only_arg_ptr;
+typedef struct a_spec_only_arg {
+  a_spec_only_arg_ptr
+		next;
+  an_attribute_ptr
+		ap;	/* The attribute (only to be compared). */
+  a_token_cache	*cache;	/* The tokens, terminated by a ";" and an
+			   end-of-source token. */
+  a_seq_number	first_seq;
+			/* The sequence number of the first token. */
+} a_spec_only_arg;
+
+STATIC_THREAD a_spec_only_arg_ptr
+		pending_spec_only_args;
+			/* The attributes with kept tokens not scanned yet. */
+STATIC_THREAD unsigned int
+		spec_only_code_depth;
+			/* Nonzero while spec-only code or an argument of a
+			   registered attribute is being scanned. */
+
+
+static an_attribute_arg_ptr scan_attr_spec_only_arg(an_attribute_ptr ap)
+/*
+Keep the tokens up to the right parenthesis that ends the argument list of the
+given attribute (whose signature is "(D)") and return an aak_empty argument
+that holds the position of the first.
+*/
+{
+  an_attribute_arg_ptr  aap = alloc_attribute_arg();
+  a_token_set_array     stop_tokens;
+  a_token_cache         *cache = new_fe<a_token_cache>(/*is_reusable=*/TRUE);
+  a_spec_only_arg_ptr   sap;
+
+  a_boolean             starts_with_attribute =
+                    std_attribute_tokens_next() || curr_token == tok_alignas ||
+                    curr_token == tok_attribute ||
+                    (curr_token == tok_declspec && ms_declspec_attributes_enabled);
+
+  aap->kind = (an_attribute_arg_kind)aak_empty;
+  aap->position = pos_curr_token;
+  clear_token_set_array(stop_tokens);
+  incr_token_set_array_element(stop_tokens, tok_rparen);
+  cache_token_stream(cache, stop_tokens);
+  if (cache->is_empty()) {
+    pos_error(ec_exp_declaration, &pos_curr_token);
+    make_attr_unrecognized(ap);
+  } else if (starts_with_attribute) {
+    /* The attributes that start a declaration or a statement are scanned
+       apart from the attribute that marks it as spec-only (see
+       queue_spec_only_code): that would be lost. */
+    pos_error(ec_spec_only_starts_with_attribute, &aap->position);
+    make_attr_unrecognized(ap);
+  } else if (curr_token != tok_rparen) {
+    /* End of source (or the like): The caller issues the error. */
+    make_attr_unrecognized(ap);
+  } else {
+    /* The terminator of what is scanned later: a semicolon (a declaration
+       of a variable or an expression has none of its own) and the end of
+       the source. */
+    a_token_sequence_number  seq =
+                    cache->get_last_token()->get_starting_seq_number();
+    a_cached_token           semicolon(tok_semicolon, pos_curr_token, seq);
+    cache->append_token(semicolon);
+    terminate_token_cache(cache);
+    sap = alloc_fe_of_type(a_spec_only_arg);
+    sap->ap = ap;
+    sap->cache = cache;
+    sap->first_seq = aap->position.seq;
+    sap->next = pending_spec_only_args;
+    pending_spec_only_args = sap;
+  }  /* if */
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+  aap->end_position = pos_curr_token;
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  return aap;
+}  /* scan_attr_spec_only_arg */
+
+
+static a_spec_only_arg_ptr *find_pending_spec_only_arg(an_attribute_ptr  ap)
+/*
+Return the link to the entry for ap in the list of attributes with kept tokens
+that are not scanned yet, or NULL.
+*/
+{
+  a_spec_only_arg_ptr  *link;
+
+  for (link = &pending_spec_only_args; *link != NULL; link = &(*link)->next) {
+    if ((*link)->ap == ap) break;
+  }  /* for */
+  return *link == NULL ? NULL : link;
+}  /* find_pending_spec_only_arg */
+
+
+static a_boolean spec_only_tokens_are_pending(an_attribute_ptr  ap)
+/*
+Return TRUE if ap has kept tokens that nobody has scanned: It is where spec-only
+code cannot be scanned, and it does not apply to any entity or statement.
+*/
+{
+  return find_pending_spec_only_arg(ap) != NULL;
+}  /* spec_only_tokens_are_pending */
+
+
+a_boolean is_spec_only_attribute(an_attribute_ptr  ap)
+/*
+Return TRUE if ap is a registered attribute whose argument is spec-only code
+(its signature is "(D)"), or a copy of one that marks what the code declares.
+*/
+{
+  a_boolean  result = FALSE;
+
+  if (ap->kind == (an_attribute_kind)ak_registered) {
+    an_attr_namespace_registration_ptr  nsp;
+    an_attr_registration const          *rp =
+          find_registered_attribute(ap->namespace_name, ap->name, &nsp);
+    result = rp != NULL && rp->sig != NULL && strcmp(rp->sig, "(D)") == 0;
+  }  /* if */
+  return result;
+}  /* is_spec_only_attribute */
+
+
+a_boolean attributes_are_spec_only(an_attribute_ptr  attributes)
+/*
+Return TRUE if the list holds a spec-only attribute (a copy that marks an
+entity or a statement; the attribute that has the code is not on any list that
+the IL keeps).
+*/
+{
+  a_boolean  result = FALSE;
+
+  for (; attributes != NULL && !result; attributes = attributes->next) {
+    result = is_spec_only_attribute(attributes);
+  }  /* for */
+  return result;
+}  /* attributes_are_spec_only */
+
+
+a_boolean routine_is_spec_only(a_routine_ptr  rp)
+/*
+Return TRUE if the routine was declared by spec-only code.
+*/
+{
+  return attributes_are_spec_only(rp->source_corresp.attributes);
+}  /* routine_is_spec_only */
+
+
+a_boolean variable_is_spec_only(a_variable_ptr  vp)
+/*
+Return TRUE if the variable was declared by spec-only code.
+*/
+{
+  return attributes_are_spec_only(vp->source_corresp.attributes);
+}  /* variable_is_spec_only */
+
+
+a_boolean statement_is_spec_only(a_statement_ptr  sp)
+/*
+Return TRUE if the statement is spec-only code: a statement that has the copy
+of the attribute (an expression statement), or the statement that initializes a
+spec-only variable (the declaration statement of the variable is not marked: it
+declares only entities that the back ends ignore).
+*/
+{
+  a_boolean  result = attributes_are_spec_only(sp->attributes);
+
+  if (!result && sp->kind == (a_statement_kind)stmk_init &&
+      sp->variant.dynamic_init != NULL &&
+      sp->variant.dynamic_init->variable != NULL) {
+    result = variable_is_spec_only(sp->variant.dynamic_init->variable);
+  }  /* if */
+  return result;
+}  /* statement_is_spec_only */
+
+
+a_boolean spec_only_variable_type_is_ok(a_variable_ptr  vp)
+/*
+Return TRUE if the type of the variable, which spec-only code declares, can be
+the type of a spec-only variable: not a class type (or an array of one) that
+has a destructor to be called.  The front end makes the variable live for a
+scope and calls the destructor when the scope ends, in code that is not
+spec-only (and that is not omitted from the program with the variable), and it
+builds the cleanup of the scope.  The constructor is no reason to refuse the
+type: the variable is constructed by the statement that initializes it, which
+is spec-only, and a constructor that the code calls is an ordinary routine.
+*/
+{
+  a_type_ptr  tp = skip_typerefs(vp->type);
+
+  if (is_array_type(tp)) tp = underlying_array_element_type(tp);
+  tp = skip_typerefs(tp);
+  return !is_class_struct_union_type(tp) || !type_has_nontrivial_destructor(tp);
+}  /* spec_only_variable_type_is_ok */
+
+
+a_boolean spec_only_block_variable_storage_is_ok(a_variable_ptr  vp)
+/*
+Return TRUE if the variable, which spec-only code declares in a block, has
+automatic storage duration: it is not static, thread-local or extern.  (A static
+variable of a block with a dynamic initializer made the end-of-file walk of
+the IL read freed memory when the statement that initializes it is not lowered.)
+*/
+{
+  return (vp->storage_class == (a_storage_class)sc_auto ||
+          vp->storage_class == (a_storage_class)sc_register) &&
+         !is_effective_thread_local(vp);
+}  /* spec_only_block_variable_storage_is_ok */
+
+
+void enter_spec_only_code(void)
+/*
+Spec-only code (see queue_spec_only_code) or the argument of a registered
+attribute is about to be scanned: the names of spec-only entities can be used in
+it (the calls are matched by leave_spec_only_code).
+*/
+{
+  ++spec_only_code_depth;
+}  /* enter_spec_only_code */
+
+
+void leave_spec_only_code(void)
+{
+  check_assertion(spec_only_code_depth > 0);
+  --spec_only_code_depth;
+}  /* leave_spec_only_code */
+
+
+a_boolean in_spec_only_code(void)
+/*
+Return TRUE if what is being scanned is spec-only code or the argument of a
+registered attribute.
+*/
+{
+  return spec_only_code_depth != 0;
+}  /* in_spec_only_code */
+
+
+an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
+                                             a_token_cache     **p_cache,
+                                             a_seq_number      *p_first_seq)
+/*
+Remove the first attribute of the list *p_list that has kept tokens not scanned
+yet, return it and set *p_cache to its tokens and *p_first_seq to the sequence
+number of the first.  Return NULL if there is none.  The attribute is accounted
+for (it is now the caller's to queue or to diagnose).
+*/
+{
+  an_attribute_ptr  *pp, result = NULL;
+
+  for (pp = p_list; *pp != NULL && result == NULL; pp = &(*pp)->next) {
+    a_spec_only_arg_ptr  *link = find_pending_spec_only_arg(*pp);
+    if (link != NULL) {
+      a_spec_only_arg_ptr  sap = *link;
+      result = *pp;
+      *p_cache = sap->cache;
+      *p_first_seq = sap->first_seq;
+      *link = sap->next;
+      *pp = result->next;
+      result->next = NULL;
+      account_for_registered_attribute(result);
+      break;
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* extract_spec_only_attribute */
+
+
+void report_spec_only_attribute_error(an_error_code     ec,
+                                      an_attribute_ptr  ap)
+/*
+Issue the error ec, which takes the name of the attribute ap, whose spec-only
+code cannot be used, and drop the attribute.
+*/
+{
+  pos_st_diagnostic(es_error, ec, &ap->position, attribute_display_name(ap));
+  note_registered_attribute_dropped(ap);
+  make_attr_unrecognized(ap);
+}  /* report_spec_only_attribute_error */
+
+
+an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap)
+/*
+Return a copy of ap, which marks an entity or statement as spec-only (it is
+attached to the entity or statement that the code of ap declares).
+*/
+{
+  an_attribute_ptr  copy;
+
+  copy_attribute(ap, copy);
+  return copy;
+}  /* spec_only_attribute_copy */
+
+
+typedef struct a_spec_only_injection *a_spec_only_injection_ptr;
+typedef struct a_spec_only_injection {
+  a_spec_only_injection_ptr
+		next;
+  a_token_cache	*cache;
+  an_attribute_ptr
+		ap;
+  a_seq_number	first_seq;
+} a_spec_only_injection;
+
+STATIC_THREAD a_spec_only_injection_ptr
+		spec_only_injections;
+			/* The attributes whose code was queued in a scope. */
+
+
+a_boolean queue_spec_only_code(an_attribute_ptr  ap,
+                               a_token_cache     *cache,
+                               a_seq_number      first_seq,
+                               a_boolean         in_block)
+/*
+The attribute ap, whose spec-only code is in cache, stands alone where a
+declaration (in_block is FALSE) or a statement (in_block is TRUE) can be.  If
+that is a place for spec-only code (file or namespace scope, or directly in a
+block of a function, and not in a template), queue the code for scanning in the
+scope by the loop that scans the scope's declarations or statements (as the code
+that a reflection injects is queued), and return TRUE.  Otherwise issue an
+error, drop the attribute and return FALSE.
+*/
+{
+  a_boolean  ok = TRUE;
+
+  if (is_template_declaration_context() || is_prototype_instantiation_context() ||
+      depth_innermost_instantiation_scope != NO_SCOPE_DEPTH) {
+    report_spec_only_attribute_error(ec_spec_only_in_template, ap);
+    ok = FALSE;
+  } else if (in_block ? !scope_stack_top().is_compound_statement_block :
+                        !is_file_or_namespace_scope(&scope_stack_top())) {
+    /* The code that stands alone as a declaration is only at file or
+       namespace scope (a class member is diagnosed before), and a statement
+       is only directly in a block. */
+    report_bad_attribute_target(es_error, ap);
+    ok = FALSE;
+  } else {
+    a_token_sequence         *tsp = alloc_token_sequence();
+    an_il_entity_list_entry  **end_list =
+         get_last_simple_list_link(&scope_stack_top().injections);
+    a_spec_only_injection_ptr  sip = alloc_fe_of_type(a_spec_only_injection);
+
+    tsp->tokens = NULL;
+    tsp->token_cache = cache;
+    *end_list = alloc_il_entity_list_entry();
+    (*end_list)->entity.kind = iek_token_sequence;
+    (*end_list)->entity.ptr = (char*)tsp;
+    sip->cache = cache;
+    sip->ap = ap;
+    sip->first_seq = first_seq;
+    sip->next = spec_only_injections;
+    spec_only_injections = sip;
+  }  /* if */
+  return ok;
+}  /* queue_spec_only_code */
+
+
+an_attribute_ptr spec_only_attribute_of_injection(void       *token_cache,
+                                                  a_seq_number *p_first_seq)
+/*
+Return the attribute whose spec-only code the given queued token cache is, or
+NULL if it is not one (see queue_spec_only_code).  Set *p_first_seq to the
+sequence number of the first token of the code.
+*/
+{
+  a_spec_only_injection_ptr  sip;
+
+  for (sip = spec_only_injections; sip != NULL; sip = sip->next) {
+    if (sip->cache == (a_token_cache*)token_cache) {
+      *p_first_seq = sip->first_seq;
+      return sip->ap;
+    }  /* if */
+  }  /* for */
+  return NULL;
+}  /* spec_only_attribute_of_injection */
+
+
 static void check_registered_attribute_packs(
                                   an_attribute_ptr      ap,
                                   an_attribute_arg_ptr  aap,
@@ -3166,6 +3560,12 @@ ak_unrecognized.
                                         convert_to_bool);
           }  /* if */
           break;
+        case 'D':
+          /* Keep the tokens of spec-only code (a declaration of variables,
+             an expression or a function definition) to be scanned where the
+             attribute stands. */
+          *p_aap = scan_attr_spec_only_arg(ap);
+          break;
         case '*':
           /* Scan the remaining tokens (including commas) up until an unmatched
              parenthesis, bracket, or brace, and record each one as an
@@ -3264,6 +3664,7 @@ ak_unrecognized.
 {
   a_source_position         lparen_pos;
   a_post_func_attr_context  *ctx = post_func_attr_ctx;
+  a_boolean                 registered;
 
   /* The context is for this attribute only, not for the attributes that its
      arguments may contain. */
@@ -3288,8 +3689,12 @@ ak_unrecognized.
     ++sig;
     /* Skip over the left parenthesis. */
     (void)get_token();
-    /* Scan the non-empty argument list. */
+    /* Scan the non-empty argument list.  The arguments of a registered
+       attribute are spec-only code: they can name spec-only entities. */
+    registered = ap->kind == (an_attribute_kind)ak_registered;
+    if (registered) enter_spec_only_code();
     scan_attr_arg_list(ap, sig, ctx);
+    if (registered) leave_spec_only_code();
     if (ap->arguments == NULL) {
       /* An empty attribute argument "()". */
       record_empty_attribute_argument(ap, sig, &lparen_pos);
@@ -4967,8 +5372,13 @@ properties required by constr are met (if not, issue a diagnostic as
 appropriate and set ap->kind to ak_unrecognized).
 */
 {
-  a_boolean  match_found = FALSE, weak_mismatch;
+  a_boolean  match_found = FALSE, weak_mismatch = FALSE;
 
+  if (spec_only_tokens_are_pending(ap)) {
+    /* The tokens of spec-only code can only be scanned where the attribute
+       stands alone. */
+    goto no_match;
+  }  /* if */
   if (constr[0] == '\0') {
     /* No (simple) target entity constraint. */
     match_found = TRUE;
@@ -5126,6 +5536,7 @@ appropriate and set ap->kind to ak_unrecognized).
     /* Pass over the "|". */
     ++constr;
   }  /* for */
+no_match:
   if (!match_found || weak_mismatch) {
     /* Issue a diagnostic if no match was found. */
     an_error_severity  sev = es_error;
@@ -12628,6 +13039,7 @@ static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_pre", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_pre2", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_post", "(R,Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
+  { "r_ghost", "(D)", "r|v|s", RAF_NO_FLAGS },
   { NULL, NULL, NULL, RAF_NO_FLAGS }
 };
 
@@ -12712,6 +13124,8 @@ attributes.
   register_trans_unit_variable(registered_attr_account);
   register_trans_unit_variable(registered_attr_buckets);
   register_trans_unit_variable(already_diagnosed_using);
+  register_trans_unit_variable(pending_spec_only_args);
+  register_trans_unit_variable(spec_only_injections);
 }  /* attribute_one_time_init */
 
 

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=9 --c23 Test_name.c
+"Test_name.c", line 65: error: variable "g9" is spec-only: its name can only be used in spec-only code
+    static_assert(sizeof(g9) == sizeof(int), "");
+                         ^
+
+1 error detected in the compilation of "Test_name.c".

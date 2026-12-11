@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --c23 Test_name.c
+"Test_name.c", line 30: error: spec-only code must be a declaration of variables, an expression or a function definition
+    [[edg::r_ghost(int a4 = 1, b4 = 2)]];
+      ^
+
+1 error detected in the compilation of "Test_name.c".

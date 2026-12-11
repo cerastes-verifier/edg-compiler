@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=27 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 175: error: variable "g27" is spec-only: its name can only be used in spec-only code
+    if constexpr (sizeof(g27) == 4) { }
+                         ^
+
+1 error detected in the compilation of "Test_name.c".

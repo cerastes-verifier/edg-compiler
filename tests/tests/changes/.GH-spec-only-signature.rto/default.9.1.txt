@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=9 --c++20 Test_name.c
+"Test_name.c", line 43: error: attribute "edg::r_ghost" does not apply here
+  [[edg::r_ghost(f(a, (b)) [c] {d; (e)})]] int y9;
+    ^
+
+1 error detected in the compilation of "Test_name.c".

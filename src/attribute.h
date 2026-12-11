@@ -394,6 +394,17 @@ EDG_ATTRIBUTE_REGISTRATION lets a program test for this interface.
 */
 #define EDG_ATTRIBUTE_REGISTRATION 1
 
+/*
+A registered attribute whose signature is "(D)" has as its argument spec-only
+code: a declaration of variables, an expression or a function definition,
+which is not part of the program that the front end compiles for a back end
+but is scanned like any other code, once, where the attribute stands (an
+attribute-declaration at file or namespace scope, and a null statement in a
+block).  What it declares is marked by a copy of the attribute.  The macro
+EDG_SPEC_ONLY_ATTRIBUTES lets a program test for this interface.
+*/
+#define EDG_SPEC_ONLY_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.
@@ -507,6 +518,40 @@ extern void note_attribute_copy(an_attribute_ptr  from,
                                 an_attribute_ptr  to);
 
 extern a_boolean attribute_is_entity_attached(an_attribute_ptr  ap);
+
+/* Spec-only code: the argument of a registered attribute whose signature is
+   "(D)" (see attribute.c). */
+extern an_attribute_ptr extract_spec_only_attribute(
+                                           an_attribute_ptr  *p_list,
+                                           a_token_cache     **p_cache,
+                                           a_seq_number      *p_first_seq);
+
+extern void report_spec_only_attribute_error(an_error_code     ec,
+                                             an_attribute_ptr  ap);
+
+extern an_attribute_ptr spec_only_attribute_copy(an_attribute_ptr  ap);
+
+extern a_boolean is_spec_only_attribute(an_attribute_ptr  ap);
+
+extern a_boolean spec_only_variable_type_is_ok(a_variable_ptr  vp);
+extern a_boolean spec_only_block_variable_storage_is_ok(a_variable_ptr  vp);
+
+extern void enter_spec_only_code(void);
+
+extern void leave_spec_only_code(void);
+
+extern a_boolean in_spec_only_code(void);
+
+extern a_boolean attributes_are_spec_only(an_attribute_ptr  attributes);
+
+extern a_boolean queue_spec_only_code(an_attribute_ptr  ap,
+                                      a_token_cache     *cache,
+                                      a_seq_number      first_seq,
+                                      a_boolean         in_block);
+
+extern an_attribute_ptr spec_only_attribute_of_injection(
+                                           void          *token_cache,
+                                           a_seq_number  *p_first_seq);
 
 extern a_boolean is_must_match_registered_attribute(an_attribute_ptr  ap);
 

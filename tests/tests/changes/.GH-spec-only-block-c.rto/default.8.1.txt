@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=8 --c23 Test_name.c
+"Test_name.c", line 50: error: spec-only code must be a declaration of variables, an expression or a function definition
+    [[edg::r_ghost({ x = 1; })]];
+      ^
+
+"Test_name.c", line 49: warning: parameter "x" was set but never used
+  void f8(int x) {
+              ^
+
+1 error detected in the compilation of "Test_name.c".

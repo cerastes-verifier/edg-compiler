@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=19 --c23 Test_name.c
+"Test_name.c", line 119: error: variable "g19" is spec-only: its name can only be used in spec-only code
+    typeof(g19) w = 0; (void)w;
+           ^
+
+1 error detected in the compilation of "Test_name.c".

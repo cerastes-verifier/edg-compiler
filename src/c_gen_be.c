@@ -9694,6 +9694,8 @@ Generate C for a statement.
 
   check_assertion(statement != NULL);
   kind = statement->kind;
+  /* A spec-only statement is not generated. */
+  if (statement_is_spec_only(statement)) return;
   /* Dump out any pragmas associated with the statement. */
   dump_associated_pragmas(statement);
   /* Identify the line number except for lines that put out their own

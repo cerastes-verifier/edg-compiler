@@ -40904,6 +40904,16 @@ if rescan_is_template_id is TRUE, and return the result in *operand
           goto variable;
         case sk_variable:
           var_ptr = sym_ptr->variant.variable.ptr;
+          if (!in_spec_only_code() &&
+              attributes_are_spec_only(var_ptr->source_corresp.attributes)) {
+            /* A spec-only variable can only be named in spec-only code. */
+            pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
+                         sym_ptr);
+            make_error_operand(result);
+            change_refs_to_error(rep);
+            rep = NULL;
+            break;
+          }  /* if */
           if (var_ptr->compiler_generated &&
               var_ptr->type == type_of_unknown_templ_param_nontype &&
               !is_template_dependent_context()) {
@@ -41105,6 +41115,17 @@ variable:
           }  /* if */
           break;
         case sk_routine:
+          if (!in_spec_only_code() &&
+              attributes_are_spec_only(
+                      sym_ptr->variant.routine.ptr->source_corresp.attributes)) {
+            /* A spec-only function can only be named in spec-only code. */
+            pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
+                         sym_ptr);
+            make_error_operand(result);
+            change_refs_to_error(rep);
+            rep = NULL;
+            break;
+          }  /* if */
           if (force_indefinite_function) {
             /* In C++, the name in a function call is subject to
                argument-dependent lookup, so treat this function as

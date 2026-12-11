@@ -3598,6 +3598,79 @@ End the current output line if it has been begun.
 { if (curr_output_column != 0) end_output_line(); }
 
 
+/*
+Spec-only entities and statements (see attribute.c) are not in the program that
+is generated, but the generator walks the source sequence list entry by entry,
+so they are generated as everything else is, to a temporary file that is
+discarded: the position in the list and the checks stay the same.
+*/
+typedef struct a_discarded_output_state {
+  FILE                *saved_file;
+  FILE                *discard_file;
+  a_source_file_ptr   saved_output_file;
+  a_line_number       saved_output_line;
+  uint32_t            saved_output_column;
+  a_boolean           saved_pos_known;
+  a_boolean           saved_pos_is_pending;
+  a_source_position   saved_desired_position;
+  uint32_t            saved_disable_wrapping_until_column;
+} a_discarded_output_state;
+
+STATIC_THREAD unsigned int
+		output_discard_depth;
+			/* Nonzero while the output is being discarded. */
+
+
+static void begin_discarded_output(a_discarded_output_state  *state)
+/*
+Start discarding the output until end_discarded_output is called with the same
+state.  The output position is remembered and restored then.
+*/
+{
+  state->saved_file = f_C_output;
+  state->saved_output_file = curr_output_file;
+  state->saved_output_line = curr_output_line;
+  state->saved_output_column = curr_output_column;
+  state->saved_pos_known = curr_output_pos_known;
+  state->saved_pos_is_pending = output_position_is_pending;
+  state->saved_desired_position = desired_output_position;
+  state->saved_disable_wrapping_until_column =
+                                          disable_line_wrapping_until_column;
+  state->discard_file = NULL;
+  if (output_discard_depth == 0) {
+    state->discard_file = tmpfile();
+    if (state->discard_file == NULL) {
+      /* The code would be generated: A diagnostic ends the compilation. */
+      file_write_error(ec_generated_c_plus_plus, errno);
+    } else {
+      f_C_output = state->discard_file;
+    }  /* if */
+  }  /* if */
+  ++output_discard_depth;
+}  /* begin_discarded_output */
+
+
+static void end_discarded_output(a_discarded_output_state  *state)
+/*
+Stop discarding the output (see begin_discarded_output).
+*/
+{
+  --output_discard_depth;
+  if (state->discard_file != NULL) {
+    (void)fclose(state->discard_file);
+    f_C_output = state->saved_file;
+    curr_output_file = state->saved_output_file;
+    curr_output_line = state->saved_output_line;
+    curr_output_column = state->saved_output_column;
+    curr_output_pos_known = state->saved_pos_known;
+    output_position_is_pending = state->saved_pos_is_pending;
+    desired_output_position = state->saved_desired_position;
+    disable_line_wrapping_until_column =
+                                  state->saved_disable_wrapping_until_column;
+  }  /* if */
+}  /* end_discarded_output */
+
+
 static void write_tok_str(a_const_char *str);
 
 static void write_line_directive(a_line_number     line_number,
@@ -22553,7 +22626,34 @@ Generate the declaration associated with the given stmk_decl statement.
 }  /* gen_declaration_statement */
 
 
+static void gen_statement_full_not_spec_only(
+                               a_statement_ptr statement,
+                               a_boolean       is_stmt_expression,
+                               a_boolean       last_in_stmt_expression);
+
 static void gen_statement_full(a_statement_ptr statement,
+                               a_boolean       is_stmt_expression,
+                               a_boolean       last_in_stmt_expression)
+/*
+Generate code for the indicated statement, unless it is spec-only code (see
+attribute.c): that is generated to output that is discarded.
+*/
+{
+  if (statement_is_spec_only(statement)) {
+    a_discarded_output_state  discarded_output;
+    begin_discarded_output(&discarded_output);
+    gen_statement_full_not_spec_only(statement, is_stmt_expression,
+                                     last_in_stmt_expression);
+    end_discarded_output(&discarded_output);
+  } else {
+    gen_statement_full_not_spec_only(statement, is_stmt_expression,
+                                     last_in_stmt_expression);
+  }  /* if */
+}  /* gen_statement_full */
+
+
+static void gen_statement_full_not_spec_only(
+                               a_statement_ptr statement,
                                a_boolean       is_stmt_expression,
                                a_boolean       last_in_stmt_expression)
 /*
@@ -26609,6 +26709,8 @@ parameter declarations).
   while (curr_source_sequence_entry != NULL) {
     a_boolean                     another_decl = FALSE;
     a_src_seq_secondary_decl_ptr  sec_decl = NULL;
+    a_boolean                     discarding_output = FALSE;
+    a_discarded_output_state      discarded_output;
     /* Process macros, pragmas. */
     (void)process_preprocessing_directives();
     if (curr_source_sequence_entry == NULL) {
@@ -26625,6 +26727,20 @@ parameter declarations).
       sec_decl = ss_entry_ptr(curr_source_sequence_entry,
                               a_src_seq_secondary_decl_ptr);
       kind = ss_entry_kind(sec_decl);
+    }  /* if */
+    if ((kind == iek_variable &&
+         variable_is_spec_only(sec_decl != NULL ?
+                          ss_entry_ptr(sec_decl, a_variable_ptr) :
+                          ss_entry_ptr(curr_source_sequence_entry,
+                                       a_variable_ptr))) ||
+        (kind == iek_routine &&
+         routine_is_spec_only(sec_decl != NULL ?
+                          ss_entry_ptr(sec_decl, a_routine_ptr) :
+                          ss_entry_ptr(curr_source_sequence_entry,
+                                       a_routine_ptr)))) {
+      /* A spec-only entity is not generated. */
+      begin_discarded_output(&discarded_output);
+      discarding_output = TRUE;
     }  /* if */
     switch (kind) {
       case iek_type:
@@ -26716,6 +26832,10 @@ parameter declarations).
         unexpected_condition_str(
                         "gen_declaration: bad entity kind on source seq list");
     }  /* switch */
+    if (discarding_output) {
+      end_discarded_output(&discarded_output);
+      discarding_output = FALSE;
+    }  /* if */
     if (!another_decl) break;
     /* Loop to do another declaration: Either because the previous declaration
        was a non-autonomous type (as in "struct S {} x;") or because the

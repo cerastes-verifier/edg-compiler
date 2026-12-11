@@ -1,0 +1,16 @@
+[GH #?]
+A registered attribute can have spec-only code as its argument (signature D)
+
+A program that registers attributes (see ext_intf.rst) can give an attribute
+the signature "(D)": its argument is spec-only code, a declaration of
+variables, an expression or a function definition.  The front end keeps the
+tokens of the argument, with their own positions, instead of scanning them as
+an argument, so that they can be scanned later where the attribute stands
+alone.  The macro EDG_SPEC_ONLY_ATTRIBUTES tells a program that the front end
+has it, and the test attribute edg::r_ghost has the signature.  Where the code
+cannot be scanned yet (the attribute is on a declaration, a class, a
+parameter, a function or a statement) the attribute is an error that it does
+not apply there:
+
+  [[edg::r_ghost(int g)]] int x;  // Error: attribute "edg::r_ghost" does not
+                                  // apply here

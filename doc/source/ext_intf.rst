@@ -5353,6 +5353,19 @@ used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
 
+A template that spec-only code instantiates (a function, a variable, a member of
+a class) is checked as code that is not spec-only: it is the same code whoever
+instantiates it first, and the call in it that overload resolution or
+argument-dependent lookup resolves to a spec-only function would be accepted
+and the real code that uses the instantiation next would call it.  While a
+template instantiation scope that was pushed after the code was entered is on
+the scope stack, ``in_spec_only_code`` is false for the check of the names, and
+the statements of the body of the instantiation are not counted as the
+statements of the code (a ghost statement that instantiates a constexpr function
+template or one with a deduced return type is not refused as having more than
+one statement).  The arguments of registered attributes that are scanned again
+in an instantiation are spec-only code there as well.
+
 Two more places hold the name of a function without a primary expression or
 the nodes of ``il.c``: the routine that the ``cleanup`` attribute of a variable
 names, and the ``operator new`` and ``operator delete`` that overload resolution

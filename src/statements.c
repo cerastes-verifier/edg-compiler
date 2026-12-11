@@ -1608,9 +1608,10 @@ should be set to TRUE.
   }  /* if */
 #endif /* CHECKING */
   sssep = &struct_stmt_stack_top();
-  if (depth_stmt_stack == spec_only_stmt_depth) {
+  if (depth_stmt_stack == spec_only_stmt_depth && in_spec_only_code()) {
     /* The statements that spec-only code adds are counted (see
-       finish_spec_only_statement). */
+       finish_spec_only_statement); the statements of a body that is compiled
+       from inside it (an instantiation) are not. */
     for (temp_stmt = sp; temp_stmt != NULL; temp_stmt = temp_stmt->next) {
       if (spec_only_stmt_count < MAX_SPEC_ONLY_STMTS) {
         spec_only_stmts[spec_only_stmt_count] = temp_stmt;

@@ -3028,6 +3028,14 @@ the IL read freed memory when the statement that initializes it is not lowered.)
 }  /* spec_only_block_variable_storage_is_ok */
 
 
+#define MAX_SPEC_ONLY_NESTING 64
+STATIC_THREAD a_scope_depth
+		spec_only_floors[MAX_SPEC_ONLY_NESTING];
+			/* For each level of nesting of spec-only code or of the
+			   arguments of a registered attribute: the depth of the
+			   scope stack where it was entered. */
+
+
 void enter_spec_only_code(void)
 /*
 Spec-only code (see queue_spec_only_code) or the argument of a registered
@@ -3036,6 +3044,9 @@ it (the calls are matched by leave_spec_only_code).
 */
 {
   if (spec_only_code_depth == 0) spec_only_scope_floor = depth_scope_stack;
+  if (spec_only_code_depth < MAX_SPEC_ONLY_NESTING) {
+    spec_only_floors[spec_only_code_depth] = depth_scope_stack;
+  }  /* if */
   ++spec_only_code_depth;
 }  /* enter_spec_only_code */
 
@@ -3050,10 +3061,28 @@ void leave_spec_only_code(void)
 a_boolean in_spec_only_code(void)
 /*
 Return TRUE if what is being scanned is spec-only code or the argument of a
-registered attribute.
+registered attribute, and not code that is compiled from inside it: the body of
+a template that its code instantiates (a function, a variable, a member of a
+class, the initializer of a member, the default argument of a function) has a
+template instantiation scope on the scope stack, above the scope where the code
+was entered, and is checked as code that is not spec-only: it is the same code
+whoever instantiated it first, so it cannot be allowed to name spec-only entities
+(by a call that argument-dependent lookup resolves, say) when ghost code happens
+to instantiate it, nor to be counted as statements of the code.  (Spec-only code
+itself is never in a template, or in the instance of one.)
 */
 {
-  return spec_only_code_depth != 0;
+  a_boolean  result = FALSE;
+
+  if (spec_only_code_depth != 0) {
+    a_scope_depth  floor = spec_only_floors[(spec_only_code_depth <
+                                                MAX_SPEC_ONLY_NESTING ?
+                                              spec_only_code_depth :
+                                              MAX_SPEC_ONLY_NESTING) - 1];
+    result = depth_innermost_instantiation_scope == NO_SCOPE_DEPTH ||
+             depth_innermost_instantiation_scope <= floor;
+  }  /* if */
+  return result;
 }  /* in_spec_only_code */
 
 
@@ -3087,7 +3116,7 @@ error ec, which takes the identifier; report_spec_only_name_in_code_scope issues
 it unless another error is issued for the code.
 */
 {
-  if (spec_only_code_depth != 0 && level <= spec_only_scope_floor &&
+  if (in_spec_only_code() && level <= spec_only_scope_floor &&
       !spec_only_name_pending) {
     spec_only_name_pending = TRUE;
     spec_only_name_error_code = ec;

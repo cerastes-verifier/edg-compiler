@@ -8488,6 +8488,11 @@ attribute to it and return the entity.
     make_attr_unrecognized(ap);
   } else {
     a_type_ptr  rtp = skip_typerefs(sym->variant.routine.ptr->type);
+    if (!in_spec_only_code() &&
+        routine_is_spec_only(sym->variant.routine.ptr)) {
+      /* The name of a spec-only function (no expression names it here). */
+      pos_sy_error(ec_spec_only_name_in_code, &aap->position, sym);
+    }  /* if */
     a_routine_type_supplement_ptr
                 rtsp = rtp->variant.routine.extra_info;
     if (!rtsp->prototyped) {

@@ -1,0 +1,21 @@
+[GH #?]
+The name of a spec-only routine in the cleanup attribute and in new and delete
+
+The name of a spec-only function can only be used in spec-only code.  Two
+references to a function are not the primary expression that the check is made
+at, nor one of the routines of il.c that build the node of a name: the routine
+that the GNU cleanup attribute of a variable names (a token that the attribute
+looks up), and the operator new and operator delete that overload resolution
+selects for a new-expression or a delete-expression (the node of the expression
+holds the routine; the routine of a placement new reached only the lowering of
+the IL, which the front end of a program that does not lower the IL never runs,
+and then no check at all).  They are errors now, in the front end proper:
+
+  [[edg::r_ghost(void lem(int *p) { })]];
+  void f() { int x __attribute__((cleanup(lem))) = 0; }   // Error: function
+                                                          // "lem" is spec-only
+  [[edg::r_ghost(void *operator new(unsigned long, int) { return 0; })]];
+  int *g() { return new (1) int; }                       // Error.
+
+In spec-only code the names are fine (a ghost local with a cleanup routine, a
+new-expression of ghost code).

@@ -25699,6 +25699,20 @@ Create the resulting operand for the gcnew variant of "new".
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
 
+static void check_routine_not_spec_only(a_routine_ptr       rp,
+                                        a_source_position  *pos)
+/*
+The routine rp, which overload resolution selected for an expression that no
+expression node names (the operator new or operator delete of a new or delete
+expression), cannot be spec-only unless the expression is in spec-only code.
+*/
+{
+  if (rp != NULL && !in_spec_only_code() && routine_is_spec_only(rp)) {
+    pos_sy_error(ec_spec_only_name_in_code, pos, symbol_for(rp));
+  }  /* if */
+}  /* check_routine_not_spec_only */
+
+
 static void create_new_result_operand(a_new_parse_state *nps,
                                       an_operand        *result)
 /*
@@ -26028,6 +26042,9 @@ expression, and return the result in *result (or an error indication in
     a_boolean access_error_reported;
     nps.new_routine = get_new_routine(&nps);
     if (nps.new_routine != NULL) nps.new_routine->called = TRUE;
+    check_routine_not_spec_only(nps.function_symbol->variant.routine.ptr,
+                                &nps.new_position);
+    check_routine_not_spec_only(nps.delete_routine, &nps.new_position);
     /* Mark the "new" routine as referenced, check access to it. */
     check_assertion(nps.proj_function_symbol != NULL);
     overloaded_function_catch_up(nps.proj_function_symbol,
@@ -26510,6 +26527,7 @@ in *rcblock).
                                                use_global_delete,
                                                array_delete,
                                                &delete_position);
+        check_routine_not_spec_only(delete_routine, &delete_position);
       }  /* if */
       /* See if the object needs destruction. */
       if (is_class_struct_union_type(base_delete_type)) {

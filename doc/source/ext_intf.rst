@@ -5353,6 +5353,14 @@ used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
 
+Two more places hold the name of a function without a primary expression or
+the nodes of ``il.c``: the routine that the ``cleanup`` attribute of a variable
+names, and the ``operator new`` and ``operator delete`` that overload resolution
+selects for a new-expression (also the placement ``operator delete`` that is
+called when the constructor throws) or a delete-expression.  A spec-only function
+there, outside spec-only code, is the same error, in the front end proper
+(without the lowering of the IL).
+
 Nothing is said about a spec-only variable or function that nothing in the
 code refers to (the warnings that a variable or function is declared but never
 referenced or is set but never used: its uses are in spec-only code), and a

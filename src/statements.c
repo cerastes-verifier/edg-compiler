@@ -7840,6 +7840,8 @@ typedef struct a_spec_only_stmt_state {
   unsigned int     saved_count;
   a_statement_ptr  saved_stmts[MAX_SPEC_ONLY_STMTS];
   unsigned long    errors_before;
+  a_spec_only_name_state
+                   saved_name;
 } a_spec_only_stmt_state;
 
 
@@ -7861,6 +7863,7 @@ start counting the statements that it adds.
     spec_only_stmts[i] = NULL;
   }  /* for */
   state->errors_before = diagnostic_counters.total.all_error_types();
+  save_spec_only_name_in_code_scope(&state->saved_name);
   spec_only_stmt_depth = depth_stmt_stack;
   spec_only_stmt_count = 0;
   enter_spec_only_code();
@@ -7935,6 +7938,12 @@ for the code already.  Return TRUE if an error was issued for the code.
     pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
     diagnosed = TRUE;
   }  /* if */
+  /* A tag or an enumerator that the code declared in a scope of the code
+     around it (an error of its own unless there is another). */
+  if (report_spec_only_name_in_code_scope(/*issue=*/!diagnosed) && !diagnosed) {
+    diagnosed = TRUE;
+  }  /* if */
+  restore_spec_only_name_in_code_scope(&state->saved_name);
   leave_spec_only_code();
   spec_only_stmt_depth = state->saved_depth;
   spec_only_stmt_count = state->saved_count;

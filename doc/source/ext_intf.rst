@@ -5352,6 +5352,20 @@ variable is static, thread-local or extern), whatever its initializer is.
 Variables of file and namespace scope can have any storage, and a function
 that spec-only code defines can have static variables of its own.
 
+Spec-only code cannot declare a tag, or the enumerators of an enum type that it
+defines in an expression, in a scope of the code around it (the error that the
+code would declare the tag, or the enumerator, in a scope that code can see).
+The tag of an elaborated type specifier that is not declared yet is declared in
+the innermost enclosing namespace, file or block scope (in C++; in C, in the
+scope of the prototype of a function, for that function), so that the tag of a
+parameter of a function that spec-only code defines in C++, or of an expression
+(``sizeof(struct T *)``), would be found by code that is not spec-only, and the
+program without the spec-only code would not have it.  Spec-only code can declare
+tags, enumerators and any other name only in the scopes that it pushes itself:
+the parameters and the body of a function that it defines.  The arguments of
+other registered attributes are spec-only code in this respect.  If the code
+is in error for another reason, only that error is reported.
+
 Spec-only entities and statements are left out of the code that the back ends
 that generate code write (``--gen_c_file_name`` for C++ and the C that the
 front end generates): the functions, the variables (their declaration and the

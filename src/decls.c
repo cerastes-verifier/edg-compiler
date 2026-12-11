@@ -21347,15 +21347,21 @@ is an error.
   }  /* if */
   if (ok && dps->prev_type != NULL) {
     pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
   } else if (ok && entity_kind == iek_variable &&
              !spec_only_variable_type_is_ok((a_variable_ptr)entity)) {
     pos_sy_error(ec_spec_only_class_type, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
   } else if (ok) {
     attach_attributes(spec_only_attribute_copy(spec_only_ap), entity,
                       entity_kind);
   } else if (!diagnosed) {
     pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
+    diagnosed = TRUE;
   }  /* if */
+  /* A tag or an enumerator that the code declared in a scope of the code
+     around it (an error of its own unless there is another). */
+  (void)report_spec_only_name_in_code_scope(/*issue=*/!diagnosed);
 }  /* attach_spec_only_attribute */
 
 

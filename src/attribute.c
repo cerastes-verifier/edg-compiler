@@ -2833,6 +2833,12 @@ STATIC_THREAD unsigned int
 		spec_only_code_depth;
 			/* Nonzero while spec-only code or an argument of a
 			   registered attribute is being scanned. */
+STATIC_THREAD a_scope_depth
+		spec_only_scope_floor;
+			/* While spec_only_code_depth is nonzero: the depth of the
+			   scope stack where the outermost spec-only code or
+			   attribute argument started.  The scopes at or below it
+			   are those of the code around it. */
 
 
 static an_attribute_arg_ptr scan_attr_spec_only_arg(an_attribute_ptr ap)
@@ -3029,6 +3035,7 @@ attribute is about to be scanned: the names of spec-only entities can be used in
 it (the calls are matched by leave_spec_only_code).
 */
 {
+  if (spec_only_code_depth == 0) spec_only_scope_floor = depth_scope_stack;
   ++spec_only_code_depth;
 }  /* enter_spec_only_code */
 
@@ -3048,6 +3055,88 @@ registered attribute.
 {
   return spec_only_code_depth != 0;
 }  /* in_spec_only_code */
+
+
+STATIC_THREAD a_boolean
+		spec_only_name_pending;
+			/* A name that spec-only code declares in a scope of the
+			   code around it was noted (see note_spec_only_name_in_
+			   code_scope): the error has not been issued yet. */
+STATIC_THREAD an_error_code
+		spec_only_name_error_code;
+STATIC_THREAD a_source_position
+		spec_only_name_position;
+STATIC_THREAD const char
+		*spec_only_name;
+
+
+void note_spec_only_name_in_code_scope(a_scope_depth        level,
+                                       an_error_code        ec,
+                                       a_source_position    *pos,
+                                       const char           *identifier)
+/*
+A tag (or an enumerator) with the given identifier is declared for the first
+time, in the scope of the given depth, where it can be found by code that is
+not spec-only: if the code that is being scanned is spec-only code, and the
+scope is one of the code around it (the innermost enclosing namespace or block
+scope where the tag of an elaborated type specifier is entered, not a scope that
+the code itself pushes, like the parameters or the body of a function that it
+defines), the program that is compiled without the code would not have the name
+that the code around it sees.  Note it (the first one of the code), with the
+error ec, which takes the identifier; report_spec_only_name_in_code_scope issues
+it unless another error is issued for the code.
+*/
+{
+  if (spec_only_code_depth != 0 && level <= spec_only_scope_floor &&
+      !spec_only_name_pending) {
+    spec_only_name_pending = TRUE;
+    spec_only_name_error_code = ec;
+    spec_only_name_position = *pos;
+    spec_only_name = identifier;
+  }  /* if */
+}  /* note_spec_only_name_in_code_scope */
+
+
+void save_spec_only_name_in_code_scope(a_spec_only_name_state  *state)
+/*
+Spec-only code is scanned inside spec-only code that has a name noted: keep the
+name apart (and forget it for the inner code).
+*/
+{
+  state->pending = spec_only_name_pending;
+  state->error_code = spec_only_name_error_code;
+  state->position = spec_only_name_position;
+  state->identifier = spec_only_name;
+  spec_only_name_pending = FALSE;
+}  /* save_spec_only_name_in_code_scope */
+
+
+void restore_spec_only_name_in_code_scope(const a_spec_only_name_state  *state)
+{
+  spec_only_name_pending = state->pending;
+  spec_only_name_error_code = state->error_code;
+  spec_only_name_position = state->position;
+  spec_only_name = state->identifier;
+}  /* restore_spec_only_name_in_code_scope */
+
+
+a_boolean report_spec_only_name_in_code_scope(a_boolean  issue)
+/*
+The spec-only code that was scanned is finished: forget the name that it
+declared in a scope of the code around it (see note_spec_only_name_in_code_
+scope), and if issue is TRUE (no other error was issued for the code) issue its
+error.  Return TRUE if there was one.
+*/
+{
+  a_boolean  result = spec_only_name_pending;
+
+  if (result && issue) {
+    pos_st_error(spec_only_name_error_code, &spec_only_name_position,
+                 spec_only_name);
+  }  /* if */
+  spec_only_name_pending = FALSE;
+  return result;
+}  /* report_spec_only_name_in_code_scope */
 
 
 an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
@@ -3696,7 +3785,12 @@ ak_unrecognized.
     registered = ap->kind == (an_attribute_kind)ak_registered;
     if (registered) enter_spec_only_code();
     scan_attr_arg_list(ap, sig, ctx);
-    if (registered) leave_spec_only_code();
+    if (registered) {
+      leave_spec_only_code();
+      /* A tag that the arguments declare is in a scope of the code around
+         them. */
+      (void)report_spec_only_name_in_code_scope(/*issue=*/TRUE);
+    }  /* if */
     if (ap->arguments == NULL) {
       /* An empty attribute argument "()". */
       record_empty_attribute_argument(ap, sig, &lparen_pos);

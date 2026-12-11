@@ -542,6 +542,25 @@ extern void leave_spec_only_code(void);
 
 extern a_boolean in_spec_only_code(void);
 
+extern void note_spec_only_name_in_code_scope(a_scope_depth        level,
+                                              an_error_code        ec,
+                                              a_source_position    *pos,
+                                              const char           *identifier);
+
+extern a_boolean report_spec_only_name_in_code_scope(a_boolean  issue);
+
+typedef struct a_spec_only_name_state {
+  a_boolean          pending;
+  an_error_code      error_code;
+  a_source_position  position;
+  const char         *identifier;
+} a_spec_only_name_state;
+
+extern void save_spec_only_name_in_code_scope(a_spec_only_name_state  *state);
+
+extern void restore_spec_only_name_in_code_scope(
+                                       const a_spec_only_name_state  *state);
+
 extern a_boolean attributes_are_spec_only(an_attribute_ptr  attributes);
 
 extern a_boolean queue_spec_only_code(an_attribute_ptr  ap,

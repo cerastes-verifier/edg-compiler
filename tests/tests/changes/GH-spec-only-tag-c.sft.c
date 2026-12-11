@@ -3,7 +3,7 @@
 //remark:[GH #?] Spec-only code cannot declare a tag or an enumerator in a scope that code can see (C23)
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:6
-//match_regex:line 16: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T1"|line 27: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T2"|line 32: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A3"|line 39: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A4"|line 45: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition|line 50: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T6"
+//match_regex:line 16: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T1"|line 27: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T2"|line 32: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A3"|line 41: error:\s+(spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A4"|spec\-only\s+code\s+must\s+be\s+a\s+declaration)|line 47: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition|line 52: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T6"
 //match_regex:^1 error detected in the compilation
 // 12/11/26  [GH #?]
 //
@@ -34,9 +34,11 @@ int f3(void) {
   return A3;
 }
 #elif TEST_NUMBER == 4
-// The enumerators of an unnamed enum type of an initializer in a block.
+// The enumerators of an unnamed enum type of an initializer in a block (in the configuration without the lowering
+// of the IL the definition of the type is a declaration in the block, which is the error that the code must be a
+// declaration of variables, an expression or a function definition).
 int f4(void) {
-  [[edg::r_ghost(unsigned long g4 = sizeof(enum { A4 = 7 }))]]; //! spec-only code would declare the enumerator "A4"
+  [[edg::r_ghost(unsigned long g4 = sizeof(enum { A4 = 7 }))]]; //!re (spec\-only\s+code\s+would\s+declare\s+the\s+enumerator\s+"A4"|spec\-only\s+code\s+must\s+be\s+a\s+declaration)
   return A4;
 }
 #elif TEST_NUMBER == 5

@@ -29900,7 +29900,7 @@ already been consumed.
        C++11 constant expressions. */
     err = TRUE;
   }  /* if */
-  if (in_spec_only_code()) {
+  if (in_spec_only_code_proper()) {
     /* The statements of a statement expression are real statements of the
        function (a return, a goto to a label, a static variable, a type), not
        the expression that spec-only code is: don't scan them, flush to the

@@ -3034,21 +3034,44 @@ STATIC_THREAD a_scope_depth
 			/* For each level of nesting of spec-only code or of the
 			   arguments of a registered attribute: the depth of the
 			   scope stack where it was entered. */
+STATIC_THREAD a_boolean
+		spec_only_is_code[MAX_SPEC_ONLY_NESTING];
+			/* For each level: TRUE for spec-only code proper, FALSE
+			   for the argument of a registered attribute. */
 
 
-void enter_spec_only_code(void)
-/*
-Spec-only code (see queue_spec_only_code) or the argument of a registered
-attribute is about to be scanned: the names of spec-only entities can be used in
-it (the calls are matched by leave_spec_only_code).
-*/
+static void enter_spec_only(a_boolean  is_code)
 {
   if (spec_only_code_depth == 0) spec_only_scope_floor = depth_scope_stack;
   if (spec_only_code_depth < MAX_SPEC_ONLY_NESTING) {
     spec_only_floors[spec_only_code_depth] = depth_scope_stack;
+    spec_only_is_code[spec_only_code_depth] = is_code;
   }  /* if */
   ++spec_only_code_depth;
+}  /* enter_spec_only */
+
+
+void enter_spec_only_code(void)
+/*
+Spec-only code (see queue_spec_only_code) is about to be scanned: the names of
+spec-only entities can be used in it (the calls are matched by
+leave_spec_only_code).
+*/
+{
+  enter_spec_only(/*is_code=*/TRUE);
 }  /* enter_spec_only_code */
+
+
+void enter_spec_only_attribute_argument(void)
+/*
+The argument of a registered attribute is about to be scanned: the names of
+spec-only entities can be used in it (the calls are matched by
+leave_spec_only_code), as in spec-only code, but it is not spec-only code
+itself (a statement expression, say, is a matter for the back end that reads it).
+*/
+{
+  enter_spec_only(/*is_code=*/FALSE);
+}  /* enter_spec_only_attribute_argument */
 
 
 void leave_spec_only_code(void)
@@ -3056,6 +3079,20 @@ void leave_spec_only_code(void)
   check_assertion(spec_only_code_depth > 0);
   --spec_only_code_depth;
 }  /* leave_spec_only_code */
+
+
+static a_boolean spec_only_level_is_current(unsigned int  level)
+/*
+Return TRUE if the spec-only code or attribute argument that was entered at
+the given level of nesting is not left by a template instantiation: no template
+instantiation scope was pushed after it was entered (see in_spec_only_code).
+*/
+{
+  a_scope_depth  floor = spec_only_floors[level < MAX_SPEC_ONLY_NESTING ?
+                                            level : MAX_SPEC_ONLY_NESTING - 1];
+  return depth_innermost_instantiation_scope == NO_SCOPE_DEPTH ||
+         depth_innermost_instantiation_scope <= floor;
+}  /* spec_only_level_is_current */
 
 
 a_boolean in_spec_only_code(void)
@@ -3066,24 +3103,37 @@ a template that its code instantiates (a function, a variable, a member of a
 class, the initializer of a member, the default argument of a function) has a
 template instantiation scope on the scope stack, above the scope where the code
 was entered, and is checked as code that is not spec-only: it is the same code
-whoever instantiated it first, so it cannot be allowed to name spec-only entities
+whoever instantiates it first, so it cannot be allowed to name spec-only entities
 (by a call that argument-dependent lookup resolves, say) when ghost code happens
 to instantiate it, nor to be counted as statements of the code.  (Spec-only code
 itself is never in a template, or in the instance of one.)
 */
 {
-  a_boolean  result = FALSE;
-
-  if (spec_only_code_depth != 0) {
-    a_scope_depth  floor = spec_only_floors[(spec_only_code_depth <
-                                                MAX_SPEC_ONLY_NESTING ?
-                                              spec_only_code_depth :
-                                              MAX_SPEC_ONLY_NESTING) - 1];
-    result = depth_innermost_instantiation_scope == NO_SCOPE_DEPTH ||
-             depth_innermost_instantiation_scope <= floor;
-  }  /* if */
-  return result;
+  return spec_only_code_depth != 0 &&
+         spec_only_level_is_current(spec_only_code_depth - 1);
 }  /* in_spec_only_code */
+
+
+a_boolean in_spec_only_code_proper(void)
+/*
+Return TRUE if what is being scanned is spec-only code (or in the argument of an
+attribute that is in it), and not only the argument of a registered attribute of
+code that is not spec-only: the statements of a statement expression, say, are
+not spec-only code's to have, and the program that reads the arguments of
+attributes has its own rule.
+*/
+{
+  unsigned int  level;
+  a_boolean     result = FALSE;
+  a_boolean     current = TRUE;
+
+  for (level = spec_only_code_depth; level > 0 && current && !result; --level) {
+    current = spec_only_level_is_current(level - 1);
+    result = current && level - 1 < MAX_SPEC_ONLY_NESTING &&
+             spec_only_is_code[level - 1];
+  }  /* for */
+  return result;
+}  /* in_spec_only_code_proper */
 
 
 STATIC_THREAD a_boolean
@@ -3812,7 +3862,7 @@ ak_unrecognized.
     /* Scan the non-empty argument list.  The arguments of a registered
        attribute are spec-only code: they can name spec-only entities. */
     registered = ap->kind == (an_attribute_kind)ak_registered;
-    if (registered) enter_spec_only_code();
+    if (registered) enter_spec_only_attribute_argument();
     scan_attr_arg_list(ap, sig, ctx);
     if (registered) {
       leave_spec_only_code();

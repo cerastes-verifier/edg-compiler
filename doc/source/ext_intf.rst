@@ -5321,8 +5321,9 @@ not a null statement, and in a template or in the instance of one (the error
 that the code cannot be in a template).
 
 A statement expression (``({ ... })``, the GNU extension) cannot be in spec-only
-code, in the body of a function that the code defines and in the arguments of
-the other registered attributes included: its statements are statements of the
+code, in the body of a function that the code defines included (it can be in the
+arguments of the other registered attributes: the program that embeds the front
+end reads those and has its own rule): its statements are statements of the
 function (a ``return``, a ``goto`` to a label of the function, a ``static``
 variable, a type), and the code is not statements (the error that a statement
 expression cannot be in spec-only code; the statements are not scanned).

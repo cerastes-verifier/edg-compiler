@@ -7,8 +7,8 @@ type.  The spec-only code of a registered attribute is an expression, a
 declaration of a variable or a function definition, and its statements are not
 those of the function: a statement expression in it is now an error (the
 statements are not scanned).  It holds in the body of a function that the code
-defines, and in the arguments of the other registered attributes (spec-only code
-in this respect).
+defines (not in the arguments of the other registered attributes: a program that
+embeds the front end reads those and has its own rule).
 
   int f(int x) {
     [[edg::r_ghost(int g = ({ if (x) return 5; 1; }))]];   // Error: a statement

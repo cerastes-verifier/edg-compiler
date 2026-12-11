@@ -538,9 +538,13 @@ extern a_boolean spec_only_block_variable_storage_is_ok(a_variable_ptr  vp);
 
 extern void enter_spec_only_code(void);
 
+extern void enter_spec_only_attribute_argument(void);
+
 extern void leave_spec_only_code(void);
 
 extern a_boolean in_spec_only_code(void);
+
+extern a_boolean in_spec_only_code_proper(void);
 
 extern void note_spec_only_name_in_code_scope(a_scope_depth        level,
                                               an_error_code        ec,

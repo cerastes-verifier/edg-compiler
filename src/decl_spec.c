@@ -1894,7 +1894,8 @@ caution when modifying this routine.
       check_consistent_tag_kind(tag_kind, &tag_sym, locator,
                                 effective_decl_level, computed_decl_level,
                                 &tag_err);
-    } else if (!tag_err && tag_sym == NULL && !locator->is_error) {
+    } else if (!tag_err && tag_sym == NULL && !locator->is_error &&
+               in_spec_only_code() && locator->symbol_header != NULL) {
       /* A tag that spec-only code declares for the first time, perhaps in a
          scope of the code around it, where code that is not spec-only would
          find it (and the program that is compiled without the spec-only code
@@ -6137,7 +6138,8 @@ is updated to reflect relevant positions of this definition.
                                             &locator, class_of_which_a_member,
                                             reactivated_class_scope_number);
       } else {
-        if (!is_scoped_enum) {
+        if (!is_scoped_enum && in_spec_only_code() &&
+            locator.symbol_header != NULL) {
           /* The enumerators of an enum type that spec-only code defines in
              an expression are names in a scope of the code around it (see
              scan_tag_name). */

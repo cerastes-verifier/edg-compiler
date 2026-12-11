@@ -2831,6 +2831,12 @@ STATIC_THREAD unsigned int
 		spec_only_code_depth;
 			/* Nonzero while spec-only code or an argument of a
 			   registered attribute is being scanned. */
+STATIC_THREAD a_scope_depth
+		spec_only_scope_floor;
+			/* While spec_only_code_depth is nonzero: the depth of the
+			   scope stack where the outermost spec-only code or
+			   attribute argument started.  The scopes at or below it
+			   are those of the code around it. */
 
 
 static an_attribute_arg_ptr scan_attr_spec_only_arg(an_attribute_ptr ap)
@@ -3020,15 +3026,50 @@ the IL read freed memory when the statement that initializes it is not lowered.)
 }  /* spec_only_block_variable_storage_is_ok */
 
 
+#define MAX_SPEC_ONLY_NESTING 64
+STATIC_THREAD a_scope_depth
+		spec_only_floors[MAX_SPEC_ONLY_NESTING];
+			/* For each level of nesting of spec-only code or of the
+			   arguments of a registered attribute: the depth of the
+			   scope stack where it was entered. */
+STATIC_THREAD a_boolean
+		spec_only_is_code[MAX_SPEC_ONLY_NESTING];
+			/* For each level: TRUE for spec-only code proper, FALSE
+			   for the argument of a registered attribute. */
+
+
+static void enter_spec_only(a_boolean  is_code)
+{
+  if (spec_only_code_depth == 0) spec_only_scope_floor = depth_scope_stack;
+  if (spec_only_code_depth < MAX_SPEC_ONLY_NESTING) {
+    spec_only_floors[spec_only_code_depth] = depth_scope_stack;
+    spec_only_is_code[spec_only_code_depth] = is_code;
+  }  /* if */
+  ++spec_only_code_depth;
+}  /* enter_spec_only */
+
+
 void enter_spec_only_code(void)
 /*
-Spec-only code (see queue_spec_only_code) or the argument of a registered
-attribute is about to be scanned: the names of spec-only entities can be used in
-it (the calls are matched by leave_spec_only_code).
+Spec-only code (see queue_spec_only_code) is about to be scanned: the names of
+spec-only entities can be used in it (the calls are matched by
+leave_spec_only_code).
 */
 {
-  ++spec_only_code_depth;
+  enter_spec_only(/*is_code=*/TRUE);
 }  /* enter_spec_only_code */
+
+
+void enter_spec_only_attribute_argument(void)
+/*
+The argument of a registered attribute is about to be scanned: the names of
+spec-only entities can be used in it (the calls are matched by
+leave_spec_only_code), as in spec-only code, but it is not spec-only code
+itself (a statement expression, say, is a matter for the back end that reads it).
+*/
+{
+  enter_spec_only(/*is_code=*/FALSE);
+}  /* enter_spec_only_attribute_argument */
 
 
 void leave_spec_only_code(void)
@@ -3038,14 +3079,141 @@ void leave_spec_only_code(void)
 }  /* leave_spec_only_code */
 
 
+static a_boolean spec_only_level_is_current(unsigned int  level)
+/*
+Return TRUE if the spec-only code or attribute argument that was entered at
+the given level of nesting is not left by a template instantiation: no template
+instantiation scope was pushed after it was entered (see in_spec_only_code).
+*/
+{
+  a_scope_depth  floor = spec_only_floors[level < MAX_SPEC_ONLY_NESTING ?
+                                            level : MAX_SPEC_ONLY_NESTING - 1];
+  return depth_innermost_instantiation_scope == NO_SCOPE_DEPTH ||
+         depth_innermost_instantiation_scope <= floor;
+}  /* spec_only_level_is_current */
+
+
 a_boolean in_spec_only_code(void)
 /*
 Return TRUE if what is being scanned is spec-only code or the argument of a
-registered attribute.
+registered attribute, and not code that is compiled from inside it: the body of
+a template that its code instantiates (a function, a variable, a member of a
+class, the initializer of a member, the default argument of a function) has a
+template instantiation scope on the scope stack, above the scope where the code
+was entered, and is checked as code that is not spec-only: it is the same code
+whoever instantiates it first, so it cannot be allowed to name spec-only entities
+(by a call that argument-dependent lookup resolves, say) when ghost code happens
+to instantiate it, nor to be counted as statements of the code.  (Spec-only code
+itself is never in a template, or in the instance of one.)
 */
 {
-  return spec_only_code_depth != 0;
+  return spec_only_code_depth != 0 &&
+         spec_only_level_is_current(spec_only_code_depth - 1);
 }  /* in_spec_only_code */
+
+
+a_boolean in_spec_only_code_proper(void)
+/*
+Return TRUE if what is being scanned is spec-only code (or in the argument of an
+attribute that is in it), and not only the argument of a registered attribute of
+code that is not spec-only: the statements of a statement expression, say, are
+not spec-only code's to have, and the program that reads the arguments of
+attributes has its own rule.
+*/
+{
+  unsigned int  level;
+  a_boolean     result = FALSE;
+  a_boolean     current = TRUE;
+
+  for (level = spec_only_code_depth; level > 0 && current && !result; --level) {
+    current = spec_only_level_is_current(level - 1);
+    result = current && level - 1 < MAX_SPEC_ONLY_NESTING &&
+             spec_only_is_code[level - 1];
+  }  /* for */
+  return result;
+}  /* in_spec_only_code_proper */
+
+
+STATIC_THREAD a_boolean
+		spec_only_name_pending;
+			/* A name that spec-only code declares in a scope of the
+			   code around it was noted (see note_spec_only_name_in_
+			   code_scope): the error has not been issued yet. */
+STATIC_THREAD an_error_code
+		spec_only_name_error_code;
+STATIC_THREAD a_source_position
+		spec_only_name_position;
+STATIC_THREAD const char
+		*spec_only_name;
+
+
+void note_spec_only_name_in_code_scope(a_scope_depth        level,
+                                       an_error_code        ec,
+                                       a_source_position    *pos,
+                                       const char           *identifier)
+/*
+A tag (or an enumerator) with the given identifier is declared for the first
+time, in the scope of the given depth, where it can be found by code that is
+not spec-only: if the code that is being scanned is spec-only code, and the
+scope is one of the code around it (the innermost enclosing namespace or block
+scope where the tag of an elaborated type specifier is entered, not a scope that
+the code itself pushes, like the parameters or the body of a function that it
+defines), the program that is compiled without the code would not have the name
+that the code around it sees.  Note it (the first one of the code), with the
+error ec, which takes the identifier; report_spec_only_name_in_code_scope issues
+it unless another error is issued for the code.
+*/
+{
+  if (in_spec_only_code() && level <= spec_only_scope_floor &&
+      !spec_only_name_pending) {
+    spec_only_name_pending = TRUE;
+    spec_only_name_error_code = ec;
+    spec_only_name_position = *pos;
+    spec_only_name = identifier;
+  }  /* if */
+}  /* note_spec_only_name_in_code_scope */
+
+
+void save_spec_only_name_in_code_scope(a_spec_only_name_state  *state)
+/*
+Spec-only code is scanned inside spec-only code that has a name noted: keep the
+name apart (and forget it for the inner code).
+*/
+{
+  state->pending = spec_only_name_pending;
+  state->error_code = spec_only_name_error_code;
+  state->position = spec_only_name_position;
+  state->identifier = spec_only_name;
+  spec_only_name_pending = FALSE;
+}  /* save_spec_only_name_in_code_scope */
+
+
+void restore_spec_only_name_in_code_scope(const a_spec_only_name_state  *state)
+{
+  spec_only_name_pending = state->pending;
+  spec_only_name_error_code = state->error_code;
+  spec_only_name_position = state->position;
+  spec_only_name = state->identifier;
+}  /* restore_spec_only_name_in_code_scope */
+
+
+a_boolean report_spec_only_name_in_code_scope(a_boolean  issue)
+/*
+The spec-only code that was scanned is finished: forget the name that it
+declared in a scope of the code around it (see note_spec_only_name_in_code_
+scope), and if issue is TRUE (no other error was issued for the code) issue its
+error.  Return TRUE if there was one.
+*/
+{
+  a_boolean  result = spec_only_name_pending;
+
+  if (result && issue) {
+    pos_st_error(spec_only_name_error_code, &spec_only_name_position,
+                 spec_only_name);
+  }  /* if */
+  spec_only_name_pending = FALSE;
+  return result;
+}  /* report_spec_only_name_in_code_scope */
 
 
 an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
@@ -3692,9 +3860,14 @@ ak_unrecognized.
     /* Scan the non-empty argument list.  The arguments of a registered
        attribute are spec-only code: they can name spec-only entities. */
     registered = ap->kind == (an_attribute_kind)ak_registered;
-    if (registered) enter_spec_only_code();
+    if (registered) enter_spec_only_attribute_argument();
     scan_attr_arg_list(ap, sig, ctx);
-    if (registered) leave_spec_only_code();
+    if (registered) {
+      leave_spec_only_code();
+      /* A tag that the arguments declare is in a scope of the code around
+         them. */
+      (void)report_spec_only_name_in_code_scope(/*issue=*/TRUE);
+    }  /* if */
     if (ap->arguments == NULL) {
       /* An empty attribute argument "()". */
       record_empty_attribute_argument(ap, sig, &lparen_pos);
@@ -8427,6 +8600,11 @@ attribute to it and return the entity.
     make_attr_unrecognized(ap);
   } else {
     a_type_ptr  rtp = skip_typerefs(sym->variant.routine.ptr->type);
+    if (!in_spec_only_code() &&
+        routine_is_spec_only(sym->variant.routine.ptr)) {
+      /* The name of a spec-only function (no expression names it here). */
+      pos_sy_error(ec_spec_only_name_in_code, &aap->position, sym);
+    }  /* if */
     a_routine_type_supplement_ptr
                 rtsp = rtp->variant.routine.extra_info;
     if (!rtsp->prototyped) {

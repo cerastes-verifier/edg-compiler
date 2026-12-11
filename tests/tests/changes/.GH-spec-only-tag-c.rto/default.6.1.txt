@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=6 --c23 Test_name.c
+"Test_name.c", line 52: error: spec-only code would declare the tag "T6" in a scope that code can see: spec-only code can only declare a tag in a function that it defines
+  [[edg::r_pre(sizeof(struct T6 *) > 0)]] void f6(int x); //! spec-only code would declare the tag "T6"
+                             ^
+
+1 error detected in the compilation of "Test_name.c".

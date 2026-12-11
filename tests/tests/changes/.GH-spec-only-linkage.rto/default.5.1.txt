@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=5 --c++20 Test_name.c
+"Test_name.c", line 30: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(extern "C" { void cf5(void) { } })]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables
+    ^
+
+1 error detected in the compilation of "Test_name.c".

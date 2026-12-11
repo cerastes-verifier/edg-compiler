@@ -843,6 +843,17 @@ set to TRUE before they are attached.
                    dps->sym);
     }  /* if */
   }  /* if */
+  if (in_spec_only_code() && dps->sym != NULL && dps->prev_type != NULL) {
+    /* The attribute that marks what spec-only code declares must not mark an
+       entity that exists (a redeclaration is an error that the code issues). */
+    an_attribute_ptr  ap;
+    for (ap = dps->prefix_attributes; ap != NULL; ap = ap->next) {
+      if (is_spec_only_attribute(ap)) make_attr_unrecognized(ap);
+    }  /* for */
+    for (ap = dps->id_attributes; ap != NULL; ap = ap->next) {
+      if (is_spec_only_attribute(ap)) make_attr_unrecognized(ap);
+    }  /* for */
+  }  /* if */
   if (dps->sym != NULL && (dps->sym->kind == (a_symbol_kind)sk_routine ||
                            dps->sym->kind == (a_symbol_kind)sk_member_function)
       && dps->sym->variant.routine.ptr != NULL) {
@@ -14634,6 +14645,13 @@ specifier is restored.  dps describes the linkage-specification declaration.
          where without the braces the variable is not defined. */
       a_decl_parse_state  *saved_dps = scope_stack_top().decl_parse_state;
       a_decl_parse_state  local_dps;
+      if (in_spec_only_code()) {
+        /* The linkage of what spec-only code declares is not a linkage that
+           the declaration of the variable or the function has to have: the
+           entity is not part of the program (the braced form is not a
+           declaration of variables or a function definition). */
+        pos_error(ec_spec_only_linkage_spec, &linkage_spec_range.start);
+      }  /* if */
       init_decl_parse_state(&local_dps);
       scope_stack_top().decl_parse_state = dps;
       declaration(dps->function_definition_allowed,
@@ -17100,6 +17118,7 @@ there are attributes in that position.
   a_using_decl_ptr         prev_udp = NULL;
 
   db_enter(3, "nonmember_using_declaration");
+  dps->is_using_declaration = TRUE;
   /* A using declaration is outside the "Embedded C++" subset. */
   feature_is_not_part_of_embedded_cplusplus_subset(
                                           &dps->start_pos,
@@ -21497,15 +21516,59 @@ is an error.
   }  /* if */
   if (ok && dps->prev_type != NULL) {
     pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);
-  } else if (ok && entity_kind == iek_variable &&
-             !spec_only_variable_type_is_ok((a_variable_ptr)entity)) {
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
+  if (ok && dps->is_using_declaration) {
+    /* A using-declaration declares nothing: the entity that dps->sym names
+       exists, is not spec-only and must not be marked as if it were. */
+    pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                 dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
+  if (ok && entity_kind == iek_routine &&
+      (special_kind_is((a_routine_ptr)entity, sfk_operator) ||
+       special_kind_is((a_routine_ptr)entity, sfk_udl_operator))) {
+    /* An operator function (a literal operator function too) is not looked
+       up where a name is, so the check of the name of a spec-only function
+       never applies to it: one in a namespace would hide the operators of the
+       scopes around it from the code there. */
+    pos_sy_error(ec_spec_only_operator, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
+  if (ok && !diagnosed) {
+    /* A second net: the declaration must have created the entity, so the
+       position of its declaration is the position of the declarator (the
+       tokens of one macro expansion have one position, so this alone does not
+       tell an entity that exists from one that the code declares). */
+    a_source_position  *entity_pos =
+        entity_kind == iek_routine
+            ? &((a_routine_ptr)entity)->source_corresp.decl_position
+            : &((a_variable_ptr)entity)->source_corresp.decl_position;
+    if (entity_pos->seq != dps->declarator_pos.seq ||
+        entity_pos->column != dps->declarator_pos.column) {
+      pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                   dps->sym);
+      diagnosed = TRUE;
+      ok = FALSE;
+    }  /* if */
+  }  /* if */
+  if (ok && entity_kind == iek_variable &&
+      !spec_only_variable_type_is_ok((a_variable_ptr)entity)) {
     pos_sy_error(ec_spec_only_class_type, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
   } else if (ok) {
     attach_attributes(spec_only_attribute_copy(spec_only_ap), entity,
                       entity_kind);
   } else if (!diagnosed) {
     pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
+    diagnosed = TRUE;
   }  /* if */
+  /* A tag or an enumerator that the code declared in a scope of the code
+     around it (an error of its own unless there is another). */
+  (void)report_spec_only_name_in_code_scope(/*issue=*/!diagnosed);
 }  /* attach_spec_only_attribute */
 
 

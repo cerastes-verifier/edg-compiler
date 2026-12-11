@@ -1894,6 +1894,16 @@ caution when modifying this routine.
       check_consistent_tag_kind(tag_kind, &tag_sym, locator,
                                 effective_decl_level, computed_decl_level,
                                 &tag_err);
+    } else if (!tag_err && tag_sym == NULL && !locator->is_error &&
+               in_spec_only_code() && locator->symbol_header != NULL) {
+      /* A tag that spec-only code declares for the first time, perhaps in a
+         scope of the code around it, where code that is not spec-only would
+         find it (and the program that is compiled without the spec-only code
+         would not have it). */
+      note_spec_only_name_in_code_scope(*effective_decl_level,
+                                        ec_spec_only_tag_in_code,
+                                        &locator->source_position,
+                                        locator->symbol_header->identifier);
     }  /* if */
   }  /* if */
 done:
@@ -6129,6 +6139,16 @@ is updated to reflect relevant positions of this definition.
                                             &locator, class_of_which_a_member,
                                             reactivated_class_scope_number);
       } else {
+        if (!is_scoped_enum && in_spec_only_code() &&
+            locator.symbol_header != NULL) {
+          /* The enumerators of an enum type that spec-only code defines in
+             an expression are names in a scope of the code around it (see
+             scan_tag_name). */
+          note_spec_only_name_in_code_scope(decl_scope_level,
+                                            ec_spec_only_enumerator_in_code,
+                                            &locator.source_position,
+                                            locator.symbol_header->identifier);
+        }  /* if */
         enum_con_sym = enter_local_symbol((a_symbol_kind)sk_constant, &locator,
                                           decl_scope_level,
                                           /*suppress_redecl_error=*/FALSE);

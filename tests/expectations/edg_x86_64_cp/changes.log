@@ -72,6 +72,7 @@ GH-spec-only-block-ok-c.sft.c:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Sp
 GH-spec-only-block-ok.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Spec-only code in a block
 GH-spec-only-file-ok-c.sft.c:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Spec-only code at file scope in C
 GH-spec-only-file-ok.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Spec-only code at file and namespace scope
+GH-spec-only-inst-attr-ok.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] The arguments of the registered attributes of templates still name spec-only entities
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=2:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=3:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes

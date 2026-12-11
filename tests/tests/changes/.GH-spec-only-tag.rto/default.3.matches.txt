@@ -1,0 +1,8 @@
+Matches for "line 21: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T1"|line 29: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"U2"|line 32: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T3"|line 41: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T4"|line 47: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T5"|line 59: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T6"|line 65: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition|line 70: error:\s+spec\-only\s+code\s+would\s+declare\s+the\s+tag\s+"T8"":
+  <-----------------------------------------------------------------------------
+  line 32: error: spec-only code would declare the tag "T3"
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

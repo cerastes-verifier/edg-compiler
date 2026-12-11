@@ -1,0 +1,24 @@
+[GH #?]
+Code that spec-only code instantiates is checked as code that is not spec-only
+
+The check of the names of spec-only entities is off while spec-only code (or the
+argument of a registered attribute) is scanned.  A template that such code
+instantiated first, a function, a variable, a class member, was compiled with it
+off: a call in the template that overload resolution or argument-dependent lookup
+resolved to a spec-only function (an overload that the program without the
+spec-only code does not have) was accepted, and real code that used the
+instantiation next called it.  Whoever instantiates a template first, it is the
+same code: the instantiation is checked as code that is not spec-only
+(in_spec_only_code is false while a template instantiation scope that was
+pushed after the code was entered is on the scope stack).
+
+  constexpr int cl(long) { return 100; }
+  [[edg::r_ghost(constexpr int cl(int) { return 1; })]];
+  template <class T> constexpr int t(T x) { return cl(x); }  // Error, when
+  [[edg::r_ghost(constexpr int g = t(1))]];                  // t(1) is
+  constexpr int r = t(1);                                    // instantiated
+
+The statements of the body of an instantiation are no longer counted as the
+statements of the spec-only code that instantiated it (a ghost statement that
+instantiated a constexpr function template, or one with a deduced return type,
+was refused as having more than one statement).

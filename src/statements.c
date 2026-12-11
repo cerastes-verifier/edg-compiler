@@ -1610,9 +1610,10 @@ should be set to TRUE.
   }  /* if */
 #endif /* CHECKING */
   sssep = &struct_stmt_stack_top();
-  if (depth_stmt_stack == spec_only_stmt_depth) {
+  if (depth_stmt_stack == spec_only_stmt_depth && in_spec_only_code()) {
     /* The statements that spec-only code adds are counted (see
-       finish_spec_only_statement). */
+       finish_spec_only_statement); the statements of a body that is compiled
+       from inside it (an instantiation) are not. */
     for (temp_stmt = sp; temp_stmt != NULL; temp_stmt = temp_stmt->next) {
       if (spec_only_stmt_count < MAX_SPEC_ONLY_STMTS) {
         spec_only_stmts[spec_only_stmt_count] = temp_stmt;
@@ -9245,6 +9246,8 @@ typedef struct a_spec_only_stmt_state {
   unsigned int     saved_count;
   a_statement_ptr  saved_stmts[MAX_SPEC_ONLY_STMTS];
   unsigned long    errors_before;
+  a_spec_only_name_state
+                   saved_name;
 } a_spec_only_stmt_state;
 
 
@@ -9266,6 +9269,7 @@ start counting the statements that it adds.
     spec_only_stmts[i] = NULL;
   }  /* for */
   state->errors_before = diagnostic_counters.total.all_error_types();
+  save_spec_only_name_in_code_scope(&state->saved_name);
   spec_only_stmt_depth = depth_stmt_stack;
   spec_only_stmt_count = 0;
   enter_spec_only_code();
@@ -9304,6 +9308,16 @@ for the code already.  Return TRUE if an error was issued for the code.
                spec_only_stmts[1]->kind == (a_statement_kind)stmk_init))) {
     /* The declaration of a variable, and the statement that initializes it. */
     an_il_entity_list_entry_ptr  ielep = sp->variant.decl.entities;
+    if (ielep != NULL && ielep->next == NULL &&
+        ielep->entity.kind == iek_variable &&
+        !variable_is_spec_only((a_variable_ptr)ielep->entity.ptr) &&
+        !diagnosed) {
+      /* The declaration is of a variable that exists (not marked: see
+         attach_decl_attributes). */
+      pos_sy_error(ec_spec_only_names_existing, &spec_only_ap->position,
+                   symbol_for((a_variable_ptr)ielep->entity.ptr));
+      diagnosed = TRUE;
+    }  /* if */
     ok = ielep != NULL && ielep->next == NULL &&
          ielep->entity.kind == iek_variable &&
          variable_is_spec_only((a_variable_ptr)ielep->entity.ptr) &&
@@ -9340,6 +9354,12 @@ for the code already.  Return TRUE if an error was issued for the code.
     pos_error(ec_spec_only_bad_form, &spec_only_ap->position);
     diagnosed = TRUE;
   }  /* if */
+  /* A tag or an enumerator that the code declared in a scope of the code
+     around it (an error of its own unless there is another). */
+  if (report_spec_only_name_in_code_scope(/*issue=*/!diagnosed) && !diagnosed) {
+    diagnosed = TRUE;
+  }  /* if */
+  restore_spec_only_name_in_code_scope(&state->saved_name);
   leave_spec_only_code();
   spec_only_stmt_depth = state->saved_depth;
   spec_only_stmt_count = state->saved_count;
@@ -9348,6 +9368,30 @@ for the code already.  Return TRUE if an error was issued for the code.
   }  /* for */
   return diagnosed;
 }  /* finish_spec_only_statement */
+
+
+static a_boolean in_constant_evaluable_function(void)
+/*
+Return TRUE if the statement that is being scanned is in the body of a function
+that constant evaluation can execute: a function that is constexpr or consteval,
+a lambda (its call operator is constexpr if it can be), or a function in the
+body of one (a local class's member, a lambda in a function).
+*/
+{
+  a_scope_depth  depth;
+  a_boolean      result = FALSE;
+
+  for (depth = depth_scope_stack; depth >= 0 && !result; --depth) {
+    a_scope_stack_entry_ptr  ssep = &scope_stack[depth];
+    if (ssep->kind == (a_scope_kind)sck_function &&
+        ssep->assoc_routine != NULL) {
+      result = ssep->assoc_routine->is_constexpr ||
+               ssep->assoc_routine->is_consteval ||
+               is_lambda_body_scope(ssep);
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* in_constant_evaluable_function */
 
 
 static a_boolean spec_only_null_statement(a_boolean is_dependent_statement)
@@ -9376,6 +9420,9 @@ on the statement is diagnosed.)
     }  /* while */
     if (is_dependent_statement) {
       report_spec_only_attribute_error(ec_spec_only_dependent_statement, ap);
+    } else if (in_constant_evaluable_function()) {
+      /* Constant evaluation would execute the code. */
+      report_spec_only_attribute_error(ec_spec_only_in_constexpr, ap);
     } else if (queue_spec_only_code(ap, cache, first_seq, /*in_block=*/TRUE)) {
       cannot_bind_to_curr_construct();
       (void)get_token();

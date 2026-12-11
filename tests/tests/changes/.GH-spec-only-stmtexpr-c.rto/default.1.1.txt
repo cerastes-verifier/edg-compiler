@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=1 --gcc --c23 Test_name.c
+"Test_name.c", line 15: error: a statement expression cannot be in spec-only code
+    [[edg::r_ghost(int g = ({ if (x) return 5; 1; }))]]; //!re a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code
+                            ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,0 +1,14 @@
+[GH #?]
+A linkage specification cannot be in spec-only code
+
+The spec-only code of a registered attribute is the declaration of one variable
+or the definition of one function, and a linkage specification is neither.  The
+braced form (extern "C" { ... }) was refused as the code that is not one of
+those, but the form without braces, extern "C" followed by the one declaration,
+was accepted, and it marked what it declares like any other code.  It is now
+the error that a linkage specification cannot be in spec-only code.
+
+  [[edg::r_ghost(extern "C" int v = 0)]];         // Error.
+  [[edg::r_ghost(extern "C" { int w = 0; })]];    // Error: must be a
+                                                  // declaration of variables
+  [[edg::r_ghost(extern int u)]];                 // Fine: a storage class.

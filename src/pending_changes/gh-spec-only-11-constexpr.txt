@@ -1,0 +1,21 @@
+[GH #?]
+Spec-only code cannot be in a constexpr or consteval function, or in a lambda
+
+Constant evaluation executes the statements of a constexpr or consteval
+function, and spec-only code (a null statement with a registered attribute whose
+argument is a declaration or an expression) is a statement of the body: it was
+executed, so that a value, a static assertion or a requires-expression of real
+code depended on code that the program that is compiled without it does not
+have.  The attribute on a null statement in the body of a constexpr or consteval
+function is now an error (also in a function in the body of one: a member
+function of a local class), and so is the one in the body of a lambda (its call
+operator is constexpr when it can be).
+
+  constexpr int f(int x) {
+    [[edg::r_ghost(x = 5)]];  // Error: the spec-only code cannot be in a
+                              // constexpr or consteval function or a lambda
+    return x;
+  }
+
+Spec-only code at file and namespace scope, and in the bodies of functions that
+are not constexpr, is as before.

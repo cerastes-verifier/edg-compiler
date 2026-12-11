@@ -1,0 +1,8 @@
+Matches for "line 27: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 33: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 39: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 47: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 53: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 57: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 60: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 64: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one":
+  <-----------------------------------------------------------------------------
+  line 60: error: function "operator new(unsigned long, int)" is an operator function: spec-only code cannot declare one
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

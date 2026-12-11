@@ -1,0 +1,8 @@
+Matches for "line 23: error:\s+(function|variable)\s+"[^"]*"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 28: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 35: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one|line 42: error:\s+(function|variable)\s+"[^\n]*"\s+is\s+an\s+operator\s+function:\s+spec\-only\s+code\s+cannot\s+declare\s+one":
+  <-----------------------------------------------------------------------------
+  line 35: error: function "operator delete(void *, int) noexcept" is an operator function: spec-only code cannot declare one
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c++20 Test_name.c
+"Test_name.c", line 36: error: variable "M::w3" was declared before: spec-only code cannot declare it again or name it in a using-declaration
+      [[edg::r_ghost(using M::w3)]]; //!re variable\s+"M::w3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+declare\s+it\s+again
+        ^
+
+1 error detected in the compilation of "Test_name.c".

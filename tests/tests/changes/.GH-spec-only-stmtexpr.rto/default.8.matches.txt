@@ -1,0 +1,8 @@
+Matches for "line 19: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 25: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 33: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 39: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 45: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 50: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 53: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code|line 56: error:\s+a\s+statement\s+expression\s+cannot\s+be\s+in\s+spec\-only\s+code":
+  <-----------------------------------------------------------------------------
+  line 56: error: a statement expression cannot be in spec-only code
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

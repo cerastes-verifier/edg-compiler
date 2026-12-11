@@ -1,0 +1,24 @@
+[GH #?]
+Spec-only code cannot name an entity that exists or mark one
+
+The spec-only code of a registered attribute must declare an entity of its own.
+A using-declaration at file or namespace scope declares nothing: it names an
+entity that exists, and the front end attached the copy of the attribute that
+marks spec-only entities to that entity, which made the real function or
+variable spec-only (and its uses errors, or, worse, left out of the code that the
+back ends generate).  Now a declaration whose entity was not created by the
+declaration itself (the position of its declaration is not that of the
+declarator) is an error, and the attribute is never attached to an entity that
+exists, at file or namespace scope and in a block (a block extern):
+
+  namespace M { int v; int h(int); }
+  [[edg::r_ghost(using M::v)]];        // Error: variable "M::v" was declared
+                                       // before: spec-only code cannot
+                                       // declare it again or name it in a
+                                       // using-declaration
+  [[edg::r_ghost(using M::h)]];        // Error (the overloads too).
+  int f() { return M::v + M::h(1); }   // Fine: M::v and M::h are not marked.
+
+A redeclaration of an entity that exists (an extern declaration, the definition
+of a function that was declared) is the error that it was declared before, as
+it was, and does not mark the entity either.

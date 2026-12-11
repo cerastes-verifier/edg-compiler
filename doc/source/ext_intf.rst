@@ -5281,7 +5281,19 @@ declaration of a function that is not defined, two declarators, an expression
 that is not a declaration, two declarations) is the error that spec-only code
 must be a declaration of variables, an expression or a function definition (or
 the error of the declaration or of the extra tokens), and so is the declaration
-of a name that was declared before.  What the code declares is marked by a copy
+of a name that was declared before.  That includes a using-declaration, which
+declares nothing and names an entity that exists (the error that the entity was
+declared before and the code cannot declare it again or name it in a
+using-declaration): the code declares an entity of its own, created by the
+declaration itself, and an entity that exists is never marked, here or in a
+block.  An operator function (a literal operator function, ``operator new`` and
+``operator delete`` too) is the error that spec-only code cannot declare one: an
+operator is not looked up by a name, so the check of the names of spec-only
+functions does not apply to it, and one in a namespace would hide the operators
+of the scopes around it from the code of the namespace.  A linkage specification without braces (``extern "C"`` followed by one
+declaration) is the error that a linkage specification cannot be in spec-only
+code; the braced form is the error that the code must be a declaration of
+variables, an expression or a function definition.  What the code declares is marked by a copy
 of the attribute, attached to the function or the variable like an attribute
 written in front of it.  Two attributes with spec-only code on one
 attribute-declaration are an error, and in a class the attribute-declaration is
@@ -5312,6 +5324,22 @@ statement), in the initialization statement of ``for``, on a statement that is
 not a null statement, and in a template or in the instance of one (the error
 that the code cannot be in a template).
 
+A statement expression (``({ ... })``, the GNU extension) cannot be in spec-only
+code, in the body of a function that the code defines included (it can be in the
+arguments of the other registered attributes: the program that embeds the front
+end reads those and has its own rule): its statements are statements of the
+function (a ``return``, a ``goto`` to a label of the function, a ``static``
+variable, a type), and the code is not statements (the error that a statement
+expression cannot be in spec-only code; the statements are not scanned).
+
+The attribute is not spec-only code where it is a statement of the body of a
+constexpr or consteval function, of a lambda (its call operator is constexpr when
+it can be), or of a function in the body of one (a member function of a local
+class): constant evaluation would execute the statement, and a value, a static
+assertion or a requires-expression of the code could depend on code that the
+program that is compiled without it does not have (the error that the code
+cannot be in a constexpr or consteval function or a lambda).
+
 The name of an entity that spec-only code declares (the marked functions and
 variables) can only be used in spec-only code and in the arguments of
 registered attributes (which are spec-only code too: a contract can name a
@@ -5329,6 +5357,35 @@ build the node of a variable or a function), and a name that is found and not
 used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
+
+A set of overloaded functions that name lookup finds, all of them spec-only, is
+refused outside spec-only code at the name, as a single spec-only function is:
+lookup stops at the scope that has the set, so that a function of an enclosing
+scope that the program without the spec-only code would find is hidden, and when
+overload resolution finds no viable function in the set (a requires-expression,
+SFINAE) no spec-only function is selected and nothing else would be refused.  A
+set that has a function of the program too is not refused by this rule.
+
+A template that spec-only code instantiates (a function, a variable, a member of
+a class) is checked as code that is not spec-only: it is the same code whoever
+instantiates it first, and the call in it that overload resolution or
+argument-dependent lookup resolves to a spec-only function would be accepted
+and the real code that uses the instantiation next would call it.  While a
+template instantiation scope that was pushed after the code was entered is on
+the scope stack, ``in_spec_only_code`` is false for the check of the names, and
+the statements of the body of the instantiation are not counted as the
+statements of the code (a ghost statement that instantiates a constexpr function
+template or one with a deduced return type is not refused as having more than
+one statement).  The arguments of registered attributes that are scanned again
+in an instantiation are spec-only code there as well.
+
+Two more places hold the name of a function without a primary expression or
+the nodes of ``il.c``: the routine that the ``cleanup`` attribute of a variable
+names, and the ``operator new`` and ``operator delete`` that overload resolution
+selects for a new-expression (also the placement ``operator delete`` that is
+called when the constructor throws) or a delete-expression.  A spec-only function
+there, outside spec-only code, is the same error, in the front end proper
+(without the lowering of the IL).
 
 Nothing is said about a spec-only variable or function that nothing in the
 code refers to (the warnings that a variable or function is declared but never
@@ -5351,6 +5408,20 @@ A variable of spec-only code in a block has automatic storage duration: a
 variable is static, thread-local or extern), whatever its initializer is.
 Variables of file and namespace scope can have any storage, and a function
 that spec-only code defines can have static variables of its own.
+
+Spec-only code cannot declare a tag, or the enumerators of an enum type that it
+defines in an expression, in a scope of the code around it (the error that the
+code would declare the tag, or the enumerator, in a scope that code can see).
+The tag of an elaborated type specifier that is not declared yet is declared in
+the innermost enclosing namespace, file or block scope (in C++; in C, in the
+scope of the prototype of a function, for that function), so that the tag of a
+parameter of a function that spec-only code defines in C++, or of an expression
+(``sizeof(struct T *)``), would be found by code that is not spec-only, and the
+program without the spec-only code would not have it.  Spec-only code can declare
+tags, enumerators and any other name only in the scopes that it pushes itself:
+the parameters and the body of a function that it defines.  The arguments of
+other registered attributes are spec-only code in this respect.  If the code
+is in error for another reason, only that error is reported.
 
 Spec-only entities and statements are left out of the code that the back ends
 that generate code write (``--gen_c_file_name`` for C++ and the C that the

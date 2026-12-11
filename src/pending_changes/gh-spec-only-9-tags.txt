@@ -1,0 +1,25 @@
+[GH #?]
+Spec-only code cannot declare a tag or an enumerator in a scope that code can see
+
+An elaborated type specifier of a tag that is not declared yet declares the
+tag in the innermost enclosing scope that is not a function prototype or a
+class (in C++; in C, the prototype scope of a function declares it for the
+function only).  Spec-only code is not part of the program that is compiled, but
+a tag that it declared that way, in the scope where the code stands, is found
+by the code around it (a later use of the name, a _Generic association, an
+overload, a conversion), and the program without the code would not have the
+tag.  Spec-only code can declare a tag, and the enumerators of an enum type
+that it defines in an expression, only in the scopes that it pushes itself (the
+parameters and the body of a function that it defines): anywhere else it is an
+error:
+
+  [[edg::r_ghost(void lem(struct T *q) { })]];   // Error in C++: the tag T
+                                                 // would be declared here.
+  [[edg::r_ghost(unsigned long g = sizeof(struct T *))]];  // Error.
+  [[edg::r_ghost(void lem(struct S *q) { })]];   // Fine in C (prototype
+                                                 // scope), and when S exists.
+  [[edg::r_ghost(void lem() { struct L { }; })]];   // Fine: a block of the
+                                                    // function.
+
+The arguments of other registered attributes are spec-only code too.  If
+another error is issued for the same code, only that one is reported.

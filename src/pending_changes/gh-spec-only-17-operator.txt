@@ -1,0 +1,20 @@
+[GH #?]
+Spec-only code cannot declare an operator function
+
+An operator in an expression is not looked up by a name where the check of the
+name of a spec-only function stands, so that check never applied to an operator
+function.  A spec-only operator function in a namespace hid the operators of the
+scopes around it from the code of the namespace, which then silently used a
+built-in operator or another function in the place of the operator of the
+program without the spec-only code:
+
+  namespace M { struct S { int v; constexpr operator int() const { return v; } }; }
+  constexpr int operator+(M::S a, M::S b) { return 100; }
+  namespace N {
+    [[edg::r_ghost(void operator+(Tag a, Tag b) { })]];   // Error: function
+    constexpr int r = M::S{1} + M::S{2};                  // "N::operator+(Tag,
+  }                                                       // Tag)" is an operator
+                                                          // function
+
+A spec-only operator function (a literal operator function, operator new and
+operator delete too) is now an error where it is declared.

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c23 Test_name.c
+"Test_name.c", line 32: error: spec-only code would declare the enumerator "A3" in a scope that code can see: spec-only code can only declare an enumerator in a function that it defines
+  [[edg::r_ghost(unsigned long g3 = sizeof(enum { A3 = 7 }))]]; //! spec-only code would declare the enumerator "A3"
+                                                  ^
+
+1 error detected in the compilation of "Test_name.c".

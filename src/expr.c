@@ -25827,6 +25827,49 @@ Create the resulting operand for the gcnew variant of "new".
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
 
+static a_symbol_ptr spec_only_overload_set(a_symbol_ptr  sym)
+/*
+If sym is an overloaded function symbol (a set of functions that name lookup
+found) whose routines are all spec-only, return the symbol of the first of them,
+else NULL.  Real code that names such a set meets only spec-only functions: in
+the program without them lookup would not have stopped at this scope, so the
+set can hide a function of an enclosing scope (when overload resolution finds no
+viable function in it, in an unevaluated or SFINAE context, nothing selects a
+spec-only function and no error would be issued).
+*/
+{
+  a_symbol_ptr  first = NULL, member;
+  a_boolean     all = TRUE;
+
+  if (!symbol_is(sym, sk_overloaded_function)) return NULL;
+  for (member = sym->variant.overloaded_function.symbols;
+       member != NULL && all; member = member->next) {
+    a_symbol_ptr  fund_sym = fundamental_symbol_of(member);
+    if (symbol_is(fund_sym, sk_routine) &&
+        routine_is_spec_only(fund_sym->variant.routine.ptr)) {
+      if (first == NULL) first = fund_sym;
+    } else {
+      all = FALSE;
+    }  /* if */
+  }  /* for */
+  return all ? first : NULL;
+}  /* spec_only_overload_set */
+
+
+static void check_routine_not_spec_only(a_routine_ptr       rp,
+                                        a_source_position  *pos)
+/*
+The routine rp, which overload resolution selected for an expression that no
+expression node names (the operator new or operator delete of a new or delete
+expression), cannot be spec-only unless the expression is in spec-only code.
+*/
+{
+  if (rp != NULL && !in_spec_only_code() && routine_is_spec_only(rp)) {
+    pos_sy_error(ec_spec_only_name_in_code, pos, symbol_for(rp));
+  }  /* if */
+}  /* check_routine_not_spec_only */
+
+
 static void create_new_result_operand(a_new_parse_state *nps,
                                       an_operand        *result)
 /*
@@ -26156,6 +26199,9 @@ expression, and return the result in *result (or an error indication in
     a_boolean access_error_reported;
     nps.new_routine = get_new_routine(&nps);
     if (nps.new_routine != NULL) nps.new_routine->called = TRUE;
+    check_routine_not_spec_only(nps.function_symbol->variant.routine.ptr,
+                                &nps.new_position);
+    check_routine_not_spec_only(nps.delete_routine, &nps.new_position);
     /* Mark the "new" routine as referenced, check access to it. */
     check_assertion(nps.proj_function_symbol != NULL);
     overloaded_function_catch_up(nps.proj_function_symbol,
@@ -26638,6 +26684,7 @@ in *rcblock).
                                                use_global_delete,
                                                array_delete,
                                                &delete_position);
+        check_routine_not_spec_only(delete_routine, &delete_position);
       }  /* if */
       /* See if the object needs destruction. */
       if (is_class_struct_union_type(base_delete_type)) {
@@ -30010,7 +30057,18 @@ already been consumed.
        C++11 constant expressions. */
     err = TRUE;
   }  /* if */
-  if (expr_stack->expression_kind != (an_expression_kind)ek_sizeof &&
+  if (in_spec_only_code_proper()) {
+    /* The statements of a statement expression are real statements of the
+       function (a return, a goto to a label, a static variable, a type), not
+       the expression that spec-only code is: don't scan them, flush to the
+       matching closing brace. */
+    expr_pos_error(ec_spec_only_statement_expression, &left_brace_position);
+    err = TRUE;
+    flush_until_matching_token();
+    /* Skip the closing brace. */
+    if (curr_token == tok_rbrace) (void)get_token();
+    expr_type = error_type();
+  } else if (expr_stack->expression_kind != (an_expression_kind)ek_sizeof &&
       (!is_local_scope_kind(scope_stack_top().kind) ||
        innermost_function_scope == NULL ||
        expr_stack->is_default_arg_expression ||
@@ -41449,7 +41507,14 @@ normal_function:
         case sk_overloaded_function:
 overloaded_function:
           /* Overloaded function. */
-          if (curr_expr_kind_is(ek_integral_constant) &&
+          if (!in_spec_only_code() &&
+              spec_only_overload_set(sym_ptr) != NULL) {
+            /* A set of spec-only functions can only be named in spec-only
+               code, as a single one can (see the case sk_routine). */
+            pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
+                         spec_only_overload_set(sym_ptr));
+            make_error_operand(result);
+          } else if (curr_expr_kind_is(ek_integral_constant) &&
               curr_expr_kind_is_traditional_const()) {
             /* Not allowed in integral constant expressions. */
             error_and_make_error_operand(ec_expr_not_constant, result);

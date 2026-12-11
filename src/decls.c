@@ -14630,6 +14630,13 @@ specifier is restored.  dps describes the linkage-specification declaration.
          where without the braces the variable is not defined. */
       a_decl_parse_state  *saved_dps = scope_stack_top().decl_parse_state;
       a_decl_parse_state  local_dps;
+      if (in_spec_only_code()) {
+        /* The linkage of what spec-only code declares is not a linkage that
+           the declaration of the variable or the function has to have: the
+           entity is not part of the program (the braced form is not a
+           declaration of variables or a function definition). */
+        pos_error(ec_spec_only_linkage_spec, &linkage_spec_range.start);
+      }  /* if */
       init_decl_parse_state(&local_dps);
       scope_stack_top().decl_parse_state = dps;
       declaration(dps->function_definition_allowed,
@@ -21361,7 +21368,7 @@ is an error.
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */
-  if (ok) {
+  if (ok && !diagnosed) {
     /* The declaration must have created the entity: the position of its
        declaration is the position of the declarator (a using-declaration
        finds an entity that exists, which is not spec-only and must not be

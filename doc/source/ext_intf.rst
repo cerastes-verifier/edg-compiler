@@ -5286,7 +5286,10 @@ declares nothing and names an entity that exists (the error that the entity was
 declared before and the code cannot declare it again or name it in a
 using-declaration): the code declares an entity of its own, created by the
 declaration itself, and an entity that exists is never marked, here or in a
-block.  What the code declares is marked by a copy
+block.  A linkage specification without braces (``extern "C"`` followed by one
+declaration) is the error that a linkage specification cannot be in spec-only
+code; the braced form is the error that the code must be a declaration of
+variables, an expression or a function definition.  What the code declares is marked by a copy
 of the attribute, attached to the function or the variable like an attribute
 written in front of it.  Two attributes with spec-only code on one
 attribute-declaration are an error, and in a class the attribute-declaration is

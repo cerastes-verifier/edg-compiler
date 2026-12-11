@@ -4,7 +4,7 @@
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //options:;fp:;fn:;fp
 //cases:3
-//match_regex:(line 15:\s+warning:\s+unknown\s+attribute\s+"gnu::foo"|line 19: error:\s+attribute\s+does\s+not\s+apply\s+to\s+any\s+entity|line 22:\s+warning:\s+expected\s+a\s+declaration)
+//match_regex:(line 16:\s+warning:\s+unknown\s+attribute\s+"gnu::foo"|line 20: error:\s+attribute\s+does\s+not\s+apply\s+to\s+any\s+entity|line 23:\s+warning:\s+expected\s+a\s+declaration)
 // 12/10/26  [GH #?]
 //
 // The attribute-declaration at file scope that C23 diagnoses ("expected a declaration") is taken over only for an

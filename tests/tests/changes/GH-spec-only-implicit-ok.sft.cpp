@@ -7,8 +7,8 @@
 // 12/11/26  [GH #?]
 //
 // The cleanup attribute with a routine of the program, in the code of the program and in spec-only code (where a
-// lemma can be named); new-expressions of the program with the operators of the program; spec-only operators in
-// spec-only code.
+// lemma can be named); new-expressions of the program with the operators of the program, in the code of the program
+// and in spec-only code.
 
 #if TEST_NUMBER == 1
 void real_cleanup(int *p) { }
@@ -21,8 +21,6 @@ void f1() {
 #elif TEST_NUMBER == 2
 void* operator new(unsigned long n, long tag) { static int buf[4]; return buf; }
 void operator delete(void* p, long tag) noexcept { }
-[[edg::r_ghost(void* operator new(unsigned long n, int tag) { return 0; })]];
-[[edg::r_ghost(void operator delete(void* p, int tag) noexcept { })]];
 struct C { C() { } };
 int* f2() {
   [[edg::r_ghost(C* p = new (1) C)]];

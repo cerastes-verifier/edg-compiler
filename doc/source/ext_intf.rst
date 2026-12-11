@@ -5286,7 +5286,11 @@ declares nothing and names an entity that exists (the error that the entity was
 declared before and the code cannot declare it again or name it in a
 using-declaration): the code declares an entity of its own, created by the
 declaration itself, and an entity that exists is never marked, here or in a
-block.  A linkage specification without braces (``extern "C"`` followed by one
+block.  An operator function (a literal operator function, ``operator new`` and
+``operator delete`` too) is the error that spec-only code cannot declare one: an
+operator is not looked up by a name, so the check of the names of spec-only
+functions does not apply to it, and one in a namespace would hide the operators
+of the scopes around it from the code of the namespace.  A linkage specification without braces (``extern "C"`` followed by one
 declaration) is the error that a linkage specification cannot be in spec-only
 code; the braced form is the error that the code must be a declaration of
 variables, an expression or a function definition.  What the code declares is marked by a copy

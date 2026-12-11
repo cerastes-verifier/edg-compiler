@@ -21368,6 +21368,17 @@ is an error.
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */
+  if (ok && entity_kind == iek_routine &&
+      (special_kind_is((a_routine_ptr)entity, sfk_operator) ||
+       special_kind_is((a_routine_ptr)entity, sfk_udl_operator))) {
+    /* An operator function (a literal operator function too) is not looked
+       up where a name is, so the check of the name of a spec-only function
+       never applies to it: one in a namespace would hide the operators of the
+       scopes around it from the code there. */
+    pos_sy_error(ec_spec_only_operator, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
   if (ok && !diagnosed) {
     /* The declaration must have created the entity: the position of its
        declaration is the position of the declarator (a using-declaration

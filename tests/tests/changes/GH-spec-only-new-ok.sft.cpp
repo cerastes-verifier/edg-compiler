@@ -20,7 +20,6 @@ namespace M { int v = 1; int h(int x) { return x + 1; } }
 [[edg::r_ghost(G(void G(lem1)(int) { }))]];
 [[edg::r_ghost(auto lem2(int x) -> int { return x; })]];
 [[edg::r_ghost(constexpr int lem3(int x) { return x; })]];
-[[edg::r_ghost(bool operator==(Tag, Tag) { return true; })]];
 [[edg::r_ghost(inline int lem4(int x) { return x; })]];
 [[edg::r_ghost(static int lem5(int x) { return x; })]];
 [[edg::r_ghost(int lem6(int x = 3, ...) { return x; })]];

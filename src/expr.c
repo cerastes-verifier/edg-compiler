@@ -25713,6 +25713,7 @@ spec-only function and no error would be issued).
   a_symbol_ptr  first = NULL, member;
   a_boolean     all = TRUE;
 
+  if (!symbol_is(sym, sk_overloaded_function)) return NULL;
   for (member = sym->variant.overloaded_function.symbols;
        member != NULL && all; member = member->next) {
     a_symbol_ptr  fund_sym = fundamental_symbol_of(member);

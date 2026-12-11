@@ -7964,6 +7964,30 @@ for the code already.  Return TRUE if an error was issued for the code.
 }  /* finish_spec_only_statement */
 
 
+static a_boolean in_constant_evaluable_function(void)
+/*
+Return TRUE if the statement that is being scanned is in the body of a function
+that constant evaluation can execute: a function that is constexpr or consteval,
+a lambda (its call operator is constexpr if it can be), or a function in the
+body of one (a local class's member, a lambda in a function).
+*/
+{
+  a_scope_depth  depth;
+  a_boolean      result = FALSE;
+
+  for (depth = depth_scope_stack; depth >= 0 && !result; --depth) {
+    a_scope_stack_entry_ptr  ssep = &scope_stack[depth];
+    if (ssep->kind == (a_scope_kind)sck_function &&
+        ssep->assoc_routine != NULL) {
+      result = ssep->assoc_routine->is_constexpr ||
+               ssep->assoc_routine->is_consteval ||
+               is_lambda_body_scope(ssep);
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* in_constant_evaluable_function */
+
+
 static a_boolean spec_only_null_statement(a_boolean is_dependent_statement)
 /*
 The current token is the semicolon of a null statement.  If an attribute with
@@ -7990,6 +8014,9 @@ on the statement is diagnosed.)
     }  /* while */
     if (is_dependent_statement) {
       report_spec_only_attribute_error(ec_spec_only_dependent_statement, ap);
+    } else if (in_constant_evaluable_function()) {
+      /* Constant evaluation would execute the code. */
+      report_spec_only_attribute_error(ec_spec_only_in_constexpr, ap);
     } else if (queue_spec_only_code(ap, cache, first_seq, /*in_block=*/TRUE)) {
       cannot_bind_to_curr_construct();
       (void)get_token();

@@ -5317,6 +5317,14 @@ statement), in the initialization statement of ``for``, on a statement that is
 not a null statement, and in a template or in the instance of one (the error
 that the code cannot be in a template).
 
+The attribute is not spec-only code where it is a statement of the body of a
+constexpr or consteval function, of a lambda (its call operator is constexpr when
+it can be), or of a function in the body of one (a member function of a local
+class): constant evaluation would execute the statement, and a value, a static
+assertion or a requires-expression of the code could depend on code that the
+program that is compiled without it does not have (the error that the code
+cannot be in a constexpr or consteval function or a lambda).
+
 The name of an entity that spec-only code declares (the marked functions and
 variables) can only be used in spec-only code and in the arguments of
 registered attributes (which are spec-only code too: a contract can name a

@@ -214,6 +214,12 @@ abstract or real declarator.
 			/* If this bit is set the declaration is for a C++17
 			   deduction guide. */
 #define DI_IS_TEMPLATE_PARAM_PACK_EXPANSION  ((a_decl_flag_set)0x200000)
+	/* Set (for function_declarator only) if the function declarator is the
+	   one that declares the function type that a typedef declares: a typedef
+	   declaration at file or namespace scope with a single declarator, and
+	   the function declarator applies to the declarator-id itself, which is
+	   not in parentheses (see RAF_TYPEDEF_FUNCTION_TYPE in attribute.h). */
+#define DI_IS_TYPEDEF_FUNCTION_DECLARATOR  ((a_decl_flag_set)0x400000)
 			/* This bit is set for a template nontype parameter
 			   declaration in which the type is an expansion of
 			   an enclosing template parameter. */

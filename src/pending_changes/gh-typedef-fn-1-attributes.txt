@@ -1,0 +1,15 @@
+[GH #?]
+A registered attribute can describe the function type of a typedef (RAF_TYPEDEF_FUNCTION_TYPE)
+
+A program that registers attributes (see ext_intf.rst) can give an
+entity-attached attribute the new flag RAF_TYPEDEF_FUNCTION_TYPE.  Such an
+attribute can also be written after the parameter list of the function
+declarator of a typedef declaration at file or namespace scope whose declared
+type is that function type (one name, without parentheses around it, with a
+prototype), and is then attached to the function type:
+
+  typedef bool predicate(int x) [[mine::pre(x > 0)]];
+
+Everywhere else (a pointer to function, an alias-declaration, a member or block
+typedef, a template) it is an error, as before.  The test attributes
+edg::r_tpre and edg::r_tany have the flag.

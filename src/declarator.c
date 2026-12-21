@@ -56,6 +56,45 @@ identifiers.
 }  /* post_func_attributes_are_attached_to_function */
 
 
+static a_boolean post_func_attributes_can_describe_typedef_type(
+                                          a_type_ptr  routine_type,
+                                          a_boolean   of_typedef_type)
+/*
+Return TRUE if a registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE
+(see attribute.h) after the parameter list of the function declarator that has
+just been scanned (the type of which is routine_type) can appertain to that
+function type: the declarator is the one that declares the type of a typedef
+(of_typedef_type), and the type has a prototype, not a list of identifiers.
+*/
+{
+  return of_typedef_type &&
+         skip_typerefs_not_typedefs(routine_type)->variant.routine.extra_info->
+                                                              prototyped;
+}  /* post_func_attributes_can_describe_typedef_type */
+
+
+static a_boolean declares_typedef_function_type(
+                                 a_decl_parse_state  *dps,
+                                 a_type_ptr          derived_type,
+                                 a_boolean           nested_declarator_scanned)
+/*
+Return TRUE if the function declarator that is about to be scanned is the one
+that declares the function type that a typedef declares (see
+DI_IS_TYPEDEF_FUNCTION_DECLARATOR): *dps is a typedef declaration at file or
+namespace scope with no other declarator so far, derived_type (the types built
+by the declarator components before this one) is NULL, and no nested declarator
+has been scanned at this level (nested_declarator_scanned) or surrounds it.
+*/
+{
+  return dps->declared_storage_class == sc_typedef && derived_type == NULL &&
+         !dps->in_nested_declarator && !nested_declarator_scanned &&
+         !dps->secondary_declarator &&
+         (scope_is(&scope_stack[decl_scope_level], sck_file) ||
+          scope_is(&scope_stack[decl_scope_level], sck_namespace) ||
+          scope_is(&scope_stack[decl_scope_level], sck_namespace_extension));
+}  /* declares_typedef_function_type */
+
+
 static void init_post_func_attr_context(
                                     a_post_func_attr_context  *ctx,
                                     a_decl_parse_state        *dps,
@@ -92,6 +131,7 @@ destructor or a conversion function.
 static void scan_declarator_attributes(a_decl_parse_state  *dps,
                                        a_type_ptr          *p_type,
                                        a_boolean           is_function_decl,
+                                       a_boolean           of_typedef_type,
                                        a_func_info_block_ptr  func_info)
 /*
 Scan attributes that appear after a declarator component other than the
@@ -109,7 +149,10 @@ that too, if is_function_decl is TRUE (the declarator that was just scanned is
 the top-level declarator of the declaration of a function that is not in a
 function body, and has a prototyped parameter list, not a list of identifiers):
 it is recorded on the id_attributes list (and later attached to the function)
-with its syntactic location al_post_func.
+with its syntactic location al_post_func.  If of_typedef_type is TRUE
+(see DI_IS_TYPEDEF_FUNCTION_DECLARATOR), an attribute with the flag
+RAF_TYPEDEF_FUNCTION_TYPE can appertain to the function type, to which it is
+attached.
 */
 {
   a_type_ptr                      type = *p_type;
@@ -272,8 +315,16 @@ with its syntactic location al_post_func.
         make_attr_unrecognized(ap);
       }  /* if */
     }  /* if */
-    /* Apply the remaining attributes to the type. */
+    /* Apply the remaining attributes to the type.  For the function declarator
+       of a typedef, an attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE can
+       appertain to the function type, but only if the declarator ends the
+       declaration (the typedef declares no other name). */
+    dps->on_typedef_function_declarator =
+              syn_loc == al_post_func && curr_token == tok_semicolon &&
+              post_func_attributes_can_describe_typedef_type(
+                                                 type, of_typedef_type);
     attach_type_attributes(p_type, attributes, (void*)dps);
+    dps->on_typedef_function_declarator = FALSE;
   }  /* if */
 }  /* scan_declarator_attributes */
 
@@ -3239,6 +3290,8 @@ an error if a default argument expression is encountered.
                                   (di_flags & DI_IS_TYPEDEF_DECLARATION) != 0;
   a_boolean               is_friend_decl = (di_flags & DI_IS_FRIEND_DECL) != 0;
   a_boolean               must_adjust_param_type_qualifiers = FALSE;
+  a_boolean               of_typedef_type =
+                   (di_flags & DI_IS_TYPEDEF_FUNCTION_DECLARATOR) != 0;
 
   db_enter(3, "function_declarator");
   copy_source_position(pos_curr_token, start_pos);
@@ -4640,7 +4693,7 @@ an error if a default argument expression is encountered.
   }  /* if */
   scan_declarator_attributes(state, new_type_ptr,
                              is_top_level_declarator && !is_typedef_decl,
-                             func_info);
+                             of_typedef_type, func_info);
 done:
   /* Pop the function prototype scope if needed. */
   if (must_pop_function_prototype_scope) pop_scope();
@@ -5200,6 +5253,7 @@ constant.
   remove_stop_token(tok_rbracket);
   copy_source_position(start_pos, error_position);
   scan_declarator_attributes(dps, new_type_ptr, /*is_function_decl=*/FALSE,
+                             /*of_typedef_type=*/FALSE,
                              (a_func_info_block_ptr)NULL);
   release_local_constant(&constant);
   db_exit();
@@ -6326,6 +6380,7 @@ Microsoft extended decl modifiers are also scanned, but they are ignored
     }  /* if */
     scan_declarator_attributes(state, &complete_type,
                                /*is_function_decl=*/FALSE,
+                               /*of_typedef_type=*/FALSE,
                                (a_func_info_block_ptr)NULL);
     ref_to_ref_allowed = FALSE;
     /* Keep looping as long as there are pointer declarators. */
@@ -7600,6 +7655,8 @@ etc.).
   a_boolean             threads_dimension_allowed = FALSE;
   a_boolean             pointer_to_member_scanned;
   a_boolean             parenthesized_new_declarator = FALSE;
+  a_boolean             nested_declarator_scanned = FALSE;
+  a_decl_flag_set       di_flags;
   a_boolean             allow_one_more_array_dimension = FALSE;
 #if GNU_EXTENSIONS_ALLOWED
   an_attribute_ptr      predeclarator_attributes = NULL;
@@ -7802,6 +7859,7 @@ etc.).
     }  /* if */
 #endif  /* MICROSOFT_EXTENSIONS_ALLOWED || NEAR_AND_FAR_ALLOWED */
     add_stop_token(tok_rparen);
+    nested_declarator_scanned = TRUE;
     /* Call r_declarator recursively to parse the nested declarator.  Some
        state must be saved and restored for this call.  For example,
        "int const (* const g())()" has two meaningless const qualifiers
@@ -8322,7 +8380,12 @@ function_lparen:
           }  /* if */
         }  /* if */
       }  /* if */
-      function_declarator(state, input_flags, &new_type_ptr, local_func_info,
+      di_flags = input_flags;
+      if (declares_typedef_function_type(state, derived_type,
+                                         nested_declarator_scanned)) {
+        di_flags |= DI_IS_TYPEDEF_FUNCTION_DECLARATOR;
+      }  /* if */
+      function_declarator(state, di_flags, &new_type_ptr, local_func_info,
                           locator, member_parent_type,
                           is_nonstatic_member_function,
                           *is_constructor, *is_static_constructor,

@@ -5116,7 +5116,8 @@ Each attribute is described by:
   statement, and ``"r|v"`` for either).  An attribute on another kind of
   entity is an error.
 * *flags*: ``RAF_...`` flags: ``RAF_NO_FLAGS``, ``RAF_ENTITY_ATTACHED``,
-  ``RAF_MUST_MATCH`` and ``RAF_NO_CONSTANT_EVALUATION`` (see below).
+  ``RAF_MUST_MATCH``, ``RAF_NO_CONSTANT_EVALUATION`` and
+  ``RAF_TYPEDEF_FUNCTION_TYPE`` (see below).
 
 A target for statements can also name a property of the statement: ``s:+n!``
 applies to a null statement only, ``s:+i!`` to an iteration statement
@@ -5151,7 +5152,8 @@ error; the member functions of a class defined in a function body are not
 block-scope declarations, and get the attribute).  After any other
 function declarator it is an error (as for any registered attribute whose
 target does not match): that is the case for a pointer to function, a
-typedef or alias declaration of a function type, a function type returned by
+typedef (but see ``RAF_TYPEDEF_FUNCTION_TYPE``, below) or alias declaration of
+a function type, a function type returned by
 the function (``int (*f(int))(double) [[...]]``), a template argument, a
 lambda, the parameters of a requires-expression and a deduction guide.  For a
 function template, the attribute is attached to the template, to every
@@ -5219,6 +5221,33 @@ attribute, whatever override it would be dispatched to, and if the override that
 it is dispatched to has it.  A library function that the front end treats as a
 built-in function (``strlen``, say) can have the attribute too, by a
 declaration of it that has the attribute.
+
+An attribute with the flag ``RAF_TYPEDEF_FUNCTION_TYPE`` (in addition to
+``RAF_ENTITY_ATTACHED``) can also describe the function type that a typedef
+declares, so that an embedding program can give a function type a contract:
+
+.. code:: c++
+
+   typedef bool predicate(int x) [[mine::pre(x > 0)]];
+
+The attribute is accepted after the parameter list of the function declarator
+of a typedef declaration at file or namespace scope whose declared type is that
+function type, when the declaration has no other declarator, the name is not in
+parentheses, and the function type has a prototype.  Everywhere else it is an
+error as it is for an attribute without the flag: a typedef of a pointer or a
+reference to a function, an alias-declaration, a typedef in a class (member
+typedefs included), in a function or in a template, a typedef that declares more
+than one name, a parameter that has a function type, and a type-id.  An accepted
+attribute stays on the function type (the ``tk_routine`` entry that the typedef
+names), with the syntactic location ``al_post_func``; the parameters are in
+scope in its arguments, denoted by their position.  It is not attached to a
+function declared with the typedef (``predicate f;``), and a property switch of
+the code ``r`` of its target is not allowed.
+The attributes are found through the typedef of a type: a type that the front
+end forms for a redeclaration of a variable or a function (the composite type)
+can name another typedef of an equivalent function type, or none, and a
+template substitution that rebuilds a function type does not copy its
+attributes.  ``RAF_NO_CONSTANT_EVALUATION`` has no effect through a typedef.
 
 A signature that starts with ``R`` (``"(R,Xb)"``, for a postcondition) lets the
 attribute name the result of the function.  The name is optional: when the

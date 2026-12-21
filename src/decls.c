@@ -310,6 +310,7 @@ be restored).
   dps->is_pack_element = FALSE;
   dps->nested_ptr_or_ref_seen = FALSE;
   dps->function_declarator_seen = FALSE;
+  dps->on_typedef_function_declarator = FALSE;
   dps->has_initializer = FALSE;
   dps->has_direct_initializer = FALSE;
   dps->first_decl = FALSE;

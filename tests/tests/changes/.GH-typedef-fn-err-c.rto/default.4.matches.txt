@@ -1,0 +1,4 @@
+Matches for "(line 13: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 16: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 20: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 23: error: identifier-list\s+parameters\s+may\s+only\s+be\s+used\s+in\s+a\s+function\s+definition)":
+  <-----------------------------------------------------------------------------
+  line 23: error: identifier-list parameters may only be used in a function definition
+  ----------------------------------------------------------------------------->

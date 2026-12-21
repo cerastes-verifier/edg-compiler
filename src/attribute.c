@@ -1539,6 +1539,35 @@ RAF_MUST_MATCH (see attribute.h).
 }  /* attribute_must_match */
 
 
+static a_boolean attribute_describes_typedef_function_type(
+                                                         an_attribute_ptr  ap)
+/*
+Return TRUE if the given attribute is a registered attribute with the flag
+RAF_TYPEDEF_FUNCTION_TYPE (see attribute.h).
+*/
+{
+  return ap->kind == ak_registered &&
+         (registered_attribute_flags(ap) & RAF_TYPEDEF_FUNCTION_TYPE) != 0;
+}  /* attribute_describes_typedef_function_type */
+
+
+static a_boolean attribute_is_on_typedef_function_type(an_attribute_ptr  ap,
+                                                       a_type_ptr        tp)
+/*
+Return TRUE if ap, which is being applied to the type tp, is an attribute with
+the flag RAF_TYPEDEF_FUNCTION_TYPE that is written after the parameter list of
+the function declarator of a typedef declaration and describes its function
+type (see the field on_typedef_function_declarator of a_decl_parse_state).
+*/
+{
+  a_decl_parse_state  *dps = (a_decl_parse_state*)ap->assoc_info;
+
+  return tp->kind == tk_routine && ap->syntactic_location == al_post_func &&
+         dps != NULL && dps->on_typedef_function_declarator &&
+         attribute_describes_typedef_function_type(ap);
+}  /* attribute_is_on_typedef_function_type */
+
+
 static void check_registration(a_boolean                           ok,
                                an_attr_namespace_registration_ptr  nsp,
                                an_attr_registration const          *rp,
@@ -1700,6 +1729,22 @@ would be ignored).
 }  /* registered_target_is_valid */
 
 
+static a_boolean registered_target_has_routine_switch(a_const_char  *target)
+/*
+Return TRUE if the (valid) target description has a property switch for the
+code for a routine.
+*/
+{
+  a_const_char  *p = target;
+
+  while (*p != '\0' && !(p[0] == 'r' && p[1] == ':')) {
+    while (*p != '\0' && *p != '|') ++p;
+    if (*p == '|') ++p;
+  }  /* while */
+  return *p != '\0';
+}  /* registered_target_has_routine_switch */
+
+
 static a_boolean registered_target_includes_routine(a_const_char  *target)
 /*
 Return TRUE if the (valid) target description includes the code for a routine.
@@ -1774,7 +1819,8 @@ in that program.
   a_const_char * const                *p_name;
   const an_attr_registration_flag_set all_registration_flags =
                                     RAF_ENTITY_ATTACHED | RAF_MUST_MATCH |
-                                    RAF_NO_CONSTANT_EVALUATION;
+                                    RAF_NO_CONSTANT_EVALUATION |
+                                    RAF_TYPEDEF_FUNCTION_TYPE;
 
   for (nsp = registered_attribute_namespaces; nsp != NULL; nsp = nsp->next) {
     check_registration(is_attribute_identifier_string(nsp->name), nsp, NULL,
@@ -1821,6 +1867,15 @@ in that program.
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute that names the result must be "
                          "entity-attached");
+      check_registration((rp->flags & RAF_TYPEDEF_FUNCTION_TYPE) == 0 ||
+                         (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
+                         "an attribute of a typedef's function type must be "
+                         "entity-attached");
+      check_registration((rp->flags & RAF_TYPEDEF_FUNCTION_TYPE) == 0 ||
+                         !registered_target_has_routine_switch(rp->target),
+                         nsp, rp,
+                         "an attribute of a typedef's function type cannot "
+                         "have a property switch for a routine");
     }  /* for */
   }  /* for */
 }  /* validate_registered_attributes */
@@ -5657,6 +5712,14 @@ appropriate and set ap->kind to ak_unrecognized).
             check_simple_routine_constraints(constr, ap,
                                              (a_routine_ptr)entity);
           }  /* if */
+          match_found = TRUE;
+        } else if (entity_kind == iek_type &&
+                   ap->kind == ak_registered &&
+                   attribute_is_on_typedef_function_type(ap,
+                                                         (a_type_ptr)entity)) {
+          /* The function type that a typedef declares (see the flag
+             RAF_TYPEDEF_FUNCTION_TYPE): there is no routine to check any
+             property of. */
           match_found = TRUE;
         }  /* if */
         break;
@@ -13188,6 +13251,10 @@ static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_pre", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_pre2", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_post", "(R,Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
+  { "r_tpre", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_TYPEDEF_FUNCTION_TYPE },
+  { "r_tany", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_TYPEDEF_FUNCTION_TYPE },
   { "r_ghost", "(D)", "r|v|s", RAF_NO_FLAGS },
   { NULL, NULL, NULL, RAF_NO_FLAGS }
 };

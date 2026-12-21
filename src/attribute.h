@@ -446,6 +446,24 @@ Flag values that describe a registered attribute.
 	   the function that the call names has the attribute (whatever the
 	   override that it would be dispatched to), and if the override that it
 	   is dispatched to has it. */
+#define RAF_TYPEDEF_FUNCTION_TYPE  0x8
+	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
+	   is also required) that may also describe the type of a function that
+	   a typedef declares: it may be written after the parameter list of the
+	   function declarator of a typedef declaration at file or namespace
+	   scope (not in a class, a function or a template) whose declared type
+	   is that function type, when the declaration has no other declarator,
+	   the declarator has no parentheses of its own around the name, and the
+	   function type has a prototype (not a list of identifiers).  It is
+	   then attached to the function type (the tk_routine entry that the
+	   typedef names), with syntactic location al_post_func; it is not
+	   attached to any function that is declared with the typedef.  Its
+	   arguments are scanned with the parameters in scope, as for a
+	   function.  Anywhere else (a pointer to a function, an
+	   alias-declaration, a block or member typedef, a template) the
+	   attribute is an error, as it is without the flag.  The target of the
+	   attribute cannot have a property switch for the code "r" (there is
+	   no function to check it against). */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 

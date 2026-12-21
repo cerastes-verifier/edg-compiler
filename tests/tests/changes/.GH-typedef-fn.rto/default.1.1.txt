@@ -1,0 +1,5715 @@
+fe_only -DTEST_NUMBER=1 --c++20 --instantiate=used --no_il_lowering --il_display Test_name.c
+Display of IL produced by the compilation of "Test_name.c"
+
+
+Intermediate language for memory region 1 (file scope):
+
+il_header:
+primary_source_file:     file-scope source-file@XXXXXXXX: "Test_name.c"
+primary_scope:           file-scope scope@XXXXXXXX
+file_scope_statements:   NULL
+main_routine:            NULL
+compiler_version:        IL COMPILER VERSION
+time_of_compilation:     IL BUILD TIME
+plain_chars_are_signed:  TRUE
+source_language:         sl_Cplusplus
+std_version:             202002
+pcc_compatibility_mode:  FALSE
+enum_type_is_integral:   FALSE
+microsoft_mode:          FALSE
+cppcli_enabled:          FALSE
+cppcx_enabled:           FALSE
+microsoft_version:       1926
+gcc_mode:                FALSE
+gpp_mode:                FALSE
+gnu_version:             80100
+short_enums:             FALSE
+default_nocommon:        FALSE
+near_and_far_are_enabled:
+                         FALSE
+far_data_pointers:       FALSE
+far_code_pointers:       FALSE
+UCN_identifiers_used:    FALSE
+vla_used:                FALSE
+any_templates_seen:      TRUE
+prototype_instantiations_in_il:
+                         TRUE
+il_has_all_prototype_instantiations:
+                         TRUE
+il_has_C_semantics:      FALSE
+nontag_types_used_in_exception_or_rtti:
+                         NULL
+seq_number_lookup_entries:
+                         file-scope seq-number-lookup-entry@XXXXXXXX
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    16
+alignment:               16
+kind:                    tk_float
+float_kind:              long double
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "__float80"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: __float128
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: long double
+kind:                    none
+predeclared:             TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    16
+alignment:               16
+kind:                    tk_float
+float_kind:              __float128
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "__float128"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P0
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: __float128
+kind:                    none
+predeclared:             TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: P0
+is_reference:            FALSE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    1
+alignment:               1
+kind:                    tk_integer
+int_kind:                char
+bool_type:               TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: int
+is_reference:            FALSE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: int
+is_reference:            TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: int *
+  reference:             file-scope type@XXXXXXXX: int &
+size:                    4
+alignment:               4
+kind:                    tk_integer
+int_kind:                int
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    2
+alignment:               2
+kind:                    tk_integer
+int_kind:                unsigned short
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned short
+orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned short
+next:                    NULL
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             23
+  start.column:          49
+  end.seq:               23
+  end.column:            49
+position.seq:            23
+position.column:         49
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            23
+position.column:         49
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     23
+  decl_position.column:  53
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        23
+end_position.column:     53
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             23
+  start.column:          53
+  end.seq:               23
+  end.column:            53
+position.seq:            23
+position.column:         53
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             23
+  start.column:          49
+  end.seq:               23
+  end.column:            53
+position.seq:            23
+position.column:         51
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            23
+position.column:         49
+end_position.seq:        23
+end_position.column:     53
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            23
+position.column:         35
+end_position.seq:        23
+end_position.column:     57
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            23
+position.column:         37
+end_position.seq:        23
+end_position.column:     47
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned short
+declared_type:           file-scope type@XXXXXXXX: unsigned short
+name:                    file-scope id-name@XXXXXXXX: "v"
+param_num:               1
+identifier_range
+  start.seq:             23
+  start.column:          32
+  end.seq:               23
+  end.column:            32
+specifiers_range
+  start.seq:             23
+  start.column:          17
+  end.seq:               23
+  end.column:            30
+declarator_range
+  start.seq:             23
+  start.column:          32
+  end.seq:               23
+  end.column:            32
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: bool
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P0"
+  decl_position.seq:     23
+  decl_position.column:  14
+  identifier_range
+    start.seq:           23
+    start.column:        14
+    end.seq:             23
+    end.column:          15
+  specifiers_range
+    start.seq:           23
+    start.column:        1
+    end.seq:             23
+    end.column:          12
+  declarator_range
+    start.seq:           23
+    start.column:        14
+    end.seq:             23
+    end.column:          33
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P1
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: P0 *
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: bool (unsigned short)
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: P1
+is_reference:            FALSE
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             25
+  start.column:          19
+  end.seq:               25
+  end.column:            19
+position.seq:            25
+position.column:         19
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     25
+  decl_position.column:  23
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        25
+end_position.column:     23
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             25
+  start.column:          23
+  end.seq:               25
+  end.column:            23
+position.seq:            25
+position.column:         23
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             25
+  start.column:          19
+  end.seq:               25
+  end.column:            23
+position.seq:            25
+position.column:         21
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            25
+position.column:         19
+end_position.seq:        25
+end_position.column:     23
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         5
+end_position.seq:        25
+end_position.column:     28
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    file-scope attribute@XXXXXXXX
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         7
+end_position.seq:        25
+end_position.column:     17
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: unsigned char *
+size:                    1
+alignment:               1
+kind:                    tk_integer
+int_kind:                unsigned char
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: unsigned char
+is_reference:            FALSE
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned char *
+orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned char *
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     2
+param_ref.levels_up:     0
+expr_range
+  start.seq:             25
+  start.column:          42
+  end.seq:               25
+  end.column:            42
+position.seq:            25
+position.column:         42
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     25
+  decl_position.column:  47
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        25
+end_position.column:     47
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             25
+  start.column:          47
+  end.seq:               25
+  end.column:            47
+position.seq:            25
+position.column:         47
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned char *
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_unknown
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            25
+position.column:         47
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     25
+  decl_position.column:  47
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        25
+end_position.column:     47
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned char *
+orig_type:               file-scope type@XXXXXXXX: int
+expr:                    file-scope expr-node@XXXXXXXX
+implicit_cast:           TRUE
+is_reinterpret_like_cast:
+                         TRUE
+is_simple_zero:          TRUE
+null_pointer_constant_ruled_out:
+                         TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned char *
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: (unsigned char *)0
+expr_range
+  start.seq:             25
+  start.column:          47
+  end.seq:               25
+  end.column:            47
+position.seq:            25
+position.column:         47
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_ne
+operation.type_kind:     tk_pointer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             25
+  start.column:          42
+  end.seq:               25
+  end.column:            47
+position.seq:            25
+position.column:         44
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            25
+position.column:         42
+end_position.seq:        25
+end_position.column:     47
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         28
+end_position.seq:        25
+end_position.column:     52
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    file-scope attribute@XXXXXXXX
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         30
+end_position.seq:        25
+end_position.column:     40
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             25
+  start.column:          66
+  end.seq:               25
+  end.column:            66
+position.seq:            25
+position.column:         66
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     25
+  decl_position.column:  70
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        25
+end_position.column:     72
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+kind:                    ck_integer
+integer_value:           100
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 100
+expr_range
+  start.seq:             25
+  start.column:          70
+  end.seq:               25
+  end.column:            72
+position.seq:            25
+position.column:         70
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_lt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             25
+  start.column:          66
+  end.seq:               25
+  end.column:            72
+position.seq:            25
+position.column:         68
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            25
+position.column:         66
+end_position.seq:        25
+end_position.column:     72
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         52
+end_position.seq:        25
+end_position.column:     76
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tany"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            25
+position.column:         54
+end_position.seq:        25
+end_position.column:     64
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+declared_type:           file-scope type@XXXXXXXX: int
+name:                    file-scope id-name@XXXXXXXX: "x"
+param_num:               1
+identifier_range
+  start.seq:             24
+  start.column:          20
+  end.seq:               24
+  end.column:            20
+specifiers_range
+  start.seq:             24
+  start.column:          16
+  end.seq:               24
+  end.column:            18
+declarator_range
+  start.seq:             24
+  start.column:          20
+  end.seq:               24
+  end.column:            20
+extra_positions:         NULL
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned char *
+declared_type:           file-scope type@XXXXXXXX: unsigned char *
+name:                    file-scope id-name@XXXXXXXX: "p"
+param_num:               2
+identifier_range
+  start.seq:             24
+  start.column:          38
+  end.seq:               24
+  end.column:            38
+specifiers_range
+  start.seq:             24
+  start.column:          23
+  end.seq:               24
+  end.column:            35
+declarator_range
+  start.seq:             24
+  start.column:          37
+  end.seq:               24
+  end.column:            38
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P1"
+  decl_position.seq:     24
+  decl_position.column:  13
+  identifier_range
+    start.seq:           24
+    start.column:        13
+    end.seq:             24
+    end.column:          14
+  specifiers_range
+    start.seq:           24
+    start.column:        1
+    end.seq:             24
+    end.column:          11
+  declarator_range
+    start.seq:           24
+    start.column:        13
+    end.seq:             24
+    end.column:          39
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P2
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: P1 *
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (int, unsigned char *)
+kind:                    none
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     26
+  decl_position.column:  37
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        26
+end_position.column:     40
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: bool
+non_arithmetic:          TRUE
+kind:                    ck_integer
+integer_value:           1
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: true
+expr_range
+  start.seq:             26
+  start.column:          37
+  end.seq:               26
+  end.column:            40
+position.seq:            26
+position.column:         37
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            26
+position.column:         37
+end_position.seq:        26
+end_position.column:     40
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            26
+position.column:         23
+end_position.seq:        26
+end_position.column:     44
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            26
+position.column:         25
+end_position.seq:        26
+end_position.column:     35
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: void
+is_reference:            FALSE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: void *
+size:                    0
+alignment:               1
+incomplete:              TRUE
+kind:                    tk_void
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         NULL
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P2"
+  decl_position.seq:     26
+  decl_position.column:  14
+  identifier_range
+    start.seq:           26
+    start.column:        14
+    end.seq:             26
+    end.column:          15
+  specifiers_range
+    start.seq:           26
+    start.column:        1
+    end.seq:             26
+    end.column:          12
+  declarator_range
+    start.seq:           26
+    start.column:        14
+    end.seq:             26
+    end.column:          21
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P4
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: void ()
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_integer
+int_kind:                long
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: long
+orig_lvalue_type:        file-scope type@XXXXXXXX: long
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             31
+  start.column:          49
+  end.seq:               31
+  end.column:            49
+position.seq:            31
+position.column:         49
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     31
+  decl_position.column:  53
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        31
+end_position.column:     53
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             31
+  start.column:          53
+  end.seq:               31
+  end.column:            53
+position.seq:            31
+position.column:         53
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: long
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            31
+position.column:         53
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             31
+  start.column:          49
+  end.seq:               31
+  end.column:            53
+position.seq:            31
+position.column:         51
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            31
+position.column:         49
+end_position.seq:        31
+end_position.column:     53
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            31
+position.column:         35
+end_position.seq:        31
+end_position.column:     57
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            31
+position.column:         37
+end_position.seq:        31
+end_position.column:     47
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: long
+declared_type:           file-scope type@XXXXXXXX: long
+name:                    file-scope id-name@XXXXXXXX: "l"
+param_num:               1
+identifier_range
+  start.seq:             31
+  start.column:          32
+  end.seq:               31
+  end.column:            32
+specifiers_range
+  start.seq:             31
+  start.column:          27
+  end.seq:               31
+  end.column:            30
+declarator_range
+  start.seq:             31
+  start.column:          32
+  end.seq:               31
+  end.column:            32
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C
+routine_name_linkage_is_explicit:
+                         TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P4"
+  decl_position.seq:     31
+  decl_position.column:  24
+  identifier_range
+    start.seq:           31
+    start.column:        24
+    end.seq:             31
+    end.column:          25
+  specifiers_range
+    start.seq:           31
+    start.column:        1
+    end.seq:             31
+    end.column:          22
+  declarator_range
+    start.seq:           31
+    start.column:        24
+    end.seq:             31
+    end.column:          33
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P4b
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (long) C
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_integer
+int_kind:                long long
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: long long
+orig_lvalue_type:        file-scope type@XXXXXXXX: long long
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             33
+  start.column:          47
+  end.seq:               33
+  end.column:            48
+position.seq:            33
+position.column:         47
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     33
+  decl_position.column:  52
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        33
+end_position.column:     52
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             33
+  start.column:          52
+  end.seq:               33
+  end.column:            52
+position.seq:            33
+position.column:         52
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: long long
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            33
+position.column:         52
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             33
+  start.column:          47
+  end.seq:               33
+  end.column:            52
+position.seq:            33
+position.column:         50
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            33
+position.column:         47
+end_position.seq:        33
+end_position.column:     52
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            33
+position.column:         33
+end_position.seq:        33
+end_position.column:     56
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            33
+position.column:         35
+end_position.seq:        33
+end_position.column:     45
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: long long
+declared_type:           file-scope type@XXXXXXXX: long long
+name:                    file-scope id-name@XXXXXXXX: "ll"
+param_num:               1
+identifier_range
+  start.seq:             33
+  start.column:          29
+  end.seq:               33
+  end.column:            30
+specifiers_range
+  start.seq:             33
+  start.column:          19
+  end.seq:               33
+  end.column:            27
+declarator_range
+  start.seq:             33
+  start.column:          29
+  end.seq:               33
+  end.column:            30
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C
+routine_name_linkage_is_explicit:
+                         TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P4b"
+  decl_position.seq:     33
+  decl_position.column:  15
+  identifier_range
+    start.seq:           33
+    start.column:        15
+    end.seq:             33
+    end.column:          17
+  specifiers_range
+    start.seq:           33
+    start.column:        3
+    end.seq:             33
+    end.column:          13
+  declarator_range
+    start.seq:           33
+    start.column:        15
+    end.seq:             33
+    end.column:          31
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P5
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (long long) C
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    4
+alignment:               4
+kind:                    tk_integer
+int_kind:                unsigned int
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned int
+orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             35
+  start.column:          42
+  end.seq:               35
+  end.column:            42
+position.seq:            35
+position.column:         42
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     35
+  decl_position.column:  47
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        35
+end_position.column:     48
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned int
+non_arithmetic:          TRUE
+kind:                    ck_integer
+integer_value:           0U
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0U
+expr_range
+  start.seq:             35
+  start.column:          47
+  end.seq:               35
+  end.column:            48
+position.seq:            35
+position.column:         47
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_ne
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             35
+  start.column:          42
+  end.seq:               35
+  end.column:            48
+position.seq:            35
+position.column:         44
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            35
+position.column:         42
+end_position.seq:        35
+end_position.column:     48
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            35
+position.column:         28
+end_position.seq:        35
+end_position.column:     52
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            35
+position.column:         30
+end_position.seq:        35
+end_position.column:     40
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned int
+declared_type:           file-scope type@XXXXXXXX: unsigned int
+name:                    file-scope id-name@XXXXXXXX: "u"
+param_num:               1
+identifier_range
+  start.seq:             35
+  start.column:          25
+  end.seq:               35
+  end.column:            25
+specifiers_range
+  start.seq:             35
+  start.column:          16
+  end.seq:               35
+  end.column:            23
+declarator_range
+  start.seq:             35
+  start.column:          25
+  end.seq:               35
+  end.column:            25
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P5"
+  decl_position.seq:     35
+  decl_position.column:  13
+  identifier_range
+    start.seq:           35
+    start.column:        13
+    end.seq:             35
+    end.column:          14
+  specifiers_range
+    start.seq:           35
+    start.column:        1
+    end.seq:             35
+    end.column:          3
+  declarator_range
+    start.seq:           35
+    start.column:        13
+    end.seq:             35
+    end.column:          26
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P6
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (unsigned int)
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: char
+qualifiers:              const
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  qualified:             file-scope type@XXXXXXXX: const char
+size:                    1
+alignment:               1
+kind:                    tk_integer
+int_kind:                char
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: char
+orig_lvalue_type:        file-scope type@XXXXXXXX: char
+next:                    NULL
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             36
+  start.column:          43
+  end.seq:               36
+  end.column:            43
+position.seq:            36
+position.column:         43
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            36
+position.column:         43
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     36
+  decl_position.column:  48
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        36
+end_position.column:     48
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             36
+  start.column:          48
+  end.seq:               36
+  end.column:            48
+position.seq:            36
+position.column:         48
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_ne
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             36
+  start.column:          43
+  end.seq:               36
+  end.column:            48
+position.seq:            36
+position.column:         45
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            36
+position.column:         43
+end_position.seq:        36
+end_position.column:     48
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            36
+position.column:         29
+end_position.seq:        36
+end_position.column:     52
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            36
+position.column:         31
+end_position.seq:        36
+end_position.column:     41
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: char
+declared_type:           file-scope type@XXXXXXXX: char
+name:                    file-scope id-name@XXXXXXXX: "c"
+param_num:               1
+identifier_range
+  start.seq:             36
+  start.column:          21
+  end.seq:               36
+  end.column:            21
+specifiers_range
+  start.seq:             36
+  start.column:          16
+  end.seq:               36
+  end.column:            19
+declarator_range
+  start.seq:             36
+  start.column:          21
+  end.seq:               36
+  end.column:            21
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+has_ellipsis:            TRUE
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P6"
+  decl_position.seq:     36
+  decl_position.column:  13
+  identifier_range
+    start.seq:           36
+    start.column:        13
+    end.seq:             36
+    end.column:          14
+  specifiers_range
+    start.seq:           36
+    start.column:        1
+    end.seq:             36
+    end.column:          11
+  declarator_range
+    start.seq:           36
+    start.column:        13
+    end.seq:             36
+    end.column:          27
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P7
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (char, ...)
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_float
+float_kind:              double
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: double
+orig_lvalue_type:        file-scope type@XXXXXXXX: double
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             37
+  start.column:          41
+  end.seq:               37
+  end.column:            41
+position.seq:            37
+position.column:         41
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     37
+  decl_position.column:  45
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        37
+end_position.column:     45
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             37
+  start.column:          45
+  end.seq:               37
+  end.column:            45
+position.seq:            37
+position.column:         45
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: double
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_unknown
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            37
+position.column:         45
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_float
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             37
+  start.column:          41
+  end.seq:               37
+  end.column:            45
+position.seq:            37
+position.column:         43
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            37
+position.column:         41
+end_position.seq:        37
+end_position.column:     45
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            37
+position.column:         27
+end_position.seq:        37
+end_position.column:     51
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            37
+position.column:         29
+end_position.seq:        37
+end_position.column:     39
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: double
+declared_type:           file-scope type@XXXXXXXX: double
+name:                    file-scope id-name@XXXXXXXX: "d"
+param_num:               1
+identifier_range
+  start.seq:             37
+  start.column:          24
+  end.seq:               37
+  end.column:            24
+specifiers_range
+  start.seq:             37
+  start.column:          17
+  end.seq:               37
+  end.column:            22
+declarator_range
+  start.seq:             37
+  start.column:          24
+  end.seq:               37
+  end.column:            24
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+trailing_return_type:    TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P7"
+  decl_position.seq:     37
+  decl_position.column:  14
+  identifier_range
+    start.seq:           37
+    start.column:        14
+    end.seq:             37
+    end.column:          15
+  specifiers_range
+    start.seq:           37
+    start.column:        1
+    end.seq:             37
+    end.column:          12
+  declarator_range
+    start.seq:           37
+    start.column:        14
+    end.seq:             37
+    end.column:          25
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: S
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: auto (double)->int
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: S
+is_reference:            TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: S
+is_reference:            TRUE
+is_rvalue_reference:     TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: const S
+is_reference:            TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  reference:             file-scope type@XXXXXXXX: const S &
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: S
+qualifiers:              const
+kind:                    none
+
+file-scope field@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "v"
+  decl_position.seq:     38
+  decl_position.column:  16
+  identifier_range
+    start.seq:           38
+    start.column:        16
+    end.seq:             38
+    end.column:          16
+  specifiers_range
+    start.seq:           38
+    start.column:        12
+    end.seq:             38
+    end.column:          14
+  declarator_range
+    start.seq:           38
+    start.column:        16
+    end.seq:             38
+    end.column:          16
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+offset:                  0
+property_or_event_descr: NULL
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: const S &
+declared_type:           NULL
+param_num:               1
+
+file-scope exception-specification@XXXXXXXX
+indeterminate:           TRUE
+compiler_generated:      TRUE
+exception_specification_type_list:
+                         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: S &
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           file-scope routine@XXXXXXXX: operator=
+prototyped:              TRUE
+routine_name_linkage:    C++
+has_this_param:          TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+this_class:              file-scope type@XXXXXXXX: S
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator="
+  decl_position.seq:     38
+  decl_position.column:  8
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator=
+type:                    file-scope type@XXXXXXXX: S &(const S &)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_assign
+is_inline:               TRUE
+is_constexpr:            TRUE
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+is_trivial_copy_function:
+                         TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+inline_in_class_definition:
+                         TRUE
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: S &&
+declared_type:           NULL
+param_num:               1
+move_ctor_or_assign_parameter:
+                         TRUE
+
+file-scope exception-specification@XXXXXXXX
+indeterminate:           TRUE
+compiler_generated:      TRUE
+exception_specification_type_list:
+                         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: S &
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           file-scope routine@XXXXXXXX: operator=
+prototyped:              TRUE
+routine_name_linkage:    C++
+has_this_param:          TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+this_class:              file-scope type@XXXXXXXX: S
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator="
+  decl_position.seq:     38
+  decl_position.column:  8
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: S &(S &&)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_assign
+is_inline:               TRUE
+is_constexpr:            TRUE
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+is_trivial_copy_function:
+                         TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+inline_in_class_definition:
+                         TRUE
+definition_needed:       FALSE
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_class_struct_union
+assoc_type:              file-scope type@XXXXXXXX: S
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   NULL
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                file-scope routine@XXXXXXXX: operator=
+asm_entries:             NULL
+scopes:                  NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope class-type-supplement@XXXXXXXX
+base_classes:            NULL
+direct_base_classes:     NULL
+preorder_base_classes:   NULL
+primary_base_class:      NULL
+size_without_virtual_base_classes:
+                         4
+alignment_without_virtual_base_classes:
+                         4
+highest_virtual_function_number:
+                         65535
+next_negative_virtual_table_index:
+                         -3
+first_vcall_offset_index:
+                         0
+vcall_offsets:           NULL
+virtual_function_info_offset:
+                         0
+contains_error:          FALSE
+does_not_contain_deprecated_or_unavailable_type:
+                         TRUE
+assoc_scope:             file-scope scope@XXXXXXXX
+assoc_operator_delete_routine:
+                         NULL
+min_template_arguments:  -1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "S"
+  decl_position.seq:     38
+  decl_position.column:  8
+  identifier_range
+    start.seq:           38
+    start.column:        8
+    end.seq:             38
+    end.column:          8
+  specifiers_range
+    start.seq:           38
+    start.column:        1
+    end.seq:             38
+    end.column:          19
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P8
+based_types:             
+  reference:             file-scope type@XXXXXXXX: S &
+  rvalue reference:      file-scope type@XXXXXXXX: S &&
+  qualified:             file-scope type@XXXXXXXX: const S
+size:                    4
+alignment:               4
+kind:                    tk_struct
+field_list:              file-scope field@XXXXXXXX: v
+extra_info:              file-scope class-type-supplement@XXXXXXXX
+definition_needed:       FALSE
+has_zero_init_component: TRUE
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: S
+next:                    file-scope expr-node@XXXXXXXX
+is_lvalue:               TRUE
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             39
+  start.column:          33
+  end.seq:               39
+  end.column:            33
+position.seq:            39
+position.column:         33
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_field
+field:                   file-scope field@XXXXXXXX: v
+expr_range
+  start.seq:             39
+  start.column:          35
+  end.seq:               39
+  end.column:            35
+position.seq:            39
+position.column:         35
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_operation
+operation.kind:          eok_dot_field
+operation.type_kind:     tk_unknown
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             39
+  start.column:          33
+  end.seq:               39
+  end.column:            35
+position.seq:            39
+position.column:         34
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     39
+  decl_position.column:  39
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        39
+end_position.column:     39
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             39
+  start.column:          39
+  end.seq:               39
+  end.column:            39
+position.seq:            39
+position.column:         39
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             39
+  start.column:          33
+  end.seq:               39
+  end.column:            39
+position.seq:            39
+position.column:         37
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            39
+position.column:         33
+end_position.seq:        39
+end_position.column:     39
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            39
+position.column:         19
+end_position.seq:        39
+end_position.column:     43
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            39
+position.column:         21
+end_position.seq:        39
+end_position.column:     31
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: S
+declared_type:           file-scope type@XXXXXXXX: S
+name:                    file-scope id-name@XXXXXXXX: "s"
+param_num:               1
+identifier_range
+  start.seq:             39
+  start.column:          16
+  end.seq:               39
+  end.column:            16
+specifiers_range
+  start.seq:             39
+  start.column:          14
+  end.seq:               39
+  end.column:            14
+declarator_range
+  start.seq:             39
+  start.column:          16
+  end.seq:               39
+  end.column:            16
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: S
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P8"
+  decl_position.seq:     39
+  decl_position.column:  11
+  identifier_range
+    start.seq:           39
+    start.column:        11
+    end.seq:             39
+    end.column:          12
+  specifiers_range
+    start.seq:           39
+    start.column:        1
+    end.seq:             39
+    end.column:          9
+  declarator_range
+    start.seq:           39
+    start.column:        11
+    end.seq:             39
+    end.column:          17
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P9
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: S (S)
+kind:                    none
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int *
+orig_lvalue_type:        file-scope type@XXXXXXXX: int *
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             40
+  start.column:          39
+  end.seq:               40
+  end.column:            39
+position.seq:            40
+position.column:         39
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     40
+  decl_position.column:  44
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        40
+end_position.column:     44
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             40
+  start.column:          44
+  end.seq:               40
+  end.column:            44
+position.seq:            40
+position.column:         44
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int *
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_unknown
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            40
+position.column:         44
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     40
+  decl_position.column:  44
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        40
+end_position.column:     44
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int *
+orig_type:               file-scope type@XXXXXXXX: int
+expr:                    file-scope expr-node@XXXXXXXX
+implicit_cast:           TRUE
+is_reinterpret_like_cast:
+                         TRUE
+is_simple_zero:          TRUE
+null_pointer_constant_ruled_out:
+                         TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int *
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: (int *)0
+expr_range
+  start.seq:             40
+  start.column:          44
+  end.seq:               40
+  end.column:            44
+position.seq:            40
+position.column:         44
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_ne
+operation.type_kind:     tk_pointer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             40
+  start.column:          39
+  end.seq:               40
+  end.column:            44
+position.seq:            40
+position.column:         41
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            40
+position.column:         39
+end_position.seq:        40
+end_position.column:     44
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            40
+position.column:         25
+end_position.seq:        40
+end_position.column:     48
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            40
+position.column:         27
+end_position.seq:        40
+end_position.column:     37
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int *
+declared_type:           file-scope type@XXXXXXXX: int *
+name:                    file-scope id-name@XXXXXXXX: "p"
+param_num:               1
+identifier_range
+  start.seq:             40
+  start.column:          22
+  end.seq:               40
+  end.column:            22
+specifiers_range
+  start.seq:             40
+  start.column:          17
+  end.seq:               40
+  end.column:            19
+declarator_range
+  start.seq:             40
+  start.column:          21
+  end.seq:               40
+  end.column:            22
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int *
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P9"
+  decl_position.seq:     40
+  decl_position.column:  14
+  identifier_range
+    start.seq:           40
+    start.column:        14
+    end.seq:             40
+    end.column:          15
+  specifiers_range
+    start.seq:           40
+    start.column:        1
+    end.seq:             40
+    end.column:          11
+  declarator_range
+    start.seq:           40
+    start.column:        13
+    end.seq:             40
+    end.column:          23
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P10
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int *(int *)
+kind:                    none
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             41
+  start.column:          47
+  end.seq:               41
+  end.column:            47
+position.seq:            41
+position.column:         47
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     41
+  decl_position.column:  51
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        41
+end_position.column:     51
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             41
+  start.column:          51
+  end.seq:               41
+  end.column:            51
+position.seq:            41
+position.column:         51
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             41
+  start.column:          47
+  end.seq:               41
+  end.column:            51
+position.seq:            41
+position.column:         49
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            41
+position.column:         47
+end_position.seq:        41
+end_position.column:     51
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            41
+position.column:         33
+end_position.seq:        41
+end_position.column:     55
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            41
+position.column:         35
+end_position.seq:        41
+end_position.column:     45
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+declared_type:           file-scope type@XXXXXXXX: int
+name:                    file-scope id-name@XXXXXXXX: "x"
+param_num:               1
+identifier_range
+  start.seq:             41
+  start.column:          21
+  end.seq:               41
+  end.column:            21
+specifiers_range
+  start.seq:             41
+  start.column:          17
+  end.seq:               41
+  end.column:            19
+declarator_range
+  start.seq:             41
+  start.column:          21
+  end.seq:               41
+  end.column:            21
+extra_positions:         NULL
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+noexcept_arg:            NULL
+source_range
+  start.seq:             41
+  start.column:          24
+  end.seq:               41
+  end.column:            31
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P10"
+  decl_position.seq:     41
+  decl_position.column:  13
+  identifier_range
+    start.seq:           41
+    start.column:        13
+    end.seq:             41
+    end.column:          15
+  specifiers_range
+    start.seq:           41
+    start.column:        1
+    end.seq:             41
+    end.column:          11
+  declarator_range
+    start.seq:           41
+    start.column:        13
+    end.seq:             41
+    end.column:          22
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: P11
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (int) noexcept
+kind:                    none
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             42
+  start.column:          44
+  end.seq:               42
+  end.column:            44
+position.seq:            42
+position.column:         44
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     42
+  decl_position.column:  48
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        42
+end_position.column:     48
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             42
+  start.column:          48
+  end.seq:               42
+  end.column:            48
+position.seq:            42
+position.column:         48
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             42
+  start.column:          44
+  end.seq:               42
+  end.column:            48
+position.seq:            42
+position.column:         46
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            42
+position.column:         44
+end_position.seq:        42
+end_position.column:     48
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            42
+position.column:         30
+end_position.seq:        42
+end_position.column:     52
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            42
+position.column:         32
+end_position.seq:        42
+end_position.column:     42
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+declared_type:           file-scope type@XXXXXXXX: int
+name:                    file-scope id-name@XXXXXXXX: "y"
+param_num:               1
+identifier_range
+  start.seq:             42
+  start.column:          21
+  end.seq:               42
+  end.column:            21
+specifiers_range
+  start.seq:             42
+  start.column:          17
+  end.seq:               42
+  end.column:            19
+declarator_range
+  start.seq:             42
+  start.column:          21
+  end.seq:               42
+  end.column:            21
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+qualifiers:              const
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P11"
+  decl_position.seq:     42
+  decl_position.column:  13
+  identifier_range
+    start.seq:           42
+    start.column:        13
+    end.seq:             42
+    end.column:          15
+  specifiers_range
+    start.seq:           42
+    start.column:        1
+    end.seq:             42
+    end.column:          11
+  declarator_range
+    start.seq:           42
+    start.column:        13
+    end.seq:             42
+    end.column:          28
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: Alias0
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (int)
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "Alias0"
+  decl_position.seq:     51
+  decl_position.column:  12
+  identifier_range
+    start.seq:           51
+    start.column:        12
+    end.seq:             51
+    end.column:          17
+  specifiers_range
+    start.seq:           51
+    start.column:        1
+    end.seq:             51
+    end.column:          10
+  declarator_range
+    start.seq:           51
+    start.column:        12
+    end.seq:             51
+    end.column:          17
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: Alias1
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: P0
+kind:                    none
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: Alias1
+is_reference:            FALSE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "Alias1"
+  decl_position.seq:     52
+  decl_position.column:  7
+  identifier_range
+    start.seq:           52
+    start.column:        7
+    end.seq:             52
+    end.column:          12
+  specifiers_range
+    start.seq:           52
+    start.column:        1
+    end.seq:             52
+    end.column:          5
+  declarator_range
+    start.seq:           52
+    start.column:        7
+    end.seq:             52
+    end.column:          12
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: W<T#(1,1)>
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: Alias1 *
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: P0
+type_id_range
+  start.seq:             52
+  start.column:          16
+  end.seq:               52
+  end.column:            17
+kind:                    is_alias
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  NULL
+kind:                    sck_template_declaration
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: T#(1,1)
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "T"
+  decl_position.seq:     54
+  decl_position.column:  16
+  identifier_range
+    start.seq:           54
+    start.column:        16
+    end.seq:             54
+    end.column:          16
+  specifiers_range
+    start.seq:           54
+    start.column:        10
+    end.seq:             54
+    end.column:          14
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: T#(1,1) *
+size:                    1
+alignment:               1
+kind:                    tk_template_param
+kind:                    tptk_param
+class_type:              NULL
+coordinates.position:    1
+coordinates.depth:       1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: T#(1,1)
+is_reference:            FALSE
+
+file-scope field@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "p"
+  decl_position.seq:     54
+  decl_position.column:  33
+  identifier_range
+    start.seq:           54
+    start.column:        33
+    end.seq:             54
+    end.column:          33
+  specifiers_range
+    start.seq:           54
+    start.column:        30
+    end.seq:             54
+    end.column:          30
+  declarator_range
+    start.seq:           54
+    start.column:        32
+    end.seq:             54
+    end.column:          33
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: T#(1,1) *
+offset:                  0
+property_or_event_descr: NULL
+
+file-scope template-parameter@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "T"
+  decl_position.seq:     54
+  decl_position.column:  16
+  identifier_range
+    start.seq:           54
+    start.column:        16
+    end.seq:             54
+    end.column:          16
+  specifiers_range
+    start.seq:           54
+    start.column:        10
+    end.seq:             54
+    end.column:          14
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+kind:                    tpk_type
+ptr:                     file-scope type@XXXXXXXX: T#(1,1)
+
+file-scope template-decl@XXXXXXXX
+param_list:              file-scope template-parameter@XXXXXXXX: T
+scope:                   file-scope scope@XXXXXXXX
+template_pos.seq:        54
+template_pos.column:     1
+
+file-scope template@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "W"
+  decl_position.seq:     54
+  decl_position.column:  1
+  identifier_range
+    start.seq:           54
+    start.column:        26
+    end.seq:             54
+    end.column:          26
+  specifiers_range
+    start.seq:           54
+    start.column:        19
+    end.seq:             54
+    end.column:          26
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+kind:                    templk_class
+template_decl:           file-scope template-decl@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: W<T#(1,1)>
+canonical_template:      file-scope template@XXXXXXXX
+definition_template:     file-scope template@XXXXXXXX
+definition_range
+  start.seq:             54
+  start.column:          28
+  end.seq:               54
+  end.column:            36
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_class_struct_union
+assoc_type:              file-scope type@XXXXXXXX: W<T#(1,1)>
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   NULL
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope class-type-supplement@XXXXXXXX
+base_classes:            NULL
+direct_base_classes:     NULL
+preorder_base_classes:   NULL
+primary_base_class:      NULL
+size_without_virtual_base_classes:
+                         1
+alignment_without_virtual_base_classes:
+                         1
+highest_virtual_function_number:
+                         65535
+next_negative_virtual_table_index:
+                         -3
+first_vcall_offset_index:
+                         0
+vcall_offsets:           NULL
+virtual_function_info_offset:
+                         0
+assoc_scope:             file-scope scope@XXXXXXXX
+assoc_template:          file-scope template@XXXXXXXX
+template_arg_list:       
+  type:                  file-scope type@XXXXXXXX: T#(1,1)
+assoc_operator_delete_routine:
+                         NULL
+min_template_arguments:  -1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "W"
+  decl_position.seq:     54
+  decl_position.column:  26
+  identifier_range
+    start.seq:           54
+    start.column:        26
+    end.seq:             54
+    end.column:          26
+  specifiers_range
+    start.seq:           54
+    start.column:        19
+    end.seq:             54
+    end.column:          36
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope type@XXXXXXXX: W<P0>
+based_types:             NULL
+size:                    1
+alignment:               1
+kind:                    tk_struct
+field_list:              file-scope field@XXXXXXXX: p
+extra_info:              file-scope class-type-supplement@XXXXXXXX
+is_template_class:       TRUE
+is_prototype_instantiation:
+                         TRUE
+is_nonreal_class:        TRUE
+definition_needed:       FALSE
+has_zero_init_component: TRUE
+has_pointer_component:   TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: W<P0>
+is_reference:            TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: W<P0>
+is_reference:            TRUE
+is_rvalue_reference:     TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: const W<P0>
+is_reference:            TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  reference:             file-scope type@XXXXXXXX: const W<P0> &
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: W<P0>
+qualifiers:              const
+kind:                    none
+
+file-scope field@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "p"
+  decl_position.seq:     54
+  decl_position.column:  33
+  identifier_range
+    start.seq:           54
+    start.column:        33
+    end.seq:             54
+    end.column:          33
+  specifiers_range
+    start.seq:           54
+    start.column:        30
+    end.seq:             54
+    end.column:          30
+  declarator_range
+    start.seq:           54
+    start.column:        32
+    end.seq:             54
+    end.column:          33
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: P0 *
+offset:                  0
+property_or_event_descr: NULL
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: const W<P0> &
+declared_type:           NULL
+param_num:               1
+
+file-scope exception-specification@XXXXXXXX
+indeterminate:           TRUE
+compiler_generated:      TRUE
+exception_specification_type_list:
+                         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: W<P0> &
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           file-scope routine@XXXXXXXX: operator=
+prototyped:              TRUE
+routine_name_linkage:    C++
+has_this_param:          TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+this_class:              file-scope type@XXXXXXXX: W<P0>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator="
+  decl_position.seq:     54
+  decl_position.column:  26
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator=
+type:                    file-scope type@XXXXXXXX: W<P0> &(const W<P0> &)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_assign
+is_inline:               TRUE
+is_constexpr:            TRUE
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+is_trivial_copy_function:
+                         TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+inline_in_class_definition:
+                         TRUE
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: W<P0> &&
+declared_type:           NULL
+param_num:               1
+move_ctor_or_assign_parameter:
+                         TRUE
+
+file-scope exception-specification@XXXXXXXX
+indeterminate:           TRUE
+compiler_generated:      TRUE
+exception_specification_type_list:
+                         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: W<P0> &
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           file-scope routine@XXXXXXXX: operator=
+prototyped:              TRUE
+routine_name_linkage:    C++
+has_this_param:          TRUE
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+this_class:              file-scope type@XXXXXXXX: W<P0>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator="
+  decl_position.seq:     54
+  decl_position.column:  26
+  extra_positions:       NULL
+  is_class_member:       TRUE
+  access:                as_public
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: W<P0> &(W<P0> &&)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_assign
+is_inline:               TRUE
+is_constexpr:            TRUE
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+is_trivial_copy_function:
+                         TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+inline_in_class_definition:
+                         TRUE
+definition_needed:       FALSE
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_class_struct_union
+assoc_type:              file-scope type@XXXXXXXX: W<P0>
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   NULL
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                file-scope routine@XXXXXXXX: operator=
+asm_entries:             NULL
+scopes:                  NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope class-type-supplement@XXXXXXXX
+base_classes:            NULL
+direct_base_classes:     NULL
+preorder_base_classes:   NULL
+primary_base_class:      NULL
+size_without_virtual_base_classes:
+                         8
+alignment_without_virtual_base_classes:
+                         8
+highest_virtual_function_number:
+                         65535
+next_negative_virtual_table_index:
+                         -3
+first_vcall_offset_index:
+                         0
+vcall_offsets:           NULL
+virtual_function_info_offset:
+                         0
+contains_error:          FALSE
+contains_local_type:     FALSE
+does_not_contain_deprecated_or_unavailable_type:
+                         TRUE
+assoc_scope:             file-scope scope@XXXXXXXX
+assoc_template:          file-scope template@XXXXXXXX
+template_arg_list:       
+  type:                  file-scope type@XXXXXXXX: P0
+  explicitly_specified:  TRUE
+assoc_operator_delete_routine:
+                         NULL
+min_template_arguments:  -1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "W"
+  decl_position.seq:     54
+  decl_position.column:  26
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  reference:             file-scope type@XXXXXXXX: W<P0> &
+  rvalue reference:      file-scope type@XXXXXXXX: W<P0> &&
+  qualified:             file-scope type@XXXXXXXX: const W<P0>
+size:                    8
+alignment:               8
+kind:                    tk_struct
+field_list:              file-scope field@XXXXXXXX: p
+extra_info:              file-scope class-type-supplement@XXXXXXXX
+is_template_class:       TRUE
+definition_needed:       TRUE
+has_zero_init_component: TRUE
+has_pointer_component:   TRUE
+
+file-scope variable@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "pp"
+  decl_position.seq:     50
+  decl_position.column:  5
+  identifier_range
+    start.seq:           50
+    start.column:        5
+    end.seq:             50
+    end.column:          6
+  specifiers_range
+    start.seq:           50
+    start.column:        1
+    end.seq:             50
+    end.column:          2
+  declarator_range
+    start.seq:           50
+    start.column:        4
+    end.seq:             50
+    end.column:          6
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope variable@XXXXXXXX: pa
+type:                    file-scope type@XXXXXXXX: P0 *
+storage_class:           sc_unspecified
+asm_name_is_valid:       TRUE
+init_kind:               initk_none
+property_or_event_descr: NULL
+
+file-scope variable@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "pa"
+  decl_position.seq:     53
+  decl_position.column:  9
+  identifier_range
+    start.seq:           53
+    start.column:        9
+    end.seq:             53
+    end.column:          10
+  specifiers_range
+    start.seq:           53
+    start.column:        1
+    end.seq:             53
+    end.column:          6
+  declarator_range
+    start.seq:           53
+    start.column:        8
+    end.seq:             53
+    end.column:          10
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope variable@XXXXXXXX: w
+type:                    file-scope type@XXXXXXXX: Alias1 *
+storage_class:           sc_unspecified
+asm_name_is_valid:       TRUE
+init_kind:               initk_none
+property_or_event_descr: NULL
+
+file-scope variable@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "w"
+  decl_position.seq:     55
+  decl_position.column:  7
+  identifier_range
+    start.seq:           55
+    start.column:        7
+    end.seq:             55
+    end.column:          7
+  specifiers_range
+    start.seq:           55
+    start.column:        1
+    end.seq:             55
+    end.column:          5
+  declarator_range
+    start.seq:           55
+    start.column:        7
+    end.seq:             55
+    end.column:          7
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope variable@XXXXXXXX: dp
+type:                    file-scope type@XXXXXXXX: W<P0>
+storage_class:           sc_unspecified
+asm_name_is_valid:       TRUE
+init_kind:               initk_none
+property_or_event_descr: NULL
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: P0
+next:                    NULL
+is_lvalue:               TRUE
+kind:                    enk_routine
+routine:                 file-scope routine@XXXXXXXX: declared_p0
+expr_range
+  start.seq:             60
+  start.column:          10
+  end.seq:               60
+  end.column:            20
+position.seq:            60
+position.column:         10
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             
+  pointer:               file-scope type@XXXXXXXX: P0 *
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: P0
+expr:                    file-scope expr-node@XXXXXXXX
+kind:                    is_decltype
+decltype_expr_not_parenthesized:
+                         TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_pointer
+type_pointed_to:         file-scope type@XXXXXXXX: P0
+is_reference:            FALSE
+
+file-scope variable@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "dp"
+  decl_position.seq:     60
+  decl_position.column:  24
+  identifier_range
+    start.seq:           60
+    start.column:        24
+    end.seq:             60
+    end.column:          25
+  specifiers_range
+    start.seq:           60
+    start.column:        1
+    end.seq:             60
+    end.column:          21
+  declarator_range
+    start.seq:           60
+    start.column:        23
+    end.seq:             60
+    end.column:          25
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: P0 *
+storage_class:           sc_unspecified
+asm_name_is_valid:       TRUE
+init_kind:               initk_none
+property_or_event_descr: NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               8
+kind:                    tk_integer
+int_kind:                unsigned long
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void *
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator new"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete
+type:                    file-scope type@XXXXXXXX: void *(unsigned long)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_new
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete
+type:                    file-scope type@XXXXXXXX: void (void *) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               2
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator new
+type:                    file-scope type@XXXXXXXX: void (void *, unsigned long) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "align_val_t"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    8
+alignment:               1
+kind:                    tk_integer
+int_kind:                unsigned long
+has_explicit_enum_base:  TRUE
+enum_type:               TRUE
+is_scoped_enum:          TRUE
+enum_info.assoc_scope:   NULL
+base_type:               file-scope type@XXXXXXXX: unsigned long
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               2
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void *
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator new"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete
+type:                    file-scope type@XXXXXXXX: void *(unsigned long, std::align_val_t)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_new
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               2
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               3
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete
+type:                    file-scope type@XXXXXXXX: void (void *, unsigned long, std::align_val_t) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               2
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator new[]
+type:                    file-scope type@XXXXXXXX: void (void *, std::align_val_t) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               1
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void *
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator new[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete[]
+type:                    file-scope type@XXXXXXXX: void *(unsigned long)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_new
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete[]
+type:                    file-scope type@XXXXXXXX: void (void *) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               2
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator new[]
+type:                    file-scope type@XXXXXXXX: void (void *, unsigned long) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               2
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void *
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator new[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete[]
+type:                    file-scope type@XXXXXXXX: void *(unsigned long, std::align_val_t)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_new
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned long
+declared_type:           NULL
+param_num:               2
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               3
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: operator delete[]
+type:                    file-scope type@XXXXXXXX: void (void *, unsigned long, std::align_val_t) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: void *
+declared_type:           NULL
+param_num:               1
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: std::align_val_t
+declared_type:           NULL
+param_num:               2
+
+file-scope exception-specification@XXXXXXXX
+is_noexcept:             TRUE
+compiler_generated:      TRUE
+noexcept_arg:            NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+exception_specification: file-scope exception-specification@XXXXXXXX
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "operator delete[]"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: f
+type:                    file-scope type@XXXXXXXX: void (void *, std::align_val_t) noexcept
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+special_kind:            sfk_operator
+opname_kind:             onk_array_delete
+compiler_generated:      TRUE
+defined:                 FALSE
+called:                  FALSE
+never_throws:            TRUE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             46
+  start.column:          28
+  end.seq:               46
+  end.column:            28
+position.seq:            46
+position.column:         28
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     46
+  decl_position.column:  32
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        46
+end_position.column:     32
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             46
+  start.column:          32
+  end.seq:               46
+  end.column:            32
+position.seq:            46
+position.column:         32
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             46
+  start.column:          28
+  end.seq:               46
+  end.column:            32
+position.seq:            46
+position.column:         30
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            46
+position.column:         28
+end_position.seq:        46
+end_position.column:     32
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            46
+position.column:         14
+end_position.seq:        46
+end_position.column:     36
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            46
+position.column:         16
+end_position.seq:        46
+end_position.column:     26
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+declared_type:           file-scope type@XXXXXXXX: int
+name:                    file-scope id-name@XXXXXXXX: "x"
+has_name_conflict:       TRUE
+param_num:               1
+identifier_range
+  start.seq:             46
+  start.column:          11
+  end.seq:               46
+  end.column:            11
+specifiers_range
+  start.seq:             46
+  start.column:          7
+  end.seq:               46
+  end.column:            9
+declarator_range
+  start.seq:             46
+  start.column:          11
+  end.seq:               46
+  end.column:            11
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "f"
+  decl_position.seq:     46
+  decl_position.column:  5
+  identifier_range
+    start.seq:           46
+    start.column:        5
+    end.seq:             46
+    end.column:          5
+  specifiers_range
+    start.seq:           46
+    start.column:        1
+    end.seq:             46
+    end.column:          3
+  declarator_range
+    start.seq:           46
+    start.column:        5
+    end.seq:             46
+    end.column:          12
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    file-scope routine@XXXXXXXX: takes
+type:                    file-scope type@XXXXXXXX: int (int)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope param-type@XXXXXXXX
+next:                    file-scope param-type@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: P0 *
+declared_type:           file-scope type@XXXXXXXX: P0 *
+name:                    file-scope id-name@XXXXXXXX: "cb"
+param_num:               1
+identifier_range
+  start.seq:             56
+  start.column:          16
+  end.seq:               56
+  end.column:            17
+specifiers_range
+  start.seq:             56
+  start.column:          12
+  end.seq:               56
+  end.column:            13
+declarator_range
+  start.seq:             56
+  start.column:          15
+  end.seq:               56
+  end.column:            17
+extra_positions:         NULL
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: P1 *
+declared_type:           file-scope type@XXXXXXXX: P1
+name:                    file-scope id-name@XXXXXXXX: "cb2"
+param_num:               2
+identifier_range
+  start.seq:             56
+  start.column:          23
+  end.seq:               56
+  end.column:            25
+specifiers_range
+  start.seq:             56
+  start.column:          20
+  end.seq:               56
+  end.column:            21
+declarator_range
+  start.seq:             56
+  start.column:          23
+  end.seq:               56
+  end.column:            25
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: void
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "takes"
+  decl_position.seq:     56
+  decl_position.column:  6
+  identifier_range
+    start.seq:           56
+    start.column:        6
+    end.seq:             56
+    end.column:          10
+  specifiers_range
+    start.seq:           56
+    start.column:        1
+    end.seq:             56
+    end.column:          4
+  declarator_range
+    start.seq:           56
+    start.column:        6
+    end.seq:             56
+    end.column:          26
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: declared_p2
+type:                    file-scope type@XXXXXXXX: void (P0 *, P1 *)
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "declared_p2"
+  decl_position.seq:     57
+  decl_position.column:  4
+  identifier_range
+    start.seq:           57
+    start.column:        4
+    end.seq:             57
+    end.column:          14
+  specifiers_range
+    start.seq:           57
+    start.column:        1
+    end.seq:             57
+    end.column:          2
+  declarator_range
+    start.seq:           57
+    start.column:        4
+    end.seq:             57
+    end.column:          14
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope routine@XXXXXXXX: declared_p0
+type:                    file-scope type@XXXXXXXX: P2
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: unsigned short
+orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned short
+next:                    NULL
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             59
+  start.column:          50
+  end.seq:               59
+  end.column:            50
+position.seq:            59
+position.column:         50
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            59
+position.column:         50
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     59
+  decl_position.column:  54
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        59
+end_position.column:     54
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+kind:                    ck_integer
+integer_value:           1
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 1
+expr_range
+  start.seq:             59
+  start.column:          54
+  end.seq:               59
+  end.column:            54
+position.seq:            59
+position.column:         54
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             59
+  start.column:          50
+  end.seq:               59
+  end.column:            54
+position.seq:            59
+position.column:         52
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            59
+position.column:         50
+end_position.seq:        59
+end_position.column:     54
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            59
+position.column:         36
+end_position.seq:        59
+end_position.column:     58
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            59
+position.column:         38
+end_position.seq:        59
+end_position.column:     48
+
+file-scope routine@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "declared_p0"
+  decl_position.seq:     58
+  decl_position.column:  4
+  identifier_range
+    start.seq:           58
+    start.column:        4
+    end.seq:             58
+    end.column:          14
+  specifiers_range
+    start.seq:           58
+    start.column:        1
+    end.seq:             58
+    end.column:          2
+  declarator_range
+    start.seq:           58
+    start.column:        4
+    end.seq:             58
+    end.column:          14
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: P0
+function_def_number:     0
+memory_region:           0
+storage_class:           sc_extern
+defined:                 FALSE
+called:                  FALSE
+fx_full_precision:       none
+fx_fract_overflow:       none
+fx_accum_overflow:       none
+definition_needed:       FALSE
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_namespace
+assoc_namespace:         file-scope namespace@XXXXXXXX: std
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: std::align_val_t
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+namespaces:              NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope namespace@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "std"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope namespace@XXXXXXXX: __cxxabiv1
+proxy_class:             NULL
+is_std:                  TRUE
+assoc_scope:             file-scope scope@XXXXXXXX
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_namespace
+assoc_namespace:         file-scope namespace@XXXXXXXX: __cxxabiv1
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   NULL
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+namespaces:              NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope namespace@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "__cxxabiv1"
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    file-scope namespace@XXXXXXXX: N
+proxy_class:             NULL
+assoc_scope:             file-scope scope@XXXXXXXX
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    1
+alignment:               1
+kind:                    tk_integer
+int_kind:                signed char
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: signed char
+orig_lvalue_type:        file-scope type@XXXXXXXX: signed char
+next:                    NULL
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             28
+  start.column:          47
+  end.seq:               28
+  end.column:            47
+position.seq:            28
+position.column:         47
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            28
+position.column:         47
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     28
+  decl_position.column:  51
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        28
+end_position.column:     51
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             28
+  start.column:          51
+  end.seq:               28
+  end.column:            51
+position.seq:            28
+position.column:         51
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             28
+  start.column:          47
+  end.seq:               28
+  end.column:            51
+position.seq:            28
+position.column:         49
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            28
+position.column:         47
+end_position.seq:        28
+end_position.column:     51
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            28
+position.column:         33
+end_position.seq:        28
+end_position.column:     55
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            28
+position.column:         35
+end_position.seq:        28
+end_position.column:     45
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: signed char
+declared_type:           file-scope type@XXXXXXXX: signed char
+name:                    file-scope id-name@XXXXXXXX: "c"
+param_num:               1
+identifier_range
+  start.seq:             28
+  start.column:          30
+  end.seq:               28
+  end.column:            30
+specifiers_range
+  start.seq:             28
+  start.column:          18
+  end.seq:               28
+  end.column:            28
+declarator_range
+  start.seq:             28
+  start.column:          30
+  end.seq:               28
+  end.column:            30
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P3"
+  decl_position.seq:     28
+  decl_position.column:  15
+  identifier_range
+    start.seq:           28
+    start.column:        15
+    end.seq:             28
+    end.column:          16
+  specifiers_range
+    start.seq:           28
+    start.column:        3
+    end.seq:             28
+    end.column:          13
+  declarator_range
+    start.seq:           28
+    start.column:        15
+    end.seq:             28
+    end.column:          31
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (signed char)
+kind:                    none
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             29
+  start.column:          54
+  end.seq:               29
+  end.column:            54
+position.seq:            29
+position.column:         54
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     29
+  decl_position.column:  58
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        29
+end_position.column:     58
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             29
+  start.column:          58
+  end.seq:               29
+  end.column:            58
+position.seq:            29
+position.column:         58
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             29
+  start.column:          54
+  end.seq:               29
+  end.column:            58
+position.seq:            29
+position.column:         56
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            29
+position.column:         54
+end_position.seq:        29
+end_position.column:     58
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            29
+position.column:         40
+end_position.seq:        29
+end_position.column:     62
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            29
+position.column:         42
+end_position.seq:        29
+end_position.column:     52
+
+file-scope param-type@XXXXXXXX
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+declared_type:           file-scope type@XXXXXXXX: int
+name:                    file-scope id-name@XXXXXXXX: "m"
+param_num:               1
+identifier_range
+  start.seq:             29
+  start.column:          37
+  end.seq:               29
+  end.column:            37
+specifiers_range
+  start.seq:             29
+  start.column:          33
+  end.seq:               29
+  end.column:            35
+declarator_range
+  start.seq:             29
+  start.column:          37
+  end.seq:               29
+  end.column:            37
+extra_positions:         NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            file-scope attribute@XXXXXXXX
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_routine
+return_type:             file-scope type@XXXXXXXX: int
+param_type_list:         file-scope param-type@XXXXXXXX
+assoc_routine:           NULL
+prototyped:              TRUE
+routine_name_linkage:    C++
+fmt_arg:                 0
+format_first_subst_arg:  0
+calling_convention:      <default>
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "P3b"
+  decl_position.seq:     29
+  decl_position.column:  29
+  identifier_range
+    start.seq:           29
+    start.column:        29
+    end.seq:             29
+    end.column:          31
+  specifiers_range
+    start.seq:           29
+    start.column:        17
+    end.seq:             29
+    end.column:          27
+  declarator_range
+    start.seq:           29
+    start.column:        29
+    end.seq:             29
+    end.column:          38
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    0
+alignment:               1
+kind:                    tk_typeref
+typeref_type:            file-scope type@XXXXXXXX: int (int)
+kind:                    none
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_namespace
+assoc_namespace:         file-scope namespace@XXXXXXXX: M
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: N::M::P3b
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+namespaces:              NULL
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope namespace@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "M"
+  decl_position.seq:     29
+  decl_position.column:  13
+  identifier_range
+    start.seq:           29
+    start.column:        13
+    end.seq:             29
+    end.column:          13
+  specifiers_range
+    start.seq:           29
+    start.column:        3
+    end.seq:             29
+    end.column:          13
+  namespace_definition_range
+    start.seq:           29
+    start.column:        15
+    end.seq:             29
+    end.column:          64
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+proxy_class:             NULL
+assoc_scope:             file-scope scope@XXXXXXXX
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  file-scope scope@XXXXXXXX
+kind:                    sck_namespace
+assoc_namespace:         file-scope namespace@XXXXXXXX: N
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: N::P3
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+namespaces:              file-scope namespace@XXXXXXXX: M
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope namespace@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "N"
+  decl_position.seq:     27
+  decl_position.column:  11
+  identifier_range
+    start.seq:           27
+    start.column:        11
+    end.seq:             27
+    end.column:          11
+  specifiers_range
+    start.seq:           27
+    start.column:        1
+    end.seq:             27
+    end.column:          11
+  namespace_definition_range
+    start.seq:           27
+    start.column:        13
+    end.seq:             30
+    end.column:          1
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            FALSE
+  needed:                FALSE
+  name_linkage:          C++
+  attributes:            NULL
+next:                    NULL
+proxy_class:             NULL
+assoc_scope:             file-scope scope@XXXXXXXX
+
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  NULL
+kind:                    sck_file
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: __float80
+variables:               file-scope variable@XXXXXXXX: pp
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                file-scope routine@XXXXXXXX: operator new
+asm_entries:             NULL
+scopes:                  NULL
+namespaces:              file-scope namespace@XXXXXXXX: std
+using_declarations:      NULL
+using_directives:        NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope source-file@XXXXXXXX
+file_name:               file-scope other-text@XXXXXXXX: "Test_name.c"
+full_name:               file-scope other-text@XXXXXXXX: "Test_name.c"
+name_as_written:         file-scope other-text@XXXXXXXX: "Test_name.c"
+first_seq_number:        1
+last_seq_number:         60
+first_line_number:       1
+first_child_file:        NULL
+last_child_file:         NULL
+next:                    NULL
+top_level_file:          TRUE
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    4
+alignment:               1
+kind:                    tk_array
+element_type:            file-scope type@XXXXXXXX: const char
+number_of_elements:      4
+
+file-scope type@XXXXXXXX
+source_corresp:
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    2
+alignment:               1
+kind:                    tk_array
+element_type:            file-scope type@XXXXXXXX: const char
+number_of_elements:      2
+
+file-scope seq-number-lookup-entry@XXXXXXXX
+next:                    NULL
+first:                   1
+last:                    60
+line_number:             1
+source_file:             file-scope source-file@XXXXXXXX: "Test_name.c"

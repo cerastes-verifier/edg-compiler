@@ -76,3 +76,4 @@ GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Th
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=2:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=3:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
 GH-spec-only-names-ok.sft.cpp:fp:-DTEST_NUMBER=4:REQUIREMENTS NOT MET:[GH #?] The names of spec-only entities in spec-only code and in the arguments of registered attributes
+GH-typedef-fn.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] A registered attribute can describe the function type of a typedef

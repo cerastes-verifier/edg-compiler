@@ -1,0 +1,222 @@
+Matches for "attributes:\s+file-scope attribute@X+\n(?:[^\n]*\n){0,6}kind:\s+tk_routine":
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  attributes:            file-scope attribute@XXXXXXXX
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  ----------------------------------------------------------------------------->
+Matches for "syntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_tpre"":
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
+Matches for "syntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_tany"":
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tany"
+  ----------------------------------------------------------------------------->
+Matches for "type:\s+file-scope type@X+: unsigned short\n(?:[^\n]*\n){0,3}kind:\s+enk_param_ref\nparam_ref.param_num:\s+1\nparam_ref.levels_up:\s+0":
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: unsigned short
+  orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned short
+  next:                    NULL
+  kind:                    enk_param_ref
+  param_ref.param_num:     1
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: unsigned short
+  orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned short
+  next:                    NULL
+  kind:                    enk_param_ref
+  param_ref.param_num:     1
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->
+Matches for "type:\s+file-scope type@X+: unsigned char \*\n(?:[^\n]*\n){0,3}kind:\s+enk_param_ref\nparam_ref.param_num:\s+2\nparam_ref.levels_up:\s+0":
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: unsigned char *
+  orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned char *
+  next:                    file-scope expr-node@XXXXXXXX
+  kind:                    enk_param_ref
+  param_ref.param_num:     2
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->
+Matches for "type:\s+file-scope type@X+: signed char\n(?:[^\n]*\n){0,3}kind:\s+enk_param_ref\nparam_ref.param_num:\s+1\nparam_ref.levels_up:\s+0":
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: signed char
+  orig_lvalue_type:        file-scope type@XXXXXXXX: signed char
+  next:                    NULL
+  kind:                    enk_param_ref
+  param_ref.param_num:     1
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->

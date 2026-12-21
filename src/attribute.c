@@ -3606,15 +3606,19 @@ the result here.
 */
 {
   an_attribute_arg_ptr  aap = NULL;
+  an_error_code         ctx_error = ec_attr_result_name_not_allowed;
 
+  if (ctx != NULL &&
+      !(ctx->typedef_function_type &&
+        !attribute_describes_typedef_function_type(ap))) {
+    ctx_error = ctx->error;
+  }  /* if */
   if (curr_token == tok_identifier && next_token() == tok_comma) {
     a_symbol_locator  loc = locator_for_curr_id;
     an_error_code     err = ec_no_error;
     aap = scan_attr_identifier_arg(ap);
-    if (ctx == NULL) {
-      err = ec_attr_result_name_not_allowed;
-    } else if (ctx->error != ec_no_error) {
-      err = ctx->error;
+    if (ctx_error != ec_no_error) {
+      err = ctx_error;
     } else if (is_void_type(skip_typerefs(ctx->dps->type))) {
       err = ec_attr_result_name_void_function;
     }  /* if */
@@ -3657,7 +3661,7 @@ the result here.
       /* The comma after the name. */
       (void)get_token();
     }  /* if */
-  } else if (ctx != NULL && ctx->error != ec_attr_result_name_not_allowed) {
+  } else if (ctx != NULL && ctx_error != ec_attr_result_name_not_allowed) {
     /* No name for the result. */
     push_result_binder_scope(ctx, binder);
   }  /* if */
@@ -13252,6 +13256,8 @@ static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_pre2", "(Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_post", "(R,Xb)", "r", RAF_ENTITY_ATTACHED | RAF_MUST_MATCH },
   { "r_tpre", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_TYPEDEF_FUNCTION_TYPE },
+  { "r_tpost", "(R,Xb)", "r",
     RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_TYPEDEF_FUNCTION_TYPE },
   { "r_tany", "(Xb)", "r",
     RAF_ENTITY_ATTACHED | RAF_TYPEDEF_FUNCTION_TYPE },

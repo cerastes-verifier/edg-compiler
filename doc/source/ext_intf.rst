@@ -5228,7 +5228,8 @@ declares, so that an embedding program can give a function type a contract:
 
 .. code:: c++
 
-   typedef bool predicate(int x) [[mine::pre(x > 0)]];
+   typedef bool predicate(int x) [[mine::pre(x > 0)]]
+                                 [[mine::post(r, r || x < 9)]];
 
 The attribute is accepted after the parameter list of the function declarator
 of a typedef declaration at file or namespace scope whose declared type is that
@@ -5240,9 +5241,10 @@ typedefs included), in a function or in a template, a typedef that declares more
 than one name, a parameter that has a function type, and a type-id.  An accepted
 attribute stays on the function type (the ``tk_routine`` entry that the typedef
 names), with the syntactic location ``al_post_func``; the parameters are in
-scope in its arguments, denoted by their position.  It is not attached to a
-function declared with the typedef (``predicate f;``), and a property switch of
-the code ``r`` of its target is not allowed.
+scope in its arguments, denoted by their position, and a signature that starts
+with ``R`` can name the result.  It is not attached to a function declared with
+the typedef (``predicate f;``), and a property switch of the code ``r`` of its
+target is not allowed.
 The attributes are found through the typedef of a type: a type that the front
 end forms for a redeclaration of a variable or a function (the composite type)
 can name another typedef of an equivalent function type, or none, and a

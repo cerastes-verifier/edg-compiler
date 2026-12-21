@@ -459,7 +459,8 @@ Flag values that describe a registered attribute.
 	   typedef names), with syntactic location al_post_func; it is not
 	   attached to any function that is declared with the typedef.  Its
 	   arguments are scanned with the parameters in scope, as for a
-	   function.  Anywhere else (a pointer to a function, an
+	   function, and an attribute with a signature that starts with "R" can
+	   name the result.  Anywhere else (a pointer to a function, an
 	   alias-declaration, a block or member typedef, a template) the
 	   attribute is an error, as it is without the flag.  The target of the
 	   attribute cannot have a property switch for the code "r" (there is
@@ -620,6 +621,12 @@ typedef struct a_post_func_attr_context {
   an_error_code		error;
 			/* ec_no_error if the result can be named, otherwise the
 			   error to issue if an attribute names it. */
+  a_boolean		typedef_function_type;
+			/* TRUE if the declarator is the function declarator of
+			   a typedef declaration to whose type only an attribute
+			   with the flag RAF_TYPEDEF_FUNCTION_TYPE can
+			   appertain (so only such an attribute can name the
+			   result). */
 } a_post_func_attr_context;
 
 extern void check_named_results_of_instance(an_attribute_ptr  *p_attributes,

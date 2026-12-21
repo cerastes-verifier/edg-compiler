@@ -101,6 +101,7 @@ static void init_post_func_attr_context(
                                     a_func_info_block_ptr     func_info,
                                     a_type_ptr                routine_type,
                                     a_boolean                 is_function_decl,
+                                    a_boolean                 of_typedef_type,
                                     a_boolean                 has_no_result_type)
 /*
 Set *ctx to the context in which the attributes after the parameter list of the
@@ -114,7 +115,11 @@ destructor or a conversion function.
   ctx->dps = dps;
   ctx->func_info = func_info;
   ctx->rout_type = routine_type;
-  if (!post_func_attributes_are_attached_to_function(dps, routine_type,
+  ctx->typedef_function_type =
+          post_func_attributes_can_describe_typedef_type(routine_type,
+                                                       of_typedef_type);
+  if (!ctx->typedef_function_type &&
+      !post_func_attributes_are_attached_to_function(dps, routine_type,
                                                      is_function_decl)) {
     ctx->error = ec_attr_result_name_not_allowed;
   } else if (has_no_result_type) {
@@ -197,6 +202,7 @@ attached.
   if (syn_loc == al_post_func) {
     a_post_func_attr_context  ctx, *previous_ctx;
     init_post_func_attr_context(&ctx, dps, func_info, type, is_function_decl,
+                                of_typedef_type,
                                 /*has_no_result_type=*/FALSE);
     previous_ctx = set_post_func_attr_context(&ctx);
     attributes = scan_attributes(syn_loc);
@@ -2731,6 +2737,7 @@ static void cplusplus_function_declarator_trailer(
                          a_boolean                     is_finalizer,
                          a_boolean                     disallow_exception_spec,
                          a_boolean                     is_typedef_decl,
+                         a_boolean                     of_typedef_type,
                          a_decl_pos_block              *decl_pos_block)
 /*
 Parse any C++-specific additions to a function declarator that follow its
@@ -3094,6 +3101,7 @@ this is a helper function.
   { a_post_func_attr_context  ctx, *previous_ctx;
     init_post_func_attr_context(&ctx, state, func_info, rout_type,
                                 top_level && !is_typedef_decl,
+                                of_typedef_type,
                                 is_constructor || is_destructor ||
                                 is_finalizer ||
                                 (locator != NULL &&
@@ -4673,7 +4681,9 @@ an error if a default argument expression is encountered.
                                           is_static_constructor, is_destructor,
                                           is_finalizer,
                                           disallow_exception_spec,
-                                          is_typedef_decl, decl_pos_block);
+                                          is_typedef_decl,
+                                          of_typedef_type,
+                                          decl_pos_block);
   } else {
     if (curr_token == tok_edg_throw) {
       /* In C mode, the __edg_throw__ keyword introduces an exception

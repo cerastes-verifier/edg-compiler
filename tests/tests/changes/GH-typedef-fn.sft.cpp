@@ -12,7 +12,7 @@
 // 12/21/26  [GH #?]
 //
 // A registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE (the test
-// attributes edg::r_tpre and edg::r_tany have it) can be
+// attributes edg::r_tpre, edg::r_tpost and edg::r_tany have it) can be
 // written after the parameter list of the function declarator of a typedef
 // declaration at file or namespace scope whose declared type is that function
 // type.  It is attached to the function type, with the parameters in scope in

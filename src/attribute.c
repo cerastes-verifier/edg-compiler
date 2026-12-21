@@ -4867,6 +4867,66 @@ Either way they are removed from the lists that are about to be attached.
 }  /* reconcile_must_match_attributes */
 
 
+static an_attribute_ptr next_typedef_function_type_attribute(
+                                                         an_attribute_ptr  ap)
+/*
+Return the first attribute of the list ap that is a registered attribute with
+the flag RAF_TYPEDEF_FUNCTION_TYPE (one that has been made unrecognized after
+an error does not count), or NULL.
+*/
+{
+  while (ap != NULL && !attribute_describes_typedef_function_type(ap)) {
+    ap = ap->next;
+  }  /* while */
+  return ap;
+}  /* next_typedef_function_type_attribute */
+
+
+void check_typedef_function_type_attributes(a_type_ptr         old_type,
+                                            a_type_ptr         new_type,
+                                            a_source_position  *new_pos,
+                                            a_source_position  *old_pos)
+/*
+A typedef name whose type is old_type, declared at *old_pos, is declared again
+with the type new_type, which is the same type, at *new_pos.  The typedef keeps
+old_type, so the registered attributes of a function type (see the flag
+RAF_TYPEDEF_FUNCTION_TYPE) of new_type would be lost: Issue an error unless
+those of the two function types (in the order of their declarations) are
+equivalent, element by element, a parameter being its position.  A declaration
+without such attributes does not match one that has them.
+*/
+{
+  a_type_ptr  old_rout = skip_typerefs(old_type),
+              new_rout = skip_typerefs(new_type);
+
+  if (old_rout != new_rout && old_rout->kind == tk_routine &&
+      new_rout->kind == tk_routine) {
+    an_attribute_ptr  old_ap, new_ap, first_old;
+    first_old = next_typedef_function_type_attribute(
+                                       old_rout->source_corresp.attributes);
+    old_ap = first_old;
+    new_ap = next_typedef_function_type_attribute(
+                                       new_rout->source_corresp.attributes);
+    while (old_ap != NULL && new_ap != NULL &&
+           equivalent_attributes(new_ap, old_ap, /*ignore_family=*/FALSE)) {
+      old_ap = next_typedef_function_type_attribute(old_ap->next);
+      new_ap = next_typedef_function_type_attribute(new_ap->next);
+    }  /* while */
+    if (old_ap != NULL || new_ap != NULL) {
+      a_diagnostic_ptr  dp;
+      dp = pos_st_start_error(ec_attr_redeclaration_mismatch,
+                              new_ap != NULL ? &new_ap->position : new_pos,
+                              attribute_display_name(new_ap != NULL ? new_ap
+                                                                    : old_ap));
+      add_diag_info_with_pos_insert(dp, ec_corresp_decl_at,
+                                    first_old != NULL ? &first_old->position
+                                                      : old_pos);
+      end_diagnostic(dp);
+    }  /* if */
+  }  /* if */
+}  /* check_typedef_function_type_attributes */
+
+
 a_boolean attributes_include_registered(an_attribute_ptr  attributes)
 /*
 Return TRUE if the given list of attributes contains an attribute registered

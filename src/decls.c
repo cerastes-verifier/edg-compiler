@@ -12615,7 +12615,12 @@ symbol entry, and return a pointer to it in state->sym.
         /* The current declaration simply redefines the name to the same
            type, which is permitted in C++ (ARM 7.1.3) and warned about for
            ordinary C.  In Microsoft C mode we also accept a redeclaration
-           to an integral type that is "similar" to the original. */
+           to an integral type that is "similar" to the original.  The
+           typedef keeps the first type, so the registered attributes of a
+           function type must be the same. */
+        check_typedef_function_type_attributes(tp, type_ptr,
+                                               &locator->source_position,
+                                               &sym->decl_position);
         if (C_mode() || is_error_type(tp)) {
           /* C mode is handled below (excludes tag types). */
         } else if (is_tag_symbol_kind(sym->kind)) {

@@ -405,6 +405,13 @@ EDG_SPEC_ONLY_ATTRIBUTES lets a program test for this interface.
 */
 #define EDG_SPEC_ONLY_ATTRIBUTES 1
 
+/*
+A registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE can describe the
+function type of a typedef.  The macro EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES
+lets a program test for this interface.
+*/
+#define EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.
@@ -464,7 +471,11 @@ Flag values that describe a registered attribute.
 	   alias-declaration, a block or member typedef, a template) the
 	   attribute is an error, as it is without the flag.  The target of the
 	   attribute cannot have a property switch for the code "r" (there is
-	   no function to check it against). */
+	   no function to check it against).  A later declaration of the typedef
+	   must have equivalent attributes of this kind (in the same order, with
+	   equivalent arguments, a parameter being its position), or it is an
+	   error, as is one without them after one with them: the typedef keeps
+	   the type of its first declaration, so they would be lost. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -634,6 +645,12 @@ extern void check_named_results_of_instance(an_attribute_ptr  *p_attributes,
 
 extern a_post_func_attr_context *set_post_func_attr_context(
                                               a_post_func_attr_context  *ctx);
+
+extern void check_typedef_function_type_attributes(
+                                            a_type_ptr         old_type,
+                                            a_type_ptr         new_type,
+                                            a_source_position  *new_pos,
+                                            a_source_position  *old_pos);
 
 extern void reconcile_must_match_attributes(
                                           a_routine_ptr     rp,

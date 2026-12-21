@@ -1,0 +1,15 @@
+[GH #?]
+A later declaration of a typedef must have the same attributes of its function type
+
+A typedef keeps the type of its first declaration, so the registered
+attributes (with the flag RAF_TYPEDEF_FUNCTION_TYPE) of the function type of a
+later declaration would be lost.  They must be equivalent to those of the
+first, in the same order, with equivalent arguments and a parameter being its
+position, or it is an error; a later declaration without them after one with
+them is one too:
+
+  typedef int F(int x) [[mine::pre(x > 0)]];
+  typedef int F(int x);    // Error: attribute "mine::pre" does not match
+
+The macro EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES tells a program that the front
+end has these attributes.

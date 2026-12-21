@@ -5224,7 +5224,8 @@ declaration of it that has the attribute.
 
 An attribute with the flag ``RAF_TYPEDEF_FUNCTION_TYPE`` (in addition to
 ``RAF_ENTITY_ATTACHED``) can also describe the function type that a typedef
-declares, so that an embedding program can give a function type a contract:
+declares, so that an embedding program can give a function type a contract
+(``attribute.h`` defines ``EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES``):
 
 .. code:: c++
 
@@ -5244,7 +5245,9 @@ names), with the syntactic location ``al_post_func``; the parameters are in
 scope in its arguments, denoted by their position, and a signature that starts
 with ``R`` can name the result.  It is not attached to a function declared with
 the typedef (``predicate f;``), and a property switch of the code ``r`` of its
-target is not allowed.
+target is not allowed.  A later declaration of the typedef must have equivalent
+attributes with the flag, in the same order, or it is an error, as is a later
+declaration without them: the typedef keeps the type of its first declaration.
 The attributes are found through the typedef of a type: a type that the front
 end forms for a redeclaration of a variable or a function (the composite type)
 can name another typedef of an equivalent function type, or none, and a

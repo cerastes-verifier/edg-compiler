@@ -1,3 +1,4 @@
+//allowed_words: TYPEDEF tpost typedef's
 [GH #?]
 A registered attribute of a typedef's function type can name the result
 

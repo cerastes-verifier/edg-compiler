@@ -1,5 +1,6 @@
+//allowed_words: TYPEDEF
 [GH #?]
-A later declaration of a typedef must have the same attributes of its function type
+A redeclared typedef must repeat the attributes of its function type
 
 A typedef keeps the type of its first declaration, so the registered
 attributes (with the flag RAF_TYPEDEF_FUNCTION_TYPE) of the function type of a

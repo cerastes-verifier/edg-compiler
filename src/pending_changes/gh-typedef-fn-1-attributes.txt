@@ -1,5 +1,6 @@
+//allowed_words: TYPEDEF tany tpre
 [GH #?]
-A registered attribute can describe the function type of a typedef (RAF_TYPEDEF_FUNCTION_TYPE)
+A registered attribute can describe the function type of a typedef
 
 A program that registers attributes (see ext_intf.rst) can give an
 entity-attached attribute the new flag RAF_TYPEDEF_FUNCTION_TYPE.  Such an

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=15 --c23 Test_name.c
+"Test_name.c", line 69: error: attribute "edg::r_tpre" does not apply here
+    return ((int (*)(int x) [[edg::r_tpre(x > 0)]]){0}) == 0;
+                              ^
+
+1 error detected in the compilation of "Test_name.c".

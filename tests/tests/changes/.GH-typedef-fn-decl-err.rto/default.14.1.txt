@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=14 --c++20 Test_name.c
+"Test_name.c", line 63: error: attribute "edg::r_tpre" does not apply here
+    return reinterpret_cast<void *>(reinterpret_cast<int (*)(int x) [[edg::r_tpre(x > 0)]]>(1));
+                                                                      ^
+
+1 error detected in the compilation of "Test_name.c".

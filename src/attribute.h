@@ -405,6 +405,13 @@ EDG_SPEC_ONLY_ATTRIBUTES lets a program test for this interface.
 */
 #define EDG_SPEC_ONLY_ATTRIBUTES 1
 
+/*
+A registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE can describe the
+function type of a typedef.  The macro EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES
+lets a program test for this interface.
+*/
+#define EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.
@@ -446,6 +453,29 @@ Flag values that describe a registered attribute.
 	   the function that the call names has the attribute (whatever the
 	   override that it would be dispatched to), and if the override that it
 	   is dispatched to has it. */
+#define RAF_TYPEDEF_FUNCTION_TYPE  0x8
+	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
+	   is also required) that may also describe the type of a function that
+	   a typedef declares: it may be written after the parameter list of the
+	   function declarator of a typedef declaration at file or namespace
+	   scope (not in a class, a function or a template) whose declared type
+	   is that function type, when the declaration has no other declarator,
+	   the declarator has no parentheses of its own around the name, and the
+	   function type has a prototype (not a list of identifiers).  It is
+	   then attached to the function type (the tk_routine entry that the
+	   typedef names), with syntactic location al_post_func; it is not
+	   attached to any function that is declared with the typedef.  Its
+	   arguments are scanned with the parameters in scope, as for a
+	   function, and an attribute with a signature that starts with "R" can
+	   name the result.  Anywhere else (a pointer to a function, an
+	   alias-declaration, a block or member typedef, a template) the
+	   attribute is an error, as it is without the flag.  The target of the
+	   attribute cannot have a property switch for the code "r" (there is
+	   no function to check it against).  A later declaration of the typedef
+	   must have equivalent attributes of this kind (in the same order, with
+	   equivalent arguments, a parameter being its position), or it is an
+	   error, as is one without them after one with them: the typedef keeps
+	   the type of its first declaration, so they would be lost. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -602,6 +632,12 @@ typedef struct a_post_func_attr_context {
   an_error_code		error;
 			/* ec_no_error if the result can be named, otherwise the
 			   error to issue if an attribute names it. */
+  a_boolean		typedef_function_type;
+			/* TRUE if the declarator is the function declarator of
+			   a typedef declaration to whose type only an attribute
+			   with the flag RAF_TYPEDEF_FUNCTION_TYPE can
+			   appertain (so only such an attribute can name the
+			   result). */
 } a_post_func_attr_context;
 
 extern void check_named_results_of_instance(an_attribute_ptr  *p_attributes,
@@ -609,6 +645,12 @@ extern void check_named_results_of_instance(an_attribute_ptr  *p_attributes,
 
 extern a_post_func_attr_context *set_post_func_attr_context(
                                               a_post_func_attr_context  *ctx);
+
+extern void check_typedef_function_type_attributes(
+                                            a_type_ptr         old_type,
+                                            a_type_ptr         new_type,
+                                            a_source_position  *new_pos,
+                                            a_source_position  *old_pos);
 
 extern void reconcile_must_match_attributes(
                                           a_routine_ptr     rp,

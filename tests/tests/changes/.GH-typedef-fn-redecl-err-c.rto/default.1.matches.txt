@@ -1,0 +1,4 @@
+Matches for "(line 14: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 17: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 14: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
+  ----------------------------------------------------------------------------->

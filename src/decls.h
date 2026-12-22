@@ -956,6 +956,13 @@ typedef struct a_decl_parse_state {
 			/* TRUE after a function declarator has been
 			   scanned. */
   a_bit_field
+		on_typedef_function_declarator:1;
+			/* TRUE while the attributes after the parameter list of
+			   the function declarator of a typedef declaration that
+			   can have attributes of its function type (see
+			   RAF_TYPEDEF_FUNCTION_TYPE in attribute.h) are attached
+			   to that type. */
+  a_bit_field
 		unused_qualifiers:1;
 			/* TRUE if there are pending qualifiers that have
 			   not had an effect on the current declaration.

@@ -1,0 +1,11 @@
+//allowed_words: TYPEDEF tpost typedef's
+[GH #?]
+A registered attribute of a typedef's function type can name the result
+
+A registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE whose signature
+starts with "R" names the result of the function type of a typedef as it names
+the result of a function, and the parameters are then one level up (with or
+without a result name).  The test attribute edg::r_tpost has the signature
+"(R,Xb)":
+
+  typedef bool predicate(int x) [[edg::r_tpost(r, r || x < 9)]];

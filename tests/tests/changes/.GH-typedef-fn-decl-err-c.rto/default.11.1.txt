@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=11 --c23 Test_name.c
+"Test_name.c", line 54: error: attribute "edg::r_tpre" does not apply here
+  int (*h11(int y) [[edg::r_tpre(y > 0)]])(int x);
+                     ^
+
+1 error detected in the compilation of "Test_name.c".

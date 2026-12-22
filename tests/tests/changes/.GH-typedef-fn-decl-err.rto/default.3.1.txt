@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c++20 Test_name.c
+"Test_name.c", line 23: error: attribute "edg::r_tpre" does not apply here
+    static int (*v3)(int x) [[edg::r_tpre(x > 0)]] = nullptr;
+                              ^
+
+1 error detected in the compilation of "Test_name.c".

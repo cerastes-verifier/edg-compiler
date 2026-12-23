@@ -5351,10 +5351,12 @@ subscripting, is still an error.  A type that is still incomplete at the end of
 the translation unit (a tag that the parameter list of a declaration declares,
 say) is an error at the operand.
 
-The flag has no effect in C++: the operand is an error there, with or without
-it.  In C++ the completion of a class can change what the same text means, so
-that a condition written before the completion would not be the one written
-after it:
+The flag has no effect in C++: an operand is treated there as it is without
+the flag, which gives the error for an incomplete type (the Microsoft bugs
+mode excepted, which accepts an incomplete class lvalue passed to an ellipsis
+in any unevaluated operand). In C++ the completion of a class can change what
+the same text means, so that a condition written before the completion would
+not be the one written after it:
 
 .. code:: c++
 

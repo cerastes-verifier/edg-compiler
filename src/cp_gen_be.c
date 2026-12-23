@@ -7780,6 +7780,50 @@ al_id_equivalent attributes.
 }  /* gen_attribute_group_end */
 
 
+static a_boolean attribute_is_rendered(
+                                  an_attribute_ptr       ap,
+                                  an_attribute_location  syntactic_location,
+                                  a_boolean              primary_only,
+                                  a_boolean              exclude_primary)
+/*
+Return TRUE if gen_attributes_full (which has the same parameters) renders the
+given attribute.
+*/
+{
+  /* Internal attributes didn't appear in the source: Don't render them. */
+  if (ap->family == af_internal) return FALSE;
+  /* Attributes registered by an embedding program are not rendered. */
+  if (ap->kind == ak_registered) return FALSE;
+  /* Don't render attributes that the target compiler will not parse. */
+  if (msvc_is_generated_code_target &&
+      ap->family == af_gnu) {
+    return FALSE;
+  }  /* if */
+  /* al_explicit indicates that all non-implicit attributes should be
+     rendered (except GNU "predeclarator" attributes which must be handled
+     separately). */
+  if (ap->syntactic_location != syntactic_location &&
+      !(syntactic_location == al_explicit &&
+        ap->syntactic_location != al_implicit &&
+        ap->syntactic_location != al_predeclarator)) {
+    return FALSE;
+  }  /* if */
+  if ((primary_only && !ap->on_primary_declaration) ||
+      (exclude_primary && ap->on_primary_declaration)) {
+    return FALSE;
+  }  /* if */
+#if GNU_VECTOR_TYPES_ALLOWED
+  if (ap->kind == ak_vector_size && gen_edg_special_types) {
+    /* Suppress any vector_size attributes when generating types for the
+       builtin definition table (they will be handled by
+       __edg_vector_type__). */
+    return FALSE;
+  }  /* if */
+#endif /* GNU_VECTOR_TYPES_ALLOWED */
+  return TRUE;
+}  /* attribute_is_rendered */
+
+
 static void gen_attributes_full(an_attribute_ptr       attributes,
                                 an_attribute_location  syntactic_location,
                                 a_boolean              primary_only,
@@ -7791,8 +7835,7 @@ marked as being associated with the primary declaration.  If exclude_primary
 is TRUE, do not generate attributes associated with the primary declaration.
 */
 {
-  an_attribute_ptr        ap;
-  an_attribute_group_ptr  agp = NULL;
+  an_attribute_ptr        ap, last_rendered = NULL;
   a_boolean               postfix_position = FALSE, suppress_comma = FALSE;
 
   if (syntactic_location ==
@@ -7803,39 +7846,29 @@ is TRUE, do not generate attributes associated with the primary declaration.
     postfix_position = TRUE;
   }  /* if */
   for (ap = attributes; ap != NULL; ap = ap->next) {
-    /* Internal attributes didn't appear in the source: Don't render them. */
-    if (ap->family == af_internal) continue;
-    /* Attributes registered by an embedding program are not rendered. */
-    if (ap->kind == ak_registered) continue;
-    /* Don't render attributes that the target compiler will not parse. */
-    if (msvc_is_generated_code_target &&
-        ap->family == af_gnu) {
+    if (!attribute_is_rendered(ap, syntactic_location, primary_only,
+                               exclude_primary)) {
       continue;
     }  /* if */
-    /* al_explicit indicates that all non-implicit attributes should be
-       rendered (except GNU "predeclarator" attributes which must be handled
-       separately). */
-    if (ap->syntactic_location != syntactic_location &&
-        !(syntactic_location == al_explicit &&
-          ap->syntactic_location != al_implicit &&
-          ap->syntactic_location != al_predeclarator)) {
-      continue;
+    if (ap->kind == ak_attr_using_prefix) {
+      /* A "using" prefix is rendered only if some attribute that it applies
+         to is (the others may all be registered attributes). */
+      an_attribute_ptr  next = ap->next;
+      while (next != NULL && next->group == ap->group &&
+             !attribute_is_rendered(next, syntactic_location, primary_only,
+                                    exclude_primary)) {
+        next = next->next;
+      }  /* while */
+      if (next == NULL || next->group != ap->group) continue;
     }  /* if */
-    if ((primary_only && !ap->on_primary_declaration) ||
-        (exclude_primary && ap->on_primary_declaration)) {
-      continue;
+    /* The attributes that are not rendered must not decide where a group ends:
+       the last attribute of a group can be one of them. */
+    if (last_rendered != NULL && ap->group != last_rendered->group) {
+      gen_attribute_group_end(last_rendered, postfix_position);
+      last_rendered = NULL;
     }  /* if */
-#if GNU_VECTOR_TYPES_ALLOWED
-    if (ap->kind == ak_vector_size && gen_edg_special_types) {
-      /* Suppress any vector_size attributes when generating types for the
-         builtin definition table (they will be handled by
-         __edg_vector_type__). */
-      continue;
-    }  /* if */
-#endif /* GNU_VECTOR_TYPES_ALLOWED */
-    if (ap->group != agp) {
+    if (last_rendered == NULL) {
       gen_attribute_group_start(ap, postfix_position);
-      agp = ap->group;
       suppress_comma = FALSE;
     } else if (!suppress_comma) {
       write_tok_str(", ");
@@ -7843,9 +7876,10 @@ is TRUE, do not generate attributes associated with the primary declaration.
     gen_attribute(ap);
     /* Suppress a comma following a "using" prefix "attribute". */
     suppress_comma = (ap->kind == ak_attr_using_prefix);
-    if (ap->next == NULL || ap->group != ap->next->group) {
-      gen_attribute_group_end(ap, postfix_position);
-    }  /* if */
+    last_rendered = ap;
+  }  /* for */
+  if (last_rendered != NULL) {
+    gen_attribute_group_end(last_rendered, postfix_position);
   }  /* if */
 }  /* gen_attributes_full */
 

@@ -2,7 +2,8 @@
 A registered attribute can be required on the first declaration of a function
 
 A program that registers attributes (see ext_intf.rst) can give an
-entity-attached attribute the new flag RAF_FIRST_DECLARATION.  Written on a
+entity-attached attribute whose target is a routine the new flag
+RAF_FIRST_DECLARATION.  Written on a
 declaration of a function whose first declaration has no attribute of that
 name, it is an error at the attribute, and is not attached; a later
 declaration may repeat it or leave it out.  The attribute is then on the

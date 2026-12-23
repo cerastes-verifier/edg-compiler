@@ -505,7 +505,7 @@ Flag values that describe a registered attribute.
 	   and an explicit specialization of a function template whose instance
 	   was referenced before.  So is a declaration that does not match an
 	   earlier one and for which, in the modes that only warn, a second
-	   routine is made. */
+	   routine is made.  The target has to be a routine only. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 

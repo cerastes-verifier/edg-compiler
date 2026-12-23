@@ -5205,7 +5205,7 @@ declarators before it (nothing is attached for a list with the flag
 ``RAF_MUST_MATCH`` that the function of a declarator already has).
 
 An attribute with the flag ``RAF_FIRST_DECLARATION`` (in addition to
-``RAF_ENTITY_ATTACHED``) has to be on the first declaration of a function for
+``RAF_ENTITY_ATTACHED``, and with a target that is a routine only) has to be on the first declaration of a function for
 the function to have it: written on a declaration of a function whose first
 declaration has no attribute of that name, it is an error at the attribute and
 is not attached.  A later declaration may repeat it or leave it out.  The

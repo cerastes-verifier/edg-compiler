@@ -1868,6 +1868,11 @@ in that program.
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute of the first declaration must be "
                          "entity-attached");
+      check_registration((rp->flags & RAF_FIRST_DECLARATION) == 0 ||
+                         (rp->target[0] == 'r' &&
+                          strchr(rp->target, '|') == NULL), nsp, rp,
+                         "an attribute of the first declaration must apply "
+                         "to a routine only");
       check_registration(!registered_sig_names_result(rp->sig) ||
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute that names the result must be "
@@ -6564,8 +6569,13 @@ written_registered, which follow the others.  Neither list is changed.
   an_attribute_ptr  result = NULL, *p_attr = &result, ap;
 
   for (ap = attributes; ap != NULL; ap = ap->next) {
+    an_attr_namespace_registration_ptr  nsp;
+    /* The name tells a registered attribute, also one that has been made
+       unrecognized.  (An entry of the account is found by the address, which
+       could be that of an attribute that was freed.) */
     if (ap->kind != (an_attribute_kind)ak_registered &&
-        find_registered_attr_account_entry(ap) == NULL) {
+        find_registered_attribute(ap->namespace_name, ap->name,
+                                  &nsp) == NULL) {
       copy_attribute(ap, *p_attr);
       p_attr = &(*p_attr)->next;
     }  /* if */

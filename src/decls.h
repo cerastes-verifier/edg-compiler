@@ -1081,8 +1081,8 @@ typedef struct a_decl_parse_state {
 		unmatched_routine;
 			/* If this declaration of a function did not match an
 			   earlier declaration of it, and a routine of its own
-			   was made for it (with a warning only, in some modes),
-			   the routine of the earlier declaration; NULL
+			   was made for it (with a warning only, in some
+			   modes), the routine of the earlier declaration; NULL
 			   otherwise.  See RAF_FIRST_DECLARATION in
 			   attribute.h. */
   a_bit_field	first_decl:1;

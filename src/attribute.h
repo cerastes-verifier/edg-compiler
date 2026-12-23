@@ -494,18 +494,19 @@ Flag values that describe a registered attribute.
 	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
 	   is also required) that has to be on the first declaration of a
 	   function for the function to have it: written on a declaration of a
-	   function whose first declaration has no attribute of that name, it is
-	   an error at the attribute and is not attached.  A later declaration
-	   may repeat it or leave it out.  The first declaration comes before
-	   every use of the function, so the attribute is on the function from
-	   the first point at which the function can be named.  Arguments are
-	   not compared (see RAF_MUST_MATCH for that).  A redeclaration here
-	   includes the first written declaration of a function that the front
-	   end declared itself (implicitly, or predeclared, referenced or not)
-	   and an explicit specialization of a function template whose instance
-	   was referenced before.  So is a declaration that does not match an
-	   earlier one and for which, in the modes that only warn, a second
-	   routine is made.  The target has to be a routine only. */
+	   function whose first declaration has no attribute of that name, it
+	   is an error at the attribute and is not attached.  A later
+	   declaration may repeat it or leave it out.  The first declaration
+	   comes before every use of the function, so the attribute is on the
+	   function from the first point at which the function can be
+	   named.  Arguments are not compared (see RAF_MUST_MATCH for that).  A
+	   redeclaration here includes the first written declaration of a
+	   function that the front end declared itself (implicitly, or
+	   predeclared, referenced or not) and an explicit specialization of a
+	   function template whose instance was referenced before.  So is a
+	   declaration that does not match an earlier one and for which, in the
+	   modes that only warn, a second routine is made.  The target has to
+	   be a routine only. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -683,11 +684,11 @@ extern void check_typedef_function_type_attributes(
                                             a_source_position  *old_pos);
 
 extern void check_first_declaration_attributes(
-                                          a_routine_ptr     rp,
-                                          a_boolean         declares_new_routine,
-                                          a_routine_ptr     unmatched_routine,
-                                          an_attribute_ptr  id_attrs,
-                                          an_attribute_ptr  prefix_attrs);
+                                        a_routine_ptr     rp,
+                                        a_boolean         declares_new_routine,
+                                        a_routine_ptr     unmatched_routine,
+                                        an_attribute_ptr  id_attrs,
+                                        an_attribute_ptr  prefix_attrs);
 
 extern void reconcile_must_match_attributes(
                                           a_routine_ptr     rp,

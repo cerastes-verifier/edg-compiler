@@ -3385,9 +3385,10 @@ EXTERN_THREAD a_cached_lambdas_map
 EXTERN_THREAD Ptr_set<a_type_ptr>
 		*lambdas_scanned_with_errors;
 			/* The closure classes of the lambdas in cached_lambdas
-			   for whose scan an error was issued.  Such a lambda is
-			   not scanned again for the expression of a registered
-			   attribute (see copy_template_param_lambda_expr). */
+			   for whose scan an error was issued.  Such a lambda
+			   is not scanned again for the expression of a
+			   registered attribute (see
+			   copy_template_param_lambda_expr). */
 
 
 /* Reflection-range iteration support.  A cached description, built once per

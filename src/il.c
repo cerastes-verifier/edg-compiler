@@ -20626,7 +20626,8 @@ typedef struct an_attribute_lambda_rescan {
 			   lambda started. */
   a_boolean      error_found;
 			/* TRUE if an error was found in the lambda and not
-			   reported (see note_attribute_lambda_rescan_error). */
+			   reported (see
+			   note_attribute_lambda_rescan_error). */
 } an_attribute_lambda_rescan;
 
 STATIC_THREAD an_attribute_lambda_rescan  *curr_attribute_lambda_rescan;

@@ -5220,35 +5220,36 @@ declarators before it (nothing is attached for a list with the flag
 ``RAF_MUST_MATCH`` that the function of a declarator already has).
 
 An attribute with the flag ``RAF_FIRST_DECLARATION`` (in addition to
-``RAF_ENTITY_ATTACHED``, and with a target that is a routine only) has to be on the first declaration of a function for
-the function to have it: written on a declaration of a function whose first
-declaration has no attribute of that name, it is an error at the attribute and
-is not attached.  A later declaration may repeat it or leave it out.  The
-arguments are not compared (``RAF_MUST_MATCH`` does that).  The attribute is
-then on the function from the first point at which the function can be named:
-``RAF_NO_CONSTANT_EVALUATION`` alone refuses the evaluation only of a function
-that has the attribute when it is called, so that a ``constexpr`` function
-could be evaluated before a later declaration marks it, and with both flags it
-cannot.  The declarations of a function with C language linkage in two
-namespaces count as declarations of one function, also in the GNU and
-Microsoft modes in which each has a routine of its own (which gets only the
-attributes that it is declared with).  The first declaration is the one the front end has, written or not: a
-function that was declared implicitly by a call in C, a predeclared function
-(``operator new`` and ``operator delete``, and the builtin functions of the
-GNU modes, whether or not it was used before), a friend declaration and a
-block-scope declaration each come first.  An explicit specialization of a
-function template is a first declaration when the instance that it declares
-has not been referenced before, and a redeclaration when it has; an explicit
-specialization of a member of a class template is a redeclaration of the
-member that the class declared.  A specialization of a template that has the
-attribute has it as well and can repeat it.  A declaration that does not match
-an earlier declaration of the function is not the first one either, in the
-modes in which that is only a warning and the front end makes a second routine
-for it: a declaration of a builtin function with another type, and in
-Microsoft bugs mode a second definition of an ``extern "C"`` function in
-another namespace.  In GNU emulation, each version of
-a function with several ``target`` attributes is a routine of its own, and a
-version at namespace scope after the first cannot have the attribute.
+``RAF_ENTITY_ATTACHED``, and with a target that is a routine only) has to be on
+the first declaration of a function for the function to have it: written on a
+declaration of a function whose first declaration has no attribute of that
+name, it is an error at the attribute and is not attached.  A later declaration
+may repeat it or leave it out.  The arguments are not compared
+(``RAF_MUST_MATCH`` does that).  The attribute is then on the function from the
+first point at which the function can be named: ``RAF_NO_CONSTANT_EVALUATION``
+alone refuses the evaluation only of a function that has the attribute when it
+is called, so that a ``constexpr`` function could be evaluated before a later
+declaration marks it, and with both flags it cannot.  The declarations of a
+function with C language linkage in two namespaces count as declarations of one
+function, also in the GNU and Microsoft modes in which each has a routine of
+its own (which gets only the attributes that it is declared with).  The first
+declaration is the one the front end has, written or not: a function that was
+declared implicitly by a call in C, a predeclared function (``operator new``
+and ``operator delete``, and the builtin functions of the GNU modes, whether or
+not it was used before), a friend declaration and a block-scope declaration
+each come first.  An explicit specialization of a function template is a first
+declaration when the instance that it declares has not been referenced before,
+and a redeclaration when it has; an explicit specialization of a member of a
+class template is a redeclaration of the member that the class declared.  A
+specialization of a template that has the attribute has it as well and can
+repeat it.  A declaration that does not match an earlier declaration of the
+function is not the first one either, in the modes in which that is only a
+warning and the front end makes a second routine for it: a declaration of a
+builtin function with another type, and in Microsoft bugs mode a second
+definition of an ``extern "C"`` function in another namespace.  In GNU
+emulation, each version of a function with several ``target`` attributes is a
+routine of its own, and a version at namespace scope after the first cannot
+have the attribute.
 
 A declaration or a use in the body of a function template is where the body is
 scanned, which is not always where it is written.  In GNU and clang modes the
@@ -5258,14 +5259,14 @@ too, is not scanned at the definition, and a declaration with the attribute
 after the definition of the template and before its instantiation is accepted.
 Where the deferral is off (with ``--no_defer_parse_function_templates``, or in
 a build that does not have it) the body is scanned at the definition, as in
-strict mode, and a declaration with the attribute after a use in the body is the
-error.  Both are sound: nothing in a body that has not been scanned is evaluated
-or referenced, an instantiation that comes before the declaration with the
-attribute scans the body and so makes that declaration the error, and a body
-that is scanned after it sees the attribute.  For the same reason a declaration
-with the attribute at block scope in a template body is the error, although it
-is written first, when a declaration without it has been scanned before the
-body is.
+strict mode, and a declaration with the attribute after a use in the body is
+the error.  Both are sound: nothing in a body that has not been scanned is
+evaluated or referenced, an instantiation that comes before the declaration
+with the attribute scans the body and so makes that declaration the error, and
+a body that is scanned after it sees the attribute.  For the same reason a
+declaration with the attribute at block scope in a template body is the error,
+although it is written first, when a declaration without it has been scanned
+before the body is.
 
 An attribute with the flag ``RAF_NO_CONSTANT_EVALUATION`` (in addition to
 ``RAF_ENTITY_ATTACHED``) makes the front end refuse to evaluate a call of a
@@ -5284,11 +5285,11 @@ and kept for the program's own use).  A function that does not have such an
 attribute is evaluated as before.  One limit: in GNU (not clang) and Microsoft
 modes a second routine of the function (for an ``extern "C"`` declaration in
 another namespace, or for a second definition that is only warned about) is
-asked for its own attributes only.  The attribute cannot be applied to a function
-that is defaulted (``= default``: a special member function that is defaulted
-can be trivial, and the evaluation of a call of a trivial function copies the
-bits of the objects without calling it): that is an error.  A call of a
-virtual function is refused if the function that the call names has the
+asked for its own attributes only.  The attribute cannot be applied to a
+function that is defaulted (``= default``: a special member function that is
+defaulted can be trivial, and the evaluation of a call of a trivial function
+copies the bits of the objects without calling it): that is an error.  A call
+of a virtual function is refused if the function that the call names has the
 attribute, whatever override it would be dispatched to, and if the override that
 it is dispatched to has it.  A library function that the front end treats as a
 built-in function (``strlen``, say) can have the attribute too, by a

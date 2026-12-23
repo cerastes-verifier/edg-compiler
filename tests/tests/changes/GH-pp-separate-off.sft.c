@@ -13,7 +13,7 @@
 //match_regex:^s3 éf$
 // 12/23/26  [GH #?]
 //
-// Without the option the output is what it was: the companion of GH-pp-separate.sft.c.
+// Without the option the output is what it was (see GH-pp-separate-c.sft.c).
 
 #define ID(x) x
 #define J(a, b) a b

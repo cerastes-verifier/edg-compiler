@@ -16,7 +16,7 @@
 //match_regex:^11 errors detected
 // 12/23/26  [GH #?]
 //
-// The diagnostic pp_value_wraps (see GH-pp-wrap.sft.c) in C++.  Signed
+// The diagnostic pp_value_wraps (see GH-pp-wrap-c.sft.c) in C++.  Signed
 // overflow of "+", "-", "*", "/" is an error of its own there (#61), and is
 // reported once; "true", "false" and the results of comparisons are computed
 // in int.

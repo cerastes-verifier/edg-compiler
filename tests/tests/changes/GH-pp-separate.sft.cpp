@@ -37,7 +37,7 @@
 //match_regex:^t4 'c' _y$
 // 12/23/26  [GH #?]
 //
-// The C++ companion of GH-pp-separate.sft.c, with suffixes of literals and raw strings.
+// The C++ companion of GH-pp-separate-c.sft.c: literal suffixes, raw strings.
 
 #define ID(x) x
 #define J(a, b) a b

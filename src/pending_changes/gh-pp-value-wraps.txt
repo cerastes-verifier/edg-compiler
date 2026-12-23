@@ -1,0 +1,23 @@
+[GH #?]
+A diagnostic for preprocessing arithmetic that wraps or overflows
+
+An expression of #if or #elif, or a parameter of #embed or __has_embed, whose
+value is not the mathematical result was read without a word in most cases:
+
+  #if 0u - 1 > 0              // True by wraparound.
+  #if -1 > 0u                 // True: -1 is converted to an unsigned value.
+  #if 18446744073709551616u   // A literal that does not fit its type.
+
+The front end now has a diagnostic for this, with the tag pp_value_wraps.  It
+is a remark, so that nothing changes unless it is asked for, for instance with
+--remarks or --diag_error=pp_value_wraps.  Raised to an error it is issued as
+an error in a system header too.
+
+It is issued for an evaluated signed or unsigned operation whose result does
+not fit its type (negating a nonzero unsigned value, and the most negative
+value divided by -1 with "/" or "%", among them), a left shift of a negative
+value, a shift count that is not less than the width (where that is only a
+warning), an implicit conversion that changes the value, and a literal that
+does not fit its type.  Operands that are not evaluated are not reported.  The
+type of an operand is the one in which the front end computes: int for a
+character constant or a bool value in C++, for instance.

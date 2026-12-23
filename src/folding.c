@@ -2834,6 +2834,17 @@ done_with_folding:
   if (constant->folded_statement_expression) {
     new_constant->folded_statement_expression = TRUE;
   }  /* if */
+  /* A conversion of a preprocessing expression that changes the value (from a
+     signed to an unsigned type, for instance) wraps.  The sign-change warning
+     above is not enough: it is not issued for a constant that was made by "~"
+     or by a negation. */
+  if (in_pp_if_expression && evaluated_context &&
+      !(expr_stack != NULL && expr_stack->converting_unselected_pp_operand) &&
+      constant_is(constant, ck_integer) &&
+      constant_is(new_constant, ck_integer) && !is_bool_type(new_type) &&
+      cmp_integer_constants(new_constant, constant) != 0) {
+    diagnose_pp_value_wraps(err_pos);
+  }  /* if */
   /* Return the new constant value. */
   copy_constant(new_constant, constant);
   release_local_constant(&new_constant);
@@ -3013,6 +3024,113 @@ parameter constant that might be a null pointer constant.
   }  /* if */
   return might_be_null_pointer;
 }  /* is_or_might_be_null_pointer_constant */
+
+
+void diagnose_pp_value_wraps(a_source_position *pos)
+/*
+Report that the value of an integer constant, operation or conversion of a
+preprocessing expression is not the mathematical result.  This is a remark, so
+that it changes nothing unless it is asked for.  When its severity is raised
+to an error (--diag_error, or a diagnostic pragma) it is issued as an error,
+which also holds in a system header (where a discretionary error is dropped),
+as for the diagnostics of issue_folding_diagnostic.
+*/
+{
+  an_error_severity severity = es_remark;
+
+  if (is_effective_sfinae_error(ec_pp_value_wraps, severity, pos)) {
+    severity = es_error;
+  }  /* if */
+  pos_diagnostic(severity, ec_pp_value_wraps, pos);
+}  /* diagnose_pp_value_wraps */
+
+
+static a_boolean integer_operation_wraps(an_expr_operator_kind op,
+                                         a_constant            *constant_1,
+                                         a_constant            *constant_2,
+                                         a_type_ptr            result_type)
+/*
+Return TRUE if the value of the integer operation "op" on the given constants
+(constant_2 is NULL for a unary operator) in the type result_type is not its
+mathematical result: a signed or unsigned result that does not fit the type
+(this includes negating a nonzero unsigned value and the most negative value
+divided by -1, also for "%"), a shift count outside the width of the promoted
+left operand, or a left shift of a negative value.  Division by zero is an
+error of its own.
+*/
+{
+  an_integer_value value, operand;
+  a_boolean        is_signed, err = FALSE;
+  an_error_code    shift_err = ec_no_error;
+
+  is_signed = int_constant_is_signed(constant_1);
+  value = constant_1->variant.integer_value;
+  switch (op) {
+    case eok_add:
+      add_integer_values(&value, &constant_2->variant.integer_value,
+                         is_signed, &err);
+      break;
+    case eok_subtract:
+      subtract_integer_values(&value, &constant_2->variant.integer_value,
+                              is_signed, &err);
+      break;
+    case eok_multiply:
+      multiply_integer_values(&value, &constant_2->variant.integer_value,
+                              is_signed, &err);
+      break;
+    case eok_divide:
+    case eok_remainder:
+      /* Only the most negative value divided by -1 has a quotient that does
+         not fit. */
+      if (!is_signed ||
+          cmplit_integer_constant(constant_2, (a_host_large_integer)-1) != 0) {
+        return FALSE;
+      }  /* if */
+      FALLTHROUGH
+    case eok_negate:
+      operand = value;
+      set_integer_value(&value, (a_host_large_integer)0);
+      subtract_integer_values(&value, &operand, is_signed, &err);
+      break;
+    case eok_shiftl:
+    case eok_shiftr:
+      check_shift_count(constant_2, constant_1->type, &shift_err);
+      if (shift_err != ec_no_error) return TRUE;
+      if (op == (an_expr_operator_kind)eok_shiftr) return FALSE;
+      if (is_signed && sign_of_integer_constant(constant_1) < 0) return TRUE;
+      shift_left_integer_value(
+              &value, (int)value_of_integer_constant(constant_2, &err), &err);
+      break;
+    default:
+      return FALSE;
+  }  /* switch */
+  return err || !integer_value_in_range_for_type(&value, is_signed,
+                                                 result_type);
+}  /* integer_operation_wraps */
+
+
+static void check_pp_integer_operation(an_expr_operator_kind op,
+                                       a_constant            *constant_1,
+                                       a_constant            *constant_2,
+                                       a_constant            *result,
+                                       a_boolean             evaluated_context,
+                                       a_source_position     *err_pos)
+/*
+Issue the diagnostic of diagnose_pp_value_wraps if an evaluated integer
+operation of a preprocessing expression wraps or overflows (see
+integer_operation_wraps).  *result is what the operation was folded to;
+nothing is issued if it was folded to an error (a diagnostic was issued).
+constant_2 is NULL for a unary operator.
+*/
+{
+  if (in_pp_if_expression && evaluated_context &&
+      constant_is(result, ck_integer) &&
+      constant_is(constant_1, ck_integer) &&
+      (constant_2 == NULL || constant_is(constant_2, ck_integer)) &&
+      integer_operation_wraps(op, constant_1, constant_2, result->type)) {
+    diagnose_pp_value_wraps(err_pos);
+  }  /* if */
+}  /* check_pp_integer_operation */
 
 
 #if DEBUG
@@ -3547,6 +3665,8 @@ for any diagnostics issued.
                                did_not_fold, error_detected, err_pos, result);
       if (err_severity == es_error) depends_on_fp_mode = FALSE;
     }  /* if */
+    check_pp_integer_operation(op, constant, (a_constant *)NULL, result,
+                               evaluated_context, err_pos);
     /* If the source constant was formed using operations that are not allowed
        in forming a null pointer constant, the result cannot be used as a null
        pointer constant.  In C++11 mode, only a literal can produce a null
@@ -6564,6 +6684,8 @@ error.  *err_pos is used as the position for any diagnostics issued.
                                did_not_fold, error_detected, err_pos, result);
       if (err_severity == es_error) depends_on_fp_mode = FALSE;
     }  /* if */
+    check_pp_integer_operation(op, constant_1, constant_2, result,
+                               evaluated_context, err_pos);
     /* If either constant was formed using operations that are not allowed in
        forming a null pointer constant, the result cannot be used as a null
        pointer constant.  In C++11 mode, only a literal can produce a null

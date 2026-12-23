@@ -5033,6 +5033,81 @@ typedef struct a_typedef_function_type_mismatch {
 } a_typedef_function_type_mismatch;
 
 
+/*
+The first registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE that
+note_typedef_function_type_attribute came across.
+*/
+static an_attribute_ptr
+		noted_typedef_function_type_attribute;
+
+
+static a_boolean note_typedef_function_type_attribute(
+                                                    a_type_ptr  tp,
+                                                    a_boolean   *end_traversal)
+/*
+A predicate for traverse_type_tree: Return TRUE, and remember the attribute in
+noted_typedef_function_type_attribute, if tp is a function type that has a
+registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE.
+*/
+{
+  a_boolean  found = FALSE;
+
+  if (tp->kind == tk_routine) {
+    an_attribute_ptr  ap = next_typedef_function_type_attribute(
+                                             tp->source_corresp.attributes);
+    if (ap != NULL) {
+      noted_typedef_function_type_attribute = ap;
+      found = TRUE;
+    }  /* if */
+  }  /* if */
+  return found;
+}  /* note_typedef_function_type_attribute */
+
+
+static an_attribute_ptr typedef_function_type_attribute_in(a_type_ptr  type)
+/*
+Return the first registered attribute with the flag RAF_TYPEDEF_FUNCTION_TYPE
+of a function type that is found in type (which can be NULL), or NULL if there
+is none: type itself and what it points to, the elements, the parameter and
+result types of function types and the arguments of class templates.
+*/
+{
+  noted_typedef_function_type_attribute = NULL;
+  (void)traverse_type_tree(type, note_typedef_function_type_attribute,
+                           TTT_RETURN_TYPE | TTT_PARAM_TYPES |
+                           TTT_THIS_PARAM_TYPE | TTT_TEMPLATE_ARGS |
+                           TTT_SKIP_TYPEREFS);
+  return noted_typedef_function_type_attribute;
+}  /* typedef_function_type_attribute_in */
+
+
+static a_boolean unmatched_types_differ(
+                                  a_type_ptr                        old_type,
+                                  a_type_ptr                        new_type,
+                                  a_typedef_function_type_mismatch  *mismatch)
+/*
+old_type and new_type (either of which can be NULL) are at the same place in the
+two types of a typedef but cannot be walked in parallel, as when one of them
+depends on a template parameter.  Since the attributes at the same places
+cannot then be told apart from those that are lost, return TRUE, with *mismatch
+describing the difference, if a function type with registered attributes (with
+the flag RAF_TYPEDEF_FUNCTION_TYPE) is found in either.
+*/
+{
+  an_attribute_ptr  old_ap = typedef_function_type_attribute_in(old_type),
+                    new_ap = typedef_function_type_attribute_in(new_type);
+  a_boolean         differ = old_ap != NULL || new_ap != NULL;
+
+  if (differ) {
+    mismatch->new_rout = NULL;
+    mismatch->first_old = old_ap;
+    mismatch->old_ap = old_ap;
+    mismatch->new_ap = new_ap;
+  }  /* if */
+  return differ;
+}  /* unmatched_types_differ */
+
+
 static a_boolean typedef_function_types_differ(
                                   a_type_ptr                        old_type,
                                   a_type_ptr                        new_type,
@@ -5046,7 +5121,8 @@ return TRUE, with *mismatch describing the difference, at the first place where
 both are function types whose registered attributes with the flag
 RAF_TYPEDEF_FUNCTION_TYPE (in the order of their declarations) are not
 equivalent, element by element, a parameter being its position.  A function
-type without such attributes does not match one that has them.  The members of
+type without such attributes does not match one that has them.  Where the types
+cannot be walked in parallel, see unmatched_types_differ.  The members of
 a class are not walked: a type is built from a finite number of these, so the
 walk ends.
 */
@@ -5057,8 +5133,10 @@ walk ends.
   new_type = skip_typerefs(new_type);
   if (old_type == new_type) {
     /* One type entry: there is no difference below it. */
+  } else if (old_type->kind == tk_error || new_type->kind == tk_error) {
+    /* An error has been issued. */
   } else if (old_type->kind != new_type->kind) {
-    /* The types cannot be walked in parallel. */
+    differ = unmatched_types_differ(old_type, new_type, mismatch);
   } else {
     switch (old_type->kind) {
       case tk_pointer:
@@ -5115,12 +5193,28 @@ walk ends.
               old_ptp = old_ptp->next;
               new_ptp = new_ptp->next;
             }  /* while */
+            /* Parameters that only one of the lists has. */
+            while (!differ && (old_ptp != NULL || new_ptp != NULL)) {
+              differ = unmatched_types_differ(
+                               old_ptp == NULL ? NULL : old_ptp->type,
+                               new_ptp == NULL ? NULL : new_ptp->type,
+                               mismatch);
+              if (old_ptp != NULL) old_ptp = old_ptp->next;
+              if (new_ptp != NULL) new_ptp = new_ptp->next;
+            }  /* while */
           }  /* if */
         }
         break;
+      case tk_class:
+      case tk_struct:
+      case tk_union:
+        /* Two class types that are one type to the language, as two that
+           depend on a template parameter can be. */
+        differ = unmatched_types_differ(old_type, new_type, mismatch);
+        break;
       default:
-        /* No function type can be reached through the other kinds of types
-           in parallel. */
+        /* No function type can be reached through the other kinds of
+           types. */
         break;
     }  /* switch */
   }  /* if */

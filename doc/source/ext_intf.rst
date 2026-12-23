@@ -5328,7 +5328,9 @@ not the typedef names a function type itself (``attribute.h`` defines
 are walked in parallel, through typedefs, pointers, references, pointers to
 members, arrays, and the parameter and result types of function types (not the
 members of classes), and where both are function types their attributes with
-the flag must be equivalent:
+the flag must be equivalent.  Where the two types cannot be walked in parallel,
+as when one of them depends on a template parameter, it is an error if a
+function type in either of them has such an attribute:
 
 .. code:: c++
 

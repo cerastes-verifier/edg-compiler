@@ -13,5 +13,9 @@ difference of a function type that the typedef names already was:
   typedef int (*P)(int x);
   typedef F *P;            // Error: attribute "mine::pre" does not match
 
+A redeclaration in a template that cannot be compared place by place, because
+one of its types depends on a template parameter, is that error too if a
+function type in either type has such an attribute.
+
 The macro EDG_TYPEDEF_REDECLARATION_ATTRIBUTES tells a program that the front
 end checks this.

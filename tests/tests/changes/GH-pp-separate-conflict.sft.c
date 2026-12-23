@@ -1,4 +1,4 @@
-//type:fn
+//type:fc
 //options:--no_token_separators_in_pp_output:--old_c:--old_style_preprocessing:--microsoft
 //options_all:-E --separate_pp_tokens
 //remark:[GH #?] Preprocessing output with white space between all the tokens of an expansion (--separate_pp_tokens)

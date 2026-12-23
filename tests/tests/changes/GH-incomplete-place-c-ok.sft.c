@@ -60,7 +60,7 @@ void u(struct in_body_object *p) [[edg::r_place(owns(*p))]]
   struct in_body_object { int n; } x = *p;
   (void)x;
 }
-#ifdef __GNUC__
+#if defined(__GNUC__) || defined(__clang__)
 // A structure that is completed with no members (a GNU C extension).
 struct e;
 void v(struct e *p) [[edg::r_place(owns(*p))]];

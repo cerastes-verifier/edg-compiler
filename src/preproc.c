@@ -5659,6 +5659,7 @@ every translation unit.
   pass_pp_directive_to_output = FALSE;
   next_seq_in_pp_output = 1;
   prev_pp_output_line_was_complete = TRUE;
+  pp_output_ends_in_backslash = FALSE;
   currently_in_pp_if_skip = FALSE;
   pp_if_stack_depth = -1;
   base_pp_if_stack_depth = -1;

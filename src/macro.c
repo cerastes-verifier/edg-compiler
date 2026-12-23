@@ -4724,6 +4724,58 @@ length reduced accordingly.
 }  /* add_to_arg_raw_text */
 
 
+static a_boolean paste_needs_separator(char last, char first)
+/*
+Return TRUE if "last", the last character on the left of a "##", and "first",
+the first character on its right, would be read again in preprocessing output
+as the start of a comment or of a trigraph.  In the macro expansion the two
+characters belong to two tokens (the concatenation did not produce one).
+*/
+{
+  return (last == '/' && (first == '/' || first == '*')) ||
+         (last == '?' && first == '?');
+}  /* paste_needs_separator */
+
+
+static char first_char_of_paste_operand(char            *rtp,
+                                        a_macro_arg_ptr *arg_values,
+                                        a_boolean       empty_variadic_arg)
+/*
+rtp points to the section of a macro replacement text that follows a "##".
+Return the first character of the text that the section puts into the
+expansion, or '\0' if it puts in none or one that does not matter to
+paste_needs_separator.  arg_values is as for length_of_replacement_text.
+*/
+{
+  char                 result = '\0';
+  sizeof_t             rts_number;
+  a_repl_text_seq_kind rts_kind = (a_repl_text_seq_kind)*(rtp++);
+
+  if (rts_kind != rt_end) {
+    get_macro_repl_text_number(rts_number, rtp);
+    if (rts_kind == rt_optional_text) {
+      /* The first section of the operand of __VA_OPT__, if it is used. */
+      if (!empty_variadic_arg && rts_number != 0) {
+        result = first_char_of_paste_operand(rtp, arg_values,
+                                             empty_variadic_arg);
+      }  /* if */
+    } else if (rts_kind == rt_text) {
+      if (rts_number != 0) result = *rtp;
+    } else if (rts_kind == rt_raw_argument || rts_kind == rt_argument) {
+      a_macro_arg_ptr map;
+
+      get_arg_value(rts_number, map);
+      if (rts_kind == rt_raw_argument) {
+        if (map->raw_len != 0) result = map->raw_text[0];
+      } else {
+        if (map->expanded_len != 0) result = map->expanded_text[0];
+      }  /* if */
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* first_char_of_paste_operand */
+
+
 static sizeof_t length_of_replacement_text(
                  char                                       *rtp,
                  sizeof_t                                   n_params,
@@ -4774,6 +4826,9 @@ tracking macro positions; its value is otherwise unused.
                rts_kind == rt_microsoft_magic_arg_marker) {
       /* Just a placeholder; it will not take up space in the expansion. */
       sect_len = 0;
+      /* With --separate_pp_tokens a "##" may need an end-of-token marker:
+         room for it is counted here, whether it does or not. */
+      if (separate_pp_tokens && rts_kind == rt_paste) result += LE_ESCAPE_LEN;
     } else if (rts_kind == rt_optional_text) {
       /* If there are no tokens in the __VA_ARGS__ argument, skip over the
          portion of the text corresponding to the operand; otherwise, it
@@ -8442,6 +8497,7 @@ end_arg_expansion:;
     sizeof_t        prev_sect_len = 0;
     a_boolean       is_va_arg_substitution;
     a_macro_arg_ptr prev_macro_arg = NULL;
+    sizeof_t        unused_marker_len = 0;
 
     src_loc_before_copy = src_loc;
 #if FULLY_RESOLVED_MACRO_POSITIONS
@@ -8487,6 +8543,19 @@ end_arg_expansion:;
           concatenates_macro_argument = TRUE;
         }  /* if */
         sect_len = 0;
+        if (separate_pp_tokens) {
+          unused_marker_len += LE_ESCAPE_LEN;
+          if (src_loc != rescan_loc &&
+              paste_needs_separator(src_loc[-1],
+                                    first_char_of_paste_operand(
+                                          rtp, arg_values,
+                                          empty_variadic_arg))) {
+            /* The front end reads two tokens here; say so to the output. */
+            *src_loc++ = LE_ESCAPE;
+            *src_loc++ = LE_END_OF_TOKEN;
+            unused_marker_len -= LE_ESCAPE_LEN;
+          }  /* if */
+        }  /* if */
         inert_escape = find_final_inert_escape(rescan_loc, src_loc);
         if (inert_escape != NULL) {
           /* We're about to concatenate something to the name of an inert
@@ -8862,6 +8931,13 @@ copy_done:
       prev_macro_arg = map;
       src_loc_before_copy = src_loc;
     }  /* for */
+    /* Fill the room that was counted for markers that were not needed (an
+       end-of-token marker at the end of the text has no effect). */
+    while (unused_marker_len != 0) {
+      *src_loc++ = LE_ESCAPE;
+      *src_loc++ = LE_END_OF_TOKEN;
+      unused_marker_len -= LE_ESCAPE_LEN;
+    }  /* while */
   }  /* if */
   if (check_expansion_for_recursion) {
     /* This macro invocation appears in the expansion of an earlier

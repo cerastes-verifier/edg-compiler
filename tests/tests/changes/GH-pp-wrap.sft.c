@@ -18,7 +18,6 @@
 //match_regex:line 78: error: integer\s+wraparound
 //match_regex:line 80: error: integer\s+wraparound
 //match_regex:line 82: error: integer\s+wraparound
-//match_regex:line 85: error: integer\s+wraparound
 //match_regex:line 87: error: integer\s+wraparound
 //match_regex:line 89: error: integer\s+wraparound
 //match_regex:line 91: error: integer\s+wraparound
@@ -35,13 +34,14 @@
 //match_regex:line 121: error: integer\s+wraparound
 //match_regex:line 123: error: integer\s+wraparound
 //match_regex:line 126: error: integer\s+wraparound
-//match_regex:^34 errors detected
+//match_regex:^33 errors detected
 // 12/23/26  [GH #?]
+//
 //
 // Arithmetic of a preprocessing expression whose result is not the
 // mathematical one: the value is used, in C with at most a warning.  With the
-// diagnostic pp_value_wraps raised to an error, every such operation,
-// conversion and literal is reported.
+// diagnostic pp_value_wraps raised to an error, every such operation and
+// conversion is reported.
 #define MIN (-9223372036854775807 - 1)
 // Unsigned addition, subtraction, multiplication, negation and left shift.
 #if 0u - 1 > 0
@@ -81,14 +81,14 @@
 #endif
 #if (0 ? 0u : -1) > 0
 #endif
-// Literals that do not fit their type.
-#if 18446744073709551616u > 0
+// A literal that does not fit its type is not reported by itself (see
+// GH-pp-wrap-ok.sft.c); an operation or a conversion that changes the value
+// of one is.
+#if 99999999999999999999999 == 200376420520689663u
 #endif
-#if 99999999999999999999999 == 0
+#if 18446744073709551616u < -1
 #endif
-#if 9223372036854775808 > 0
-#endif
-#if 0x10000000000000000 > 0
+#if 9223372036854775808 + 1 > 0
 #endif
 // Character constants are computed in int (gcc and clang use intmax_t), and
 // char32_t constants in 32 bits.

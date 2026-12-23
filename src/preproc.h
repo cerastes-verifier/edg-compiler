@@ -223,6 +223,12 @@ EXTERN_THREAD a_seq_number
 			   line-identifying directives.  Meaningful when
 			   generate_pp_output is TRUE. */
 EXTERN_THREAD a_boolean
+		pp_output_ends_in_backslash;
+			/* TRUE if the last character other than white space
+			   that was put out on the current line of
+			   preprocessing output is a backslash.  Used only with
+			   --separate_pp_tokens. */
+EXTERN_THREAD a_boolean
 		prev_pp_output_line_was_complete;
 			/* TRUE if the previous line of preprocessing
 			   output ended with a newline, i.e., it was not a

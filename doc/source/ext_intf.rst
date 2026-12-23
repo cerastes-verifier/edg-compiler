@@ -726,6 +726,22 @@ The following options control the behavior of the preprocessor.
          separate tokens.  This can be used to prevent the insertion of
          extraneous spaces when the front end is used as a preprocessor for
          text that is not C or C++.
+   * - | ``--separate_pp_tokens``
+       |
+     - | Used in connection with options that generate preprocessing output,
+         puts white space between any two tokens whose boundary comes from a
+         macro expansion or from its end, so that reading the output again
+         gives the tokens that the front end read.  Without it, white space is
+         added only where the two characters on the two sides could form one
+         token, a test that does not know, for instance, that a letter outside
+         ASCII or a universal character name can continue an identifier.  A
+         ``##`` that brings together two characters that start a comment or a
+         trigraph (and give no token) is separated too.  A ``\`` token that
+         ends a line of the output, which would be read as a line splice, is an
+         error.  The option cannot be used with
+         ``--no_token_separators_in_pp_output``, with K&R (pcc) preprocessing
+         or with the traditional Microsoft preprocessor.  The macro
+         ``EDG_SEPARATE_PP_TOKENS`` is defined by a front end that has it.
 
 Diagnostic Options
 ------------------

@@ -419,6 +419,13 @@ lets a program test for this interface.
 */
 #define EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES 1
 
+/*
+A registered attribute with the flag RAF_FIRST_DECLARATION has to be on the
+first declaration of a function.  The macro EDG_FIRST_DECLARATION_ATTRIBUTES
+lets a program test for this interface.
+*/
+#define EDG_FIRST_DECLARATION_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.
@@ -483,6 +490,20 @@ Flag values that describe a registered attribute.
 	   equivalent arguments, a parameter being its position), or it is an
 	   error, as is one without them after one with them: the typedef keeps
 	   the type of its first declaration, so they would be lost. */
+#define RAF_FIRST_DECLARATION  0x10
+	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
+	   is also required) that has to be on the first declaration of a
+	   function for the function to have it: written on a declaration of a
+	   function whose first declaration has no attribute of that name, it is
+	   an error at the attribute and is not attached.  A later declaration
+	   may repeat it or leave it out.  The first declaration comes before
+	   every use of the function, so the attribute is on the function from
+	   the first point at which the function can be named.  Arguments are
+	   not compared (see RAF_MUST_MATCH for that).  A redeclaration here
+	   includes the first written declaration of a function that the front
+	   end declared itself (implicitly, or predeclared, referenced or not)
+	   and an explicit specialization of a function template whose instance
+	   was referenced before. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -658,6 +679,11 @@ extern void check_typedef_function_type_attributes(
                                             a_type_ptr         new_type,
                                             a_source_position  *new_pos,
                                             a_source_position  *old_pos);
+
+extern void check_first_declaration_attributes(
+                                          a_routine_ptr     rp,
+                                          an_attribute_ptr  id_attrs,
+                                          an_attribute_ptr  prefix_attrs);
 
 extern void reconcile_must_match_attributes(
                                           a_routine_ptr     rp,

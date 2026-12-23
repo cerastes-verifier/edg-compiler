@@ -35852,6 +35852,9 @@ that follows.
                         /*check_only=*/FALSE,
                         decl_state->nesting_depth + decl_state->friend_depth,
                         es_error, &is_new_template_instance);
+          /* A specialization of a template that has not been referenced is a
+             new function; one that has been referenced is not. */
+          if (is_new_template_instance) dps->declares_new_routine = TRUE;
           sym = check_specialization_projection_symbol(sym, &locator);
 #if GENERATE_SOURCE_SEQUENCE_LISTS
 #if NONCLASS_TEMPLATE_INSTANTIATIONS_IN_SOURCE_SEQUENCE_LISTS

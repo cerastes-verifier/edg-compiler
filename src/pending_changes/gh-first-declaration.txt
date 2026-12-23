@@ -1,0 +1,24 @@
+[GH #?]
+A registered attribute can be required on the first declaration of a function
+
+A program that registers attributes (see ext_intf.rst) can give an
+entity-attached attribute the new flag RAF_FIRST_DECLARATION.  Written on a
+declaration of a function whose first declaration has no attribute of that
+name, it is an error at the attribute, and is not attached; a later
+declaration may repeat it or leave it out.  The attribute is then on the
+function from the first point at which the function can be named, so that, for
+instance, a function with RAF_NO_CONSTANT_EVALUATION cannot have been
+evaluated before:
+
+  constexpr int f() { return 1; }
+  static_assert(f() == 1);
+  [[mine::spec]] constexpr int f();
+          // Error: attribute "mine::spec" did not appear on original
+          // declaration
+
+A function that the front end declared itself (implicitly, or predeclared as
+operator new is) was first declared there, and an explicit specialization of a
+function template that was referenced before is a redeclaration.  The macro
+EDG_FIRST_DECLARATION_ATTRIBUTES tells a program that the front end has this
+flag.  The test attributes edg::r_first, edg::r_first_noconst and
+edg::r_first_pre have it.

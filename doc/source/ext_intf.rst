@@ -5116,8 +5116,8 @@ Each attribute is described by:
   statement, and ``"r|v"`` for either).  An attribute on another kind of
   entity is an error.
 * *flags*: ``RAF_...`` flags: ``RAF_NO_FLAGS``, ``RAF_ENTITY_ATTACHED``,
-  ``RAF_MUST_MATCH``, ``RAF_NO_CONSTANT_EVALUATION`` and
-  ``RAF_TYPEDEF_FUNCTION_TYPE`` (see below).
+  ``RAF_MUST_MATCH``, ``RAF_NO_CONSTANT_EVALUATION``,
+  ``RAF_TYPEDEF_FUNCTION_TYPE`` and ``RAF_FIRST_DECLARATION`` (see below).
 
 A target for statements can also name a property of the statement: ``s:+n!``
 applies to a null statement only, ``s:+i!`` to an iteration statement
@@ -5203,6 +5203,29 @@ declarators (``[[...]] void f(), g();``) appertain to each of them, and each
 declarator gets the ones that were written, whatever happened to those of the
 declarators before it (nothing is attached for a list with the flag
 ``RAF_MUST_MATCH`` that the function of a declarator already has).
+
+An attribute with the flag ``RAF_FIRST_DECLARATION`` (in addition to
+``RAF_ENTITY_ATTACHED``) has to be on the first declaration of a function for
+the function to have it: written on a declaration of a function whose first
+declaration has no attribute of that name, it is an error at the attribute and
+is not attached.  A later declaration may repeat it or leave it out.  The
+arguments are not compared (``RAF_MUST_MATCH`` does that).  The attribute is
+then on the function from the first point at which the function can be named:
+``RAF_NO_CONSTANT_EVALUATION`` alone refuses the evaluation only of a function
+that has the attribute when it is called, so that a ``constexpr`` function
+could be evaluated before a later declaration marks it, and with both flags it
+cannot.  The first declaration is the one the front end has, written or not: a
+function that was declared implicitly by a call in C, a predeclared function
+(``operator new`` and ``operator delete``, and the builtin functions of the
+GNU modes, whether or not it was used before), a friend declaration and a
+block-scope declaration each come first.  An explicit specialization of a
+function template is a first declaration when the instance that it declares
+has not been referenced before, and a redeclaration when it has; an explicit
+specialization of a member of a class template is a redeclaration of the
+member that the class declared.  A specialization of a template that has the
+attribute has it as well and can repeat it.  In GNU emulation, each version of
+a function with several ``target`` attributes is a routine of its own, and a
+version at namespace scope after the first cannot have the attribute.
 
 An attribute with the flag ``RAF_NO_CONSTANT_EVALUATION`` (in addition to
 ``RAF_ENTITY_ATTACHED``) makes the front end refuse to evaluate a call of a

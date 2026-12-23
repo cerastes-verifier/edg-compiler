@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c17 --gnu_version=150000 Test_name.c
+"Test_name.c", line 26: error: attribute "edg::r_first" did not appear on original declaration
+  [[edg::r_first]] int k(a) int a; { return a; }
+    ^
+
+1 error detected in the compilation of "Test_name.c".

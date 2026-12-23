@@ -1080,6 +1080,12 @@ typedef struct a_decl_parse_state {
   a_bit_field	first_decl:1;
 			/* TRUE if this is the first declaration of a variable
 			   or function. */
+  a_bit_field	declares_new_routine:1;
+			/* TRUE if this declaration declares a function that
+			   nothing declared before: the routine entry was made
+			   for it.  A declaration that does not set it is
+			   treated as a redeclaration (see
+			   RAF_FIRST_DECLARATION in attribute.h). */
   a_bit_field	first_decl_of_predeclared_entity:1;
 			/* TRUE if this is the first declaration of a variable
 			   or function that was predeclared by the front

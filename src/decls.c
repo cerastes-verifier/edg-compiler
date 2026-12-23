@@ -315,6 +315,7 @@ be restored).
   dps->has_initializer = FALSE;
   dps->has_direct_initializer = FALSE;
   dps->first_decl = FALSE;
+  dps->declares_new_routine = FALSE;
   dps->first_decl_of_predeclared_entity = FALSE;
   dps->inline_on_earlier_decl = FALSE;
   dps->override_okay = FALSE;
@@ -786,6 +787,14 @@ be unnamed).
   if (dps->id_attributes != NULL || dps->prefix_attributes != NULL) {
     if (dps->secondary_declarator) {
       dps->prefix_attributes = copy_of_attributes_list(dps->prefix_attributes);
+    }  /* if */
+    if (entity_kind == iek_routine && entity != NULL &&
+        !dps->declares_new_routine) {
+      /* Registered attributes that the first declaration has to have cannot
+         be added by a later one, whichever branch below the routine takes. */
+      check_first_declaration_attributes((a_routine_ptr)entity,
+                                         dps->id_attributes,
+                                         dps->prefix_attributes);
     }  /* if */
     if (entity_kind == iek_routine && entity != NULL &&
         is_member_template_specialization((a_routine_ptr)entity)) {
@@ -9487,6 +9496,7 @@ for use in generating cross-reference output describing this declaration.
     if (idlb.is_new_template_instance) {
       /* This declaration triggered the creation of a new template instance. */
       dps->first_decl = TRUE;
+      dps->declares_new_routine = TRUE;
     }  /* if */
 #if GNU_FUNCTION_MULTIVERSIONING
     if (linked_symbol != NULL && is_function_def &&
@@ -10368,6 +10378,7 @@ skip_overloading:;
     }  /* if */
     if (*ext_sym == NULL) {
       dps->first_decl = TRUE;
+      dps->declares_new_routine = TRUE;
       if (in_prototype_instantiation_or_expansion_scan()) {
         routine_ptr->is_prototype_instantiation = TRUE;
       }  /* if */
@@ -10396,7 +10407,9 @@ skip_overloading:;
         dps->first_decl = TRUE;
       }  /* if */
     } else {
+      /* No routine is known for this name yet. */
       dps->first_decl = TRUE;
+      dps->declares_new_routine = TRUE;
     }  /* if */
     if (microsoft_specialization_redef) {
       /* If this is a dummy entry generated to process a duplicate
@@ -11541,6 +11554,7 @@ definition of a member function of a class template.
   if (rout_ptr == NULL) {
     a_symbol_ptr  prototype_sym;
     dps->first_decl = TRUE;
+    dps->declares_new_routine = TRUE;
     switch_to_file_scope_region(&region_to_switch_back_to);
     rout_ptr = alloc_routine();
     tssp->variant.function.routine = rout_ptr;

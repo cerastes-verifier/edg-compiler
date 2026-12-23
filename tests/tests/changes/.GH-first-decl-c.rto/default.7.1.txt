@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=7 --c23 --gnu_version=150000 Test_name.c
+"Test_name.c", line 26: warning: identifier-only parameters can only be used in old-style function definitions, which are nonstandard since C23
+  [[edg::r_first]] int k(a) int a; { return a; }
+                         ^
+
+"Test_name.c", line 26: error: attribute "edg::r_first" did not appear on original declaration
+  [[edg::r_first]] int k(a) int a; { return a; }
+    ^
+
+1 error detected in the compilation of "Test_name.c".

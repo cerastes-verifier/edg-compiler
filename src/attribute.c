@@ -1820,7 +1820,8 @@ in that program.
   const an_attr_registration_flag_set all_registration_flags =
                                     RAF_ENTITY_ATTACHED | RAF_MUST_MATCH |
                                     RAF_NO_CONSTANT_EVALUATION |
-                                    RAF_TYPEDEF_FUNCTION_TYPE;
+                                    RAF_TYPEDEF_FUNCTION_TYPE |
+                                    RAF_FIRST_DECLARATION;
 
   for (nsp = registered_attribute_namespaces; nsp != NULL; nsp = nsp->next) {
     check_registration(is_attribute_identifier_string(nsp->name), nsp, NULL,
@@ -1863,6 +1864,10 @@ in that program.
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute that forbids constant evaluation must "
                          "be entity-attached");
+      check_registration((rp->flags & RAF_FIRST_DECLARATION) == 0 ||
+                         (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
+                         "an attribute of the first declaration must be "
+                         "entity-attached");
       check_registration(!registered_sig_names_result(rp->sig) ||
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute that names the result must be "
@@ -4764,6 +4769,64 @@ function copies the bits of the objects without calling it.
     pos_error(ec_attr_no_constant_evaluation_on_defaulted_function, pos);
   }  /* if */
 }  /* check_defaulted_function_attributes */
+
+
+static a_boolean routine_has_registered_attribute(
+                                           a_routine_ptr               rp,
+                                           an_attr_registration const  *reg)
+/*
+Return TRUE if the routine rp has an attribute (that has not been made
+unrecognized) with the registration reg.
+*/
+{
+  an_attribute_ptr  ap;
+  a_boolean         found = FALSE;
+
+  for (ap = rp->source_corresp.attributes; ap != NULL && !found;
+                                                            ap = ap->next) {
+    if (ap->kind == (an_attribute_kind)ak_registered) {
+      an_attr_namespace_registration_ptr  nsp;
+      found = find_registered_attribute(ap->namespace_name, ap->name,
+                                        &nsp) == reg;
+    }  /* if */
+  }  /* for */
+  return found;
+}  /* routine_has_registered_attribute */
+
+
+void check_first_declaration_attributes(a_routine_ptr     rp,
+                                        an_attribute_ptr  id_attrs,
+                                        an_attribute_ptr  prefix_attrs)
+/*
+A declaration of the routine rp that is not its first declaration has the
+attributes id_attrs and prefix_attrs, which are about to be attached to rp.
+A registered attribute among them with the flag RAF_FIRST_DECLARATION that rp
+does not have is an error (see attribute.h): the attribute is made
+unrecognized, so that it is not attached to rp as that attribute.  An
+attribute that rp has (from its first declaration, or from the template it is
+an instance of) may be repeated.
+*/
+{
+  an_attribute_ptr  ap;
+  int               pass;
+
+  for (pass = 0; pass < 2; pass++) {
+    for (ap = pass == 0 ? id_attrs : prefix_attrs; ap != NULL;
+                                                            ap = ap->next) {
+      if (ap->kind == (an_attribute_kind)ak_registered &&
+          (registered_attribute_flags(ap) & RAF_FIRST_DECLARATION) != 0) {
+        an_attr_namespace_registration_ptr  nsp;
+        an_attr_registration const          *reg =
+            find_registered_attribute(ap->namespace_name, ap->name, &nsp);
+        if (!routine_has_registered_attribute(rp, reg)) {
+          pos_st_error(ec_attr_must_also_appear_in_first_declaration,
+                       &ap->position, attribute_display_name(ap));
+          make_attr_unrecognized(ap);
+        }  /* if */
+      }  /* if */
+    }  /* for */
+  }  /* for */
+}  /* check_first_declaration_attributes */
 
 
 void reconcile_must_match_attributes(a_routine_ptr     rp,
@@ -13379,6 +13442,11 @@ known_attr_table are tested differently and are not described here.)
 static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_fn", "", "r", RAF_ENTITY_ATTACHED },
   { "r_noconst", "", "r", RAF_ENTITY_ATTACHED | RAF_NO_CONSTANT_EVALUATION },
+  { "r_first", "", "r", RAF_ENTITY_ATTACHED | RAF_FIRST_DECLARATION },
+  { "r_first_noconst", "", "r",
+    RAF_ENTITY_ATTACHED | RAF_NO_CONSTANT_EVALUATION | RAF_FIRST_DECLARATION },
+  { "r_first_pre", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_FIRST_DECLARATION },
   { "r_stmt", "(Xb)", "s", RAF_NO_FLAGS },
   { "r_expr", "(X)", "s:+n!", RAF_NO_FLAGS },
   { "r_null", "(Xb)", "s:+n!", RAF_NO_FLAGS },

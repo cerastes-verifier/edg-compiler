@@ -12155,6 +12155,7 @@ instantiations are recorded in the IL.
   dps->sym = sym;
   /* Make a routine entry for this member: */
   rp = make_routine(function_type, (a_storage_class)sc_extern, NO_SCOPE_DEPTH);
+  dps->declares_new_routine = TRUE;
   if (expl_spec) {
     /* An in-class explicit specialization should be added to the current
        class scope. */
@@ -16471,6 +16472,7 @@ implicitly declared member functions.
   rtn = make_routine(member_type, (a_storage_class)sc_static,
                      decl_info->is_trivial_default_constructor ?
                                   NO_SCOPE_DEPTH : scope_depth);
+  decl_state->declares_new_routine = TRUE;
   rtn->has_deducible_return_type = decl_state->has_deducible_return_type;
   rtn->from_injected_tokens = class_state->injected_member_decl;
 #if GNU_FUNCTION_MULTIVERSIONING
@@ -17844,6 +17846,7 @@ decl_member_function, which handles in-class member function declarations.)
   rtn = make_routine(member_type, (a_storage_class)sc_unspecified,
                      prototype_instantiations_in_il && !sym->is_error
                                      ? effective_decl_level : NO_SCOPE_DEPTH);
+  dps->declares_new_routine = TRUE;
   rtn->has_deducible_return_type = dps->has_deducible_return_type;
   tssp = template_supplement_for_symbol(sym);
 #if MICROSOFT_EXTENSIONS_ALLOWED

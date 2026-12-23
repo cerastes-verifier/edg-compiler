@@ -1,0 +1,78 @@
+fe_only -DTEST_NUMBER=3 -E --separate_pp_tokens --c23 Test_name.c
+#line 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#line 52 "Test_name.c"
+
+ 
+n1 sizeof é
+n2 sizeof é
+n3 sizeof é x
+n4 sizeof é
+n5 a \u00e9 b
+n6 a é
+n7 sizeof  é
+
+n8  x é
+
+ 
+p1 1 'c'
+p2 R "r"
+p3 'c' x
+ 
+q1 0x1p + 1
+q2 . *
+q3 < :
+q4 % :
+q5 + + - -
+ 
+r1 / / x
+r2 / * x*/
+r3 / /
+r4 / /
+r5 / /=
+r6 < ::
+r7 "//"
+r8 ab /=
+ 
+s1 é  F
+s2 é f
+s3 é f
+s4 é f

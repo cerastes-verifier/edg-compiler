@@ -1,0 +1,5 @@
+fe_only -DTEST_NUMBER=2 --c23 --diag_warning=pp_value_wraps Test_name.c
+"Test_name.c", line 10: warning: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0u - 1 > 0
+         ^
+

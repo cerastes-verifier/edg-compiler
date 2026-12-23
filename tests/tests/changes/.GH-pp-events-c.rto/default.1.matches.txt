@@ -1,0 +1,19 @@
+Matches for "\A(?![\s\S]*(preprocessing event:[\s\S]*){12})[\s\S]*preprocessing event: __COUNTER__ at line 19 column 10 in \[NEXT \(line 19 column 10; defined at line 18 column 9\)\]\npreprocessing event: __COUNTER__ at line 22 column 10 in \[CAT \(line 22 column 10; defined at line 21 column 9\)\]\npreprocessing event: _Pragma at line 26 column 10 in \[CAT \(line 26 column 10; defined at line 21 column 9\)\]\npreprocessing event: __COUNTER__ at line 29 column 10 in \[VA \(line 29 column 10; defined at line 28 column 9\)\]\npreprocessing event: __COUNTER__ at line 31 column 10 in \[FROM_COMMAND_LINE \(line 31 column 10; defined at no position\)\]\npreprocessing event: __COUNTER__ at line 33 column 5 in \[\]\npreprocessing event: __COUNTER__ at line 59 column 17 in \[\]\npreprocessing event: __COUNTER__ at line 38 column 10 in \[SYSTEM_MACRO \(line 38 column 10; defined at line 60 column 9\)\]\npreprocessing event: __COUNTER__ at line 52 column 10 in \[\]\npreprocessing event: _Pragma at line 53 column 1 in \[\]\npreprocessing event: __COUNTER__ at line 56 column 10 in \[TWICE \(line 56 column 10; defined at line 55 column 9\)\]\n":
+  <-----------------------------------------------------------------------------
+  "Test_name.c", line 26: warning: concatenation with "1e+_Pragma" in macro "CAT" does not create a valid token
+    int a3 = CAT(X, 1e+_Pragma)("push_macro(\"N\")") 0;
+             ^
+  
+  preprocessing event: __COUNTER__ at line 19 column 10 in [NEXT (line 19 column 10; defined at line 18 column 9)]
+  preprocessing event: __COUNTER__ at line 22 column 10 in [CAT (line 22 column 10; defined at line 21 column 9)]
+  preprocessing event: _Pragma at line 26 column 10 in [CAT (line 26 column 10; defined at line 21 column 9)]
+  preprocessing event: __COUNTER__ at line 29 column 10 in [VA (line 29 column 10; defined at line 28 column 9)]
+  preprocessing event: __COUNTER__ at line 31 column 10 in [FROM_COMMAND_LINE (line 31 column 10; defined at no position)]
+  preprocessing event: __COUNTER__ at line 33 column 5 in []
+  preprocessing event: __COUNTER__ at line 59 column 17 in []
+  preprocessing event: __COUNTER__ at line 38 column 10 in [SYSTEM_MACRO (line 38 column 10; defined at line 60 column 9)]
+  preprocessing event: __COUNTER__ at line 52 column 10 in []
+  preprocessing event: _Pragma at line 53 column 1 in []
+  preprocessing event: __COUNTER__ at line 56 column 10 in [TWICE (line 56 column 10; defined at line 55 column 9)]
+  
+  ----------------------------------------------------------------------------->

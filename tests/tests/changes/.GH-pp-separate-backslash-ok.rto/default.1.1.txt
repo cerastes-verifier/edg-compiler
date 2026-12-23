@@ -1,0 +1,21 @@
+fe_only -DTEST_NUMBER=1 --c23 -E --separate_pp_tokens Test_name.c
+#line 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+char const *a = "\\" ;
+char b = '\\' ;
+char const *c = "\n" "a\\b" ;
+int d   = 1;
+
+int e ; 
+int \u00e9 = \u00e9 ;
+int f = sizeof \u00e9 a ;

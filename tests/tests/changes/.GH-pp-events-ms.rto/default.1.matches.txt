@@ -1,0 +1,24 @@
+Matches for "\A(?![\s\S]*(preprocessing event:[\s\S]*){5})[\s\S]*preprocessing event: __pragma at line 13 column 1 in \[\]\npreprocessing event: __pragma at line 15 column 1 in \[POP \(line 15 column 1; defined at line 14 column 9\)\]\npreprocessing event: __pragma at line 16 column 1 in \[ID \(line 16 column 1; defined at line 12 column 9\), ANN \(line 16 column 1; defined at line 11 column 9\)\]\npreprocessing event: __pragma at line 17 column 1 in \[ID \(line 17 column 1; defined at line 12 column 9\), POP \(line 17 column 1; defined at line 14 column 9\)\]\n":
+  <-----------------------------------------------------------------------------
+  "Test_name.c", line 13: warning: unrecognized #pragma
+    __pragma(warning(push))
+             ^
+  
+  "Test_name.c", line 15: warning: unrecognized #pragma
+    POP
+    ^
+  
+  "Test_name.c", line 16: warning: unrecognized #pragma
+    ID(ANN(__pragma(warning(push))))
+    ^
+  
+  "Test_name.c", line 17: warning: unrecognized #pragma
+    ID(POP)
+    ^
+  
+  preprocessing event: __pragma at line 13 column 1 in []
+  preprocessing event: __pragma at line 15 column 1 in [POP (line 15 column 1; defined at line 14 column 9)]
+  preprocessing event: __pragma at line 16 column 1 in [ID (line 16 column 1; defined at line 12 column 9), ANN (line 16 column 1; defined at line 11 column 9)]
+  preprocessing event: __pragma at line 17 column 1 in [ID (line 17 column 1; defined at line 12 column 9), POP (line 17 column 1; defined at line 14 column 9)]
+  
+  ----------------------------------------------------------------------------->

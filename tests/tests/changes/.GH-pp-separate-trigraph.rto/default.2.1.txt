@@ -1,0 +1,18 @@
+fe_only -DTEST_NUMBER=2 -E --separate_pp_tokens --c17 Test_name.c
+#line 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+x1 ? ? =
+x2 ? ? <:

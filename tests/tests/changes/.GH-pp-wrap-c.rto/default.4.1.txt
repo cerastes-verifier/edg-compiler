@@ -1,0 +1,245 @@
+fe_only -DTEST_NUMBER=4 --c23 --clang_version=210108 --diag_error=pp_value_wraps -E Test_name.c
+# 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+"Test_name.c", line 47: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0u - 1 > 0
+         ^
+
+"Test_name.c", line 49: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 18446744073709551615u + 1 == 0
+                            ^
+
+"Test_name.c", line 51: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0x8000000000000000u * 2 == 0
+                          ^
+
+"Test_name.c", line 53: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if -1u > 0
+      ^
+
+"Test_name.c", line 55: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (2u << 63) == 0
+             ^
+
+# 57 "Test_name.c"
+
+
+
+"Test_name.c", line 60: warning: integer operation result is out of range
+  #if 9223372036854775807 + 1 < 0
+                          ^
+
+"Test_name.c", line 60: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 9223372036854775807 + 1 < 0
+                          ^
+
+"Test_name.c", line 62: warning: integer operation result is out of range
+  #if MIN / -1 < 0
+          ^
+
+"Test_name.c", line 62: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if MIN / -1 < 0
+          ^
+
+"Test_name.c", line 64: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if MIN % -1 == 0
+          ^
+
+"Test_name.c", line 66: warning: integer operation result is out of range
+  #if -MIN < 0
+      ^
+
+"Test_name.c", line 66: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if -MIN < 0
+      ^
+
+"Test_name.c", line 68: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (1 << 63) < 0
+            ^
+
+"Test_name.c", line 70: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (2 << 63) == 0
+            ^
+
+"Test_name.c", line 72: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (-1 << 1) < 0
+             ^
+
+# 74 "Test_name.c"
+
+
+"Test_name.c", line 76: warning: integer conversion resulted in a change of sign
+  #if -1 > 0u
+      ^
+
+"Test_name.c", line 76: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if -1 > 0u
+      ^
+
+"Test_name.c", line 78: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if ~0 > 0u
+      ^
+
+"Test_name.c", line 80: warning: integer conversion resulted in a change of sign
+  #if (1 ? -1 : 0u) > 0
+           ^
+
+"Test_name.c", line 80: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (1 ? -1 : 0u) > 0
+           ^
+
+"Test_name.c", line 82: warning: integer conversion resulted in a change of sign
+  #if (0 ? 0u : -1) > 0
+                ^
+
+"Test_name.c", line 82: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (0 ? 0u : -1) > 0
+                ^
+
+# 84 "Test_name.c"
+
+
+
+"Test_name.c", line 87: warning: integer conversion resulted in a change of sign
+  #if 99999999999999999999999 == 200376420520689663u
+      ^
+
+"Test_name.c", line 87: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 99999999999999999999999 == 200376420520689663u
+      ^
+
+"Test_name.c", line 89: warning: integer conversion resulted in a change of sign
+  #if 18446744073709551616u < -1
+                              ^
+
+"Test_name.c", line 89: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 18446744073709551616u < -1
+                              ^
+
+"Test_name.c", line 91: warning: integer operation result is out of range
+  #if 9223372036854775808 + 1 > 0
+                          ^
+
+"Test_name.c", line 91: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 9223372036854775808 + 1 > 0
+                          ^
+
+# 93 "Test_name.c"
+
+
+"Test_name.c", line 95: warning: integer operation result is out of range
+  #if 'z' * 'z' * 'z' * 'z' * 'z' != 0
+                            ^
+
+"Test_name.c", line 95: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 'z' * 'z' * 'z' * 'z' * 'z' != 0
+                            ^
+
+"Test_name.c", line 97: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if U'\x10000' * U'\x10000' == 0
+                 ^
+
+
+
+
+
+
+"Test_name.c", line 101: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if defined(FEATURE) - 2u > 0
+                       ^
+
+"Test_name.c", line 103: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if __LINE__ - 100000u > 0
+               ^
+
+"Test_name.c", line 106: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if SUB(0u, 1) > 0
+      ^
+
+"Test_name.c", line 109: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if ZERO - 1 > 0
+           ^
+
+"Test_name.c", line 111: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if __has_include(__FILE__) - 2u > 0
+                              ^
+
+# 113 "Test_name.c"
+
+
+"Test_name.c", line 115: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 1 && (0u - 1)
+               ^
+
+"Test_name.c", line 117: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0 || (0u - 1)
+               ^
+
+"Test_name.c", line 119: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 1 ? 0u - 1 : 0
+             ^
+
+"Test_name.c", line 121: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (0u - 1) && 0
+          ^
+
+"Test_name.c", line 123: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (0u - 1) - (0u - 2)
+          ^
+
+"Test_name.c", line 123: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (0u - 1) - (0u - 2)
+                     ^
+
+"Test_name.c", line 126: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #elif 0u - 1
+           ^
+
+# 128 "Test_name.c"
+int i;
+33 errors detected in the compilation of "Test_name.c".

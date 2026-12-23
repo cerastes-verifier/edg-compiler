@@ -1,0 +1,11 @@
+fe_only -DTEST_NUMBER=3 --microsoft --ms_std_preprocessor --separate_pp_tokens -E Test_name.c
+#line 1 "Test_name.c"
+
+
+
+
+
+
+
+
+int i;

@@ -1,0 +1,9 @@
+fe_only -DTEST_NUMBER=1 --c23 --diag_error=pp_value_wraps Test_name.c
+"Test_name.c", line 66: warning: integer conversion resulted in a change of sign
+  #if (0 ? -1 : 0u) > 0
+           ^
+
+"Test_name.c", line 69: warning: integer conversion resulted in a change of sign
+  #if (1 ? 0u : -1) > 0
+                ^
+

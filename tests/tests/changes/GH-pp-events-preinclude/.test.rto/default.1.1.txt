@@ -1,0 +1,4 @@
+fe_only -DTEST_NUMBER=1 --preinclude pre.h --list_preprocessing_events --c++20 --gnu_version=150000 Test_name.c
+preprocessing event: __COUNTER__ at file pre.h line 3 column 17 in [PRE_COUNT (file pre.h line 3 column 17; defined at file pre.h line 2 column 9)]
+preprocessing event: _Pragma at file pre.h line 4 column 1 in []
+preprocessing event: __COUNTER__ at line 13 column 9 in [PRE_COUNT (line 13 column 9; defined at file pre.h line 2 column 9)]

@@ -1,0 +1,5 @@
+fe_only -DTEST_NUMBER=3 --list_preprocessing_events --c23 --clang_version=210108 Test_name.c
+preprocessing event: __COUNTER__ at line 18 column 10 in [NAME (line 18 column 10; defined at line 17 column 9)]
+preprocessing event: __COUNTER__ at line 24 column 16 in []
+preprocessing event: __COUNTER__ at line 20 column 7 in []
+preprocessing event: __COUNTER__ at line 2 column 9 in []

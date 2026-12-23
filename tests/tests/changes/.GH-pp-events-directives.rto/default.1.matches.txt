@@ -1,0 +1,8 @@
+Matches for "\A(?:(?!preprocessing event:)[\s\S])*preprocessing event: __COUNTER__ at line 18 column 10 in \[NAME \(line 18 column 10; defined at line 17 column 9\)\]\npreprocessing event: __COUNTER__ at line 24 column 16 in \[\]\npreprocessing event: __COUNTER__ at line 20 column 7 in \[\]\npreprocessing event: __COUNTER__ at line 2 column 9 in \[\]\n(?![\s\S]*preprocessing event:)":
+  <-----------------------------------------------------------------------------
+  preprocessing event: __COUNTER__ at line 18 column 10 in [NAME (line 18 column 10; defined at line 17 column 9)]
+  preprocessing event: __COUNTER__ at line 24 column 16 in []
+  preprocessing event: __COUNTER__ at line 20 column 7 in []
+  preprocessing event: __COUNTER__ at line 2 column 9 in []
+  
+  ----------------------------------------------------------------------------->

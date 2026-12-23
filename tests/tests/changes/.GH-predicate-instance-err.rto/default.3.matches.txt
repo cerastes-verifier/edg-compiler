@@ -1,0 +1,4 @@
+Matches for "(line 15: error: bad\s+attribute\s+argument\s+substitution|line 20: error: bad\s+attribute\s+argument\s+substitution|line 25: error: bad\s+attribute\s+argument\s+substitution|line 30: error: bad\s+attribute\s+argument\s+substitution|line 35: error: bad\s+attribute\s+argument\s+substitution)":
+  <-----------------------------------------------------------------------------
+  line 25: error: bad attribute argument substitution
+  ----------------------------------------------------------------------------->

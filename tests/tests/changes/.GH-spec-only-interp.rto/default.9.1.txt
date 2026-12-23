@@ -1,0 +1,9 @@
+fe_only -DTEST_NUMBER=9 --c++20 --gnu_version=150000 Test_name.c
+"Test_name.c", line 67: error: expression must have a constant value
+    static_assert(k == 2);
+                  ^
+"Test_name.c", line 67: note: the value of variable "k" (declared at line 66) cannot be used as a constant
+    static_assert(k == 2);
+                  ^
+
+1 error detected in the compilation of "Test_name.c".

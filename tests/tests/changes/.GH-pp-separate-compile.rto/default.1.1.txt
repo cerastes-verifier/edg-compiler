@@ -1,0 +1,26 @@
+fe_only -DTEST_NUMBER=1 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 21: warning: concatenation with "/" in macro "P" does not create a valid token
+  int u = 8 P(/, /) 2;
+            ^
+
+"Test_name.c", line 21: error: expected an expression
+  int u = 8 P(/, /) 2;
+            ^
+
+"Test_name.c", line 22: error: operand of "*" must be a pointer but has type "int"
+  int v = 8 Q(/, , *) 2;
+                      ^
+
+"Test_name.c", line 23: error: identifier "xy" is undefined
+  int w = P(x, y);
+          ^
+
+"Test_name.c", line 24: warning: concatenation with "/" in macro "P" does not create a valid token
+  _Static_assert(sizeof(XS(P(/, /))) == 3, "");
+                        ^
+
+"Test_name.c", line 25: error: this operator is not allowed in a constant expression
+  int P(y, 1) = 1 P(+, =)
+                  ^
+
+4 errors detected in the compilation of "Test_name.c".

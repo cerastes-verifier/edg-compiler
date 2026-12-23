@@ -1,0 +1,75 @@
+fe_only -DTEST_NUMBER=4 --c++20 --clang_version=210108 --diag_error=pp_value_wraps -E Test_name.c
+# 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+"Test_name.c", line 23: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0u - 1 > 0
+         ^
+
+"Test_name.c", line 25: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if false - 1u > 0
+            ^
+
+"Test_name.c", line 27: warning: integer conversion resulted in a change of sign
+  #if -1 > 0u
+      ^
+
+"Test_name.c", line 27: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if -1 > 0u
+      ^
+
+"Test_name.c", line 29: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if ~0 == 18446744073709551615u
+      ^
+
+"Test_name.c", line 31: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (true << 31) < 0
+               ^
+
+"Test_name.c", line 33: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if ((1 < 2) << 31) < 0
+                  ^
+
+"Test_name.c", line 35: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (!0 << 31) < 0
+             ^
+
+"Test_name.c", line 37: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (1 << 63) < 0
+            ^
+
+"Test_name.c", line 39: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if (-9223372036854775807 - 1) % -1 == 0
+                                 ^
+
+"Test_name.c", line 41: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if U'\x10000' * U'\x10000' == 0
+                 ^
+
+"Test_name.c", line 43: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if -U'\x1' > 0
+      ^
+
+# 45 "Test_name.c"
+int i;
+11 errors detected in the compilation of "Test_name.c".

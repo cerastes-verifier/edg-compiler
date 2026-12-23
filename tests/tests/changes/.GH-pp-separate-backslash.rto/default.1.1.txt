@@ -1,0 +1,29 @@
+fe_only -DTEST_NUMBER=1 --c23 -E --separate_pp_tokens Test_name.c
+#line 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+\
+"Test_name.c", line 14: error: a "\" token ends a line of the preprocessing output, where it would be read as a line splice
+  B(\)
+  ^
+
+a
+b \
+"Test_name.c", line 16: error: a "\" token ends a line of the preprocessing output, where it would be read as a line splice
+  b \\
+    ^
+
+
+c
+2 errors detected in the compilation of "Test_name.c".

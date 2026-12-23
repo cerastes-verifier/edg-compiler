@@ -1,0 +1,72 @@
+fe_only -DTEST_NUMBER=1 -E --c23 --clang_version=210108 Test_name.c
+# 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 30 "Test_name.c"
+
+ 
+n1 sizeofé
+n2 sizeofé
+n3 sizeof éx
+n4 sizeof é
+n5 a\u00e9 b
+n6 a é
+n7 sizeof é
+
+n8 xé
+
+ 
+p1 1'c'
+p2 R"r"
+p3 'c'x
+ 
+q1 0x1p+1
+q2 .*
+q3 <:
+q4 %:
+q5 + + - -
+ 
+"Test_name.c", line 53: warning: concatenation with "/" in macro "P" does not create a valid token
+  r1 P(/, /)x
+     ^
+
+r1 //x
+"Test_name.c", line 54: warning: concatenation with "*" in macro "P" does not create a valid token
+  r2 P(/, *)x*/
+     ^
+
+r2 /*x*/
+r3 //
+r4 //
+"Test_name.c", line 57: warning: concatenation with "/=" in macro "P" does not create a valid token
+  r5 P(/, /=)
+     ^
+
+r5 //=
+r6 <::
+"Test_name.c", line 59: warning: concatenation with "/" in macro "P" does not create a valid token
+  r7 XS(P(/, /))
+     ^
+
+r7 "//"
+r8 ab /=
+ 
+s1 é F
+s2 é f
+s3 éf
+s4 é f

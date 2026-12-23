@@ -1,0 +1,12 @@
+Matches for "(line 17: error: expression\s+must\s+have\s+a\s+constant\s+value|line 24: error: expression\s+must\s+have\s+a\s+constant\s+value|line 52: error: expression\s+must\s+have\s+a\s+constant\s+value|line 59: error: expression\s+must\s+have\s+a\s+constant\s+value|line 66: error: expression\s+must\s+have\s+a\s+constant\s+value|line 72: error: expression\s+must\s+have\s+a\s+constant\s+value)":
+  <-----------------------------------------------------------------------------
+  line 72: error: expression must have a constant value
+  ----------------------------------------------------------------------------->
+Matches for "note: cannot\s+call\s+function\s+"D::~D"[^\n]*\s+in\s+a\s+constant\s+expression:\s+an\s+attribute\s+of\s+the\s+function\s+does\s+not\s+allow\s+it":
+  <-----------------------------------------------------------------------------
+  note: cannot call function "D::~D" (declared at line 70) in a constant expression: an attribute of the function does not allow it
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->

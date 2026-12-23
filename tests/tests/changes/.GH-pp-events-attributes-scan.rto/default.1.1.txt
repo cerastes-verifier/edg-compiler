@@ -1,0 +1,23 @@
+fe_only -DTEST_NUMBER=1 --c++20 --clang_version=210108 --no_defer_parse_function_templates --list_preprocessing_events Test_name.c
+"Test_name.c", line 17: warning: attribute namespace "nosuch" is unrecognized
+  ATTR;
+  ^
+
+"Test_name.c", line 18: warning: attribute namespace "nosuch" is unrecognized
+  template<class T> void t(T x) { [[nosuch::uninstantiated]] ; }
+                                    ^
+
+"Test_name.c", line 19: warning: attribute namespace "nosuch" is unrecognized
+  template<class T> concept C = requires { [] { [[nosuch::sfinae]]; }; };
+                                                  ^
+
+preprocessing event: standard attribute nosuch::frommacro at line 17 column 1
+preprocessing event: standard attribute nosuch::uninstantiated at line 18 column 35
+preprocessing event: standard attribute nosuch::sfinae at line 19 column 49
+preprocessing event: standard attribute nosuch::sfinae at line 19 column 49
+preprocessing event: standard attribute nosuch::suppressed at line 22 column 3
+preprocessing event: standard attribute gnu::unused at line 24 column 14
+preprocessing event: standard attribute gnu::unused at line 25 column 10
+preprocessing event: GNU attribute unused at line 26 column 23
+preprocessing event: standard attribute assume at line 27 column 19
+preprocessing event: GNU attribute visibility at line 31 column 16

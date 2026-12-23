@@ -1,0 +1,27 @@
+Matches for "operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_float":
+  <-----------------------------------------------------------------------------
+  operation.kind:          eok_bool_cast
+  operation.type_kind:     tk_float
+  ----------------------------------------------------------------------------->
+Matches for "operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_pointer":
+  <-----------------------------------------------------------------------------
+  operation.kind:          eok_bool_cast
+  operation.type_kind:     tk_pointer
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  operation.kind:          eok_bool_cast
+  operation.type_kind:     tk_pointer
+  ----------------------------------------------------------------------------->
+Matches for "operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_integer":
+  <-----------------------------------------------------------------------------
+  operation.kind:          eok_bool_cast
+  operation.type_kind:     tk_integer
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  operation.kind:          eok_bool_cast
+  operation.type_kind:     tk_integer
+  ----------------------------------------------------------------------------->
+Matches for "is_conversion_call:\s+TRUE":
+  <-----------------------------------------------------------------------------
+  is_conversion_call:      TRUE
+  ----------------------------------------------------------------------------->

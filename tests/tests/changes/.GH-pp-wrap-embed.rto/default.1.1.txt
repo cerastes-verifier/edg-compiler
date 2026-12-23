@@ -1,0 +1,14 @@
+fe_only -DTEST_NUMBER=1 --c23 --diag_error=pp_value_wraps Test_name.c
+"Test_name.c", line 13: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if __has_embed(__FILE__ limit(0u - 1))
+                                    ^
+
+"Test_name.c", line 15: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #if 0 && __has_embed(__FILE__ limit(0u - 1))
+                                         ^
+
+"Test_name.c", line 18: error: integer wraparound, overflow or out-of-range value in a preprocessing expression
+  #embed __FILE__ limit(0u - 1)
+                           ^
+
+3 errors detected in the compilation of "Test_name.c".

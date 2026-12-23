@@ -1,0 +1,9 @@
+fe_only -DTEST_NUMBER=7 --c++20 --gnu_version=150000 Test_name.c
+"Test_name.c", line 56: error: expression must have a constant value
+    static_assert(({ int r = 1; [[edg::r_ghost(int g = (r = 2))]]; r; }) == 2);
+                  ^
+"Test_name.c", line 56: note: statement cannot be interpreted
+    static_assert(({ int r = 1; [[edg::r_ghost(int g = (r = 2))]]; r; }) == 2);
+                                                     ^
+
+1 error detected in the compilation of "Test_name.c".

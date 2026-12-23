@@ -1,0 +1,5 @@
+fe_only -DTEST_NUMBER=2 -E --separate_pp_tokens --old_c Test_name.c
+Command-line error: the option --separate_pp_tokens cannot be used with --no_token_separators_in_pp_output, with K&R (pcc) preprocessing or with the traditional Microsoft preprocessor
+
+1 catastrophic error detected in this compilation.
+Compilation terminated.

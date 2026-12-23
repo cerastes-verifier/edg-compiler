@@ -1,0 +1,350 @@
+fe_only -DTEST_NUMBER=1 --c++20 --clang_version=210108 --list_preprocessing_events Test_name.c
+"Test_name.c", line 13: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]];
+    ^
+
+"Test_name.c", line 15: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]];
+    ^
+
+"Test_name.c", line 17: warning: attribute namespace "omp" is unrecognized
+  namespace N3 { [[omp::directive(parallel)]]; }
+                   ^
+
+"Test_name.c", line 19: warning: attribute namespace "nosuch" is unrecognized
+  namespace N4 { [[nosuch::attr(1)]]; }
+                   ^
+
+"Test_name.c", line 21: warning: attribute namespace "omp" is unrecognized
+  namespace { [[omp::directive(parallel)]]; }
+                ^
+
+"Test_name.c", line 23: warning: attribute namespace "nosuch" is unrecognized
+  namespace { [[nosuch::attr(1)]]; }
+                ^
+
+"Test_name.c", line 25: warning: attribute namespace "omp" is unrecognized
+  extern "C" { [[omp::directive(parallel)]]; }
+                 ^
+
+"Test_name.c", line 27: warning: attribute namespace "nosuch" is unrecognized
+  extern "C" { [[nosuch::attr(1)]]; }
+                 ^
+
+"Test_name.c", line 29: warning: attribute namespace "omp" is unrecognized
+  extern "C" [[omp::directive(parallel)]];
+               ^
+
+"Test_name.c", line 31: warning: attribute namespace "nosuch" is unrecognized
+  extern "C" [[nosuch::attr(1)]];
+               ^
+
+"Test_name.c", line 33: warning: attribute namespace "omp" is unrecognized
+  struct S11 { [[omp::directive(parallel)]]; int m; };
+                 ^
+
+"Test_name.c", line 33: warning: declaration does not declare anything
+  struct S11 { [[omp::directive(parallel)]]; int m; };
+                                           ^
+
+"Test_name.c", line 35: warning: attributes ignored here because they do not apply to a declared entity
+  struct S12 { [[gnu::constructor]]; int m; };
+                 ^
+
+"Test_name.c", line 37: warning: attribute namespace "nosuch" is unrecognized
+  struct S13 { [[nosuch::attr(1)]]; int m; };
+                 ^
+
+"Test_name.c", line 37: warning: declaration does not declare anything
+  struct S13 { [[nosuch::attr(1)]]; int m; };
+                                  ^
+
+"Test_name.c", line 39: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] static_assert(1, "");
+    ^
+
+"Test_name.c", line 43: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] static_assert(1, "");
+    ^
+
+"Test_name.c", line 45: warning: attribute namespace "omp" is unrecognized
+  void f17() { [[omp::directive(parallel)]] static_assert(1, ""); }
+                 ^
+
+"Test_name.c", line 49: warning: attribute namespace "nosuch" is unrecognized
+  void f19() { [[nosuch::attr(1)]] static_assert(1, ""); }
+                 ^
+
+"Test_name.c", line 51: warning: attribute namespace "omp" is unrecognized
+  enum class E20 { a20 }; [[omp::directive(parallel)]] using enum E20;
+                            ^
+
+"Test_name.c", line 55: warning: attribute namespace "nosuch" is unrecognized
+  enum class E22 { a22 }; [[nosuch::attr(1)]] using enum E22;
+                            ^
+
+"Test_name.c", line 57: warning: attribute namespace "omp" is unrecognized
+  namespace U23 { int y; } [[omp::directive(parallel)]] using namespace U23;
+                             ^
+
+"Test_name.c", line 59: warning: attribute "gnu::constructor" does not apply here
+  namespace U24 { int y; } [[gnu::constructor]] using namespace U24;
+                             ^
+
+"Test_name.c", line 61: warning: attribute namespace "nosuch" is unrecognized
+  namespace U25 { int y; } [[nosuch::attr(1)]] using namespace U25;
+                             ^
+
+"Test_name.c", line 63: warning: attribute namespace "omp" is unrecognized
+  namespace V26 { int y26; } [[omp::directive(parallel)]] using V26::y26;
+                               ^
+
+"Test_name.c", line 65: warning: attribute "gnu::constructor" does not apply here
+  namespace V27 { int y27; } [[gnu::constructor]] using V27::y27;
+                               ^
+
+"Test_name.c", line 67: warning: attribute namespace "nosuch" is unrecognized
+  namespace V28 { int y28; } [[nosuch::attr(1)]] using V28::y28;
+                               ^
+
+"Test_name.c", line 69: warning: attribute namespace "omp" is unrecognized
+  namespace [[omp::directive(parallel)]] W29 { }
+              ^
+
+"Test_name.c", line 71: warning: attribute "gnu::constructor" does not apply here
+  namespace [[gnu::constructor]] W30 { }
+              ^
+
+"Test_name.c", line 73: warning: attribute namespace "nosuch" is unrecognized
+  namespace [[nosuch::attr(1)]] W31 { }
+              ^
+
+"Test_name.c", line 75: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] extern "C" int g32(void);
+    ^
+
+"Test_name.c", line 77: warning: attributes ignored here
+  [[gnu::constructor]] extern "C" int g33(void);
+  ^
+
+"Test_name.c", line 79: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] extern "C" int g34(void);
+    ^
+
+"Test_name.c", line 81: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] extern "C" { int y35; }
+    ^
+
+"Test_name.c", line 83: warning: attributes ignored here
+  [[gnu::constructor]] extern "C" { int y36; }
+  ^
+
+"Test_name.c", line 85: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] extern "C" { int y37; }
+    ^
+
+"Test_name.c", line 87: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] struct C38 { int m; };
+    ^
+
+"Test_name.c", line 89: warning: attribute does not apply to any entity
+  [[gnu::constructor]] struct C39 { int m; };
+    ^
+
+"Test_name.c", line 91: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] struct C40 { int m; };
+    ^
+
+"Test_name.c", line 93: warning: attribute namespace "omp" is unrecognized
+  struct D41 { int m; } [[omp::directive(parallel)]];
+                          ^
+
+"Test_name.c", line 95: warning: attribute does not apply to any entity
+  struct D42 { int m; } [[gnu::constructor]];
+                          ^
+
+"Test_name.c", line 97: warning: attribute namespace "nosuch" is unrecognized
+  struct D43 { int m; } [[nosuch::attr(1)]];
+                          ^
+
+"Test_name.c", line 99: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] struct F44;
+    ^
+
+"Test_name.c", line 101: warning: attribute does not apply to any entity
+  [[gnu::constructor]] struct F45;
+    ^
+
+"Test_name.c", line 103: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] struct F46;
+    ^
+
+"Test_name.c", line 105: warning: attribute namespace "omp" is unrecognized
+  struct G47 [[omp::directive(parallel)]];
+               ^
+
+"Test_name.c", line 107: warning: attribute does not apply to any entity
+  struct G48 [[gnu::constructor]];
+               ^
+
+"Test_name.c", line 109: warning: attribute namespace "nosuch" is unrecognized
+  struct G49 [[nosuch::attr(1)]];
+               ^
+
+"Test_name.c", line 111: warning: attribute namespace "omp" is unrecognized
+  [[omp::directive(parallel)]] enum H50 { h50 };
+    ^
+
+"Test_name.c", line 113: warning: attribute does not apply to any entity
+  [[gnu::constructor]] enum H51 { h51 };
+    ^
+
+"Test_name.c", line 115: warning: attribute namespace "nosuch" is unrecognized
+  [[nosuch::attr(1)]] enum H52 { h52 };
+    ^
+
+"Test_name.c", line 117: warning: attribute namespace "omp" is unrecognized
+  enum I53 { i53 } [[omp::directive(parallel)]];
+                     ^
+
+"Test_name.c", line 119: warning: attribute does not apply to any entity
+  enum I54 { i54 } [[gnu::constructor]];
+                     ^
+
+"Test_name.c", line 121: warning: attribute namespace "nosuch" is unrecognized
+  enum I55 { i55 } [[nosuch::attr(1)]];
+                     ^
+
+"Test_name.c", line 123: warning: attribute namespace "omp" is unrecognized
+  void v56(void [[omp::directive(parallel)]]);
+                  ^
+
+"Test_name.c", line 125: warning: attribute "gnu::constructor" does not apply here
+  void v57(void [[gnu::constructor]]);
+                  ^
+
+"Test_name.c", line 127: warning: attribute namespace "nosuch" is unrecognized
+  void v58(void [[nosuch::attr(1)]]);
+                  ^
+
+"Test_name.c", line 129: warning: attribute namespace "omp" is unrecognized
+  int s59 = sizeof(int [[omp::directive(parallel)]]);
+                         ^
+
+"Test_name.c", line 131: warning: attribute "gnu::constructor" does not apply here
+  int s60 = sizeof(int [[gnu::constructor]]);
+                         ^
+
+"Test_name.c", line 133: warning: attribute namespace "nosuch" is unrecognized
+  int s61 = sizeof(int [[nosuch::attr(1)]]);
+                         ^
+
+"Test_name.c", line 135: warning: attribute namespace "omp" is unrecognized
+  int c62 = (int [[omp::directive(parallel)]])1;
+                   ^
+
+"Test_name.c", line 137: warning: attribute "gnu::constructor" does not apply here
+  int c63 = (int [[gnu::constructor]])1;
+                   ^
+
+"Test_name.c", line 139: warning: attribute namespace "nosuch" is unrecognized
+  int c64 = (int [[nosuch::attr(1)]])1;
+                   ^
+
+"Test_name.c", line 141: warning: attribute namespace "omp" is unrecognized
+  int sc65 = static_cast<int [[omp::directive(parallel)]]>(1);
+                               ^
+
+"Test_name.c", line 143: warning: attribute "gnu::constructor" does not apply here
+  int sc66 = static_cast<int [[gnu::constructor]]>(1);
+                               ^
+
+"Test_name.c", line 145: warning: attribute namespace "nosuch" is unrecognized
+  int sc67 = static_cast<int [[nosuch::attr(1)]]>(1);
+                               ^
+
+"Test_name.c", line 146: warning: attribute does not apply to any entity
+  using A1 = int * alignas(16);
+                   ^
+
+"Test_name.c", line 149: warning: unknown attribute "nosuch_attr"
+  int m2 = alignof(int __attribute__((nosuch_attr)));
+                                      ^
+
+"Test_name.c", line 150: warning: unknown attribute "nosuch_x"
+  __attribute__((nosuch_x));
+                 ^
+
+preprocessing event: standard attribute omp::directive at line 13 column 3
+preprocessing event: standard attribute nosuch::attr at line 15 column 3
+preprocessing event: standard attribute omp::directive at line 17 column 18
+preprocessing event: standard attribute nosuch::attr at line 19 column 18
+preprocessing event: standard attribute omp::directive at line 21 column 15
+preprocessing event: standard attribute nosuch::attr at line 23 column 15
+preprocessing event: standard attribute omp::directive at line 25 column 16
+preprocessing event: standard attribute nosuch::attr at line 27 column 16
+preprocessing event: standard attribute omp::directive at line 29 column 14
+preprocessing event: standard attribute nosuch::attr at line 31 column 14
+preprocessing event: standard attribute omp::directive at line 33 column 16
+preprocessing event: standard attribute gnu::constructor at line 35 column 16
+preprocessing event: standard attribute nosuch::attr at line 37 column 16
+preprocessing event: standard attribute omp::directive at line 39 column 3
+preprocessing event: standard attribute gnu::constructor at line 41 column 3
+preprocessing event: standard attribute nosuch::attr at line 43 column 3
+preprocessing event: standard attribute omp::directive at line 45 column 16
+preprocessing event: standard attribute gnu::constructor at line 47 column 16
+preprocessing event: standard attribute nosuch::attr at line 49 column 16
+preprocessing event: standard attribute omp::directive at line 51 column 27
+preprocessing event: standard attribute gnu::constructor at line 53 column 27
+preprocessing event: standard attribute nosuch::attr at line 55 column 27
+preprocessing event: standard attribute omp::directive at line 57 column 28
+preprocessing event: standard attribute gnu::constructor at line 59 column 28
+preprocessing event: standard attribute nosuch::attr at line 61 column 28
+preprocessing event: standard attribute omp::directive at line 63 column 30
+preprocessing event: standard attribute gnu::constructor at line 65 column 30
+preprocessing event: standard attribute nosuch::attr at line 67 column 30
+preprocessing event: standard attribute omp::directive at line 69 column 13
+preprocessing event: standard attribute gnu::constructor at line 71 column 13
+preprocessing event: standard attribute nosuch::attr at line 73 column 13
+preprocessing event: standard attribute omp::directive at line 75 column 3
+preprocessing event: standard attribute gnu::constructor at line 77 column 3
+preprocessing event: standard attribute nosuch::attr at line 79 column 3
+preprocessing event: standard attribute omp::directive at line 81 column 3
+preprocessing event: standard attribute gnu::constructor at line 83 column 3
+preprocessing event: standard attribute nosuch::attr at line 85 column 3
+preprocessing event: standard attribute omp::directive at line 87 column 3
+preprocessing event: standard attribute gnu::constructor at line 89 column 3
+preprocessing event: standard attribute nosuch::attr at line 91 column 3
+preprocessing event: standard attribute omp::directive at line 93 column 25
+preprocessing event: standard attribute gnu::constructor at line 95 column 25
+preprocessing event: standard attribute nosuch::attr at line 97 column 25
+preprocessing event: standard attribute omp::directive at line 99 column 3
+preprocessing event: standard attribute gnu::constructor at line 101 column 3
+preprocessing event: standard attribute nosuch::attr at line 103 column 3
+preprocessing event: standard attribute omp::directive at line 105 column 14
+preprocessing event: standard attribute gnu::constructor at line 107 column 14
+preprocessing event: standard attribute nosuch::attr at line 109 column 14
+preprocessing event: standard attribute omp::directive at line 111 column 3
+preprocessing event: standard attribute gnu::constructor at line 113 column 3
+preprocessing event: standard attribute nosuch::attr at line 115 column 3
+preprocessing event: standard attribute omp::directive at line 117 column 20
+preprocessing event: standard attribute gnu::constructor at line 119 column 20
+preprocessing event: standard attribute nosuch::attr at line 121 column 20
+preprocessing event: standard attribute omp::directive at line 123 column 17
+preprocessing event: standard attribute gnu::constructor at line 125 column 17
+preprocessing event: standard attribute nosuch::attr at line 127 column 17
+preprocessing event: standard attribute omp::directive at line 129 column 24
+preprocessing event: standard attribute gnu::constructor at line 131 column 24
+preprocessing event: standard attribute nosuch::attr at line 133 column 24
+preprocessing event: standard attribute omp::directive at line 135 column 18
+preprocessing event: standard attribute gnu::constructor at line 137 column 18
+preprocessing event: standard attribute nosuch::attr at line 139 column 18
+preprocessing event: standard attribute omp::directive at line 141 column 30
+preprocessing event: standard attribute gnu::constructor at line 143 column 30
+preprocessing event: standard attribute nosuch::attr at line 145 column 30
+preprocessing event: alignment attribute alignas at line 146 column 18
+preprocessing event: GNU attribute mode at line 147 column 36
+preprocessing event: GNU attribute visibility at line 148 column 26
+preprocessing event: GNU attribute nosuch_attr at line 149 column 37
+preprocessing event: GNU attribute nosuch_x at line 150 column 16
+preprocessing event: standard attribute gnu::constructor at line 151 column 29

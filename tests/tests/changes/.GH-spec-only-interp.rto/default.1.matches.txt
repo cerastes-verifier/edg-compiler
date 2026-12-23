@@ -1,0 +1,8 @@
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->
+Matches for "(line 17: error: expression\s+must\s+have\s+a\s+constant\s+value|line 23: error: expression\s+must\s+have\s+a\s+constant\s+value|line 30: error: expression\s+must\s+have\s+a\s+constant\s+value|line 37: error: expression\s+must\s+have\s+a\s+constant\s+value|line 43: error: expression\s+must\s+have\s+a\s+constant\s+value|line 51: error: expression\s+must\s+have\s+a\s+constant\s+value|line 56: error: expression\s+must\s+have\s+a\s+constant\s+value|line 61: error: expression\s+must\s+have\s+a\s+constant\s+value|line 67: error: expression\s+must\s+have\s+a\s+constant\s+value)":
+  <-----------------------------------------------------------------------------
+  line 17: error: expression must have a constant value
+  ----------------------------------------------------------------------------->

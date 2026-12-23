@@ -185,6 +185,11 @@ GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=7:REQUIREMENTS NOT MET:[GH #?] 
 GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=8:REQUIREMENTS NOT MET:[GH #?] A registered attribute whose argument cannot be substituted for an instance is an error
 GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=9:REQUIREMENTS NOT MET:[GH #?] A registered attribute whose argument cannot be substituted for an instance is an error
 GH-postfunc.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Registered attributes after the parameter list appertain to the function
+GH-pp-events-attributes-scan.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Attribute events: however the attribute is scanned
+GH-pp-events-ms.sft.cpp:fp:-DTEST_NUMBER=1 --microsoft --c++20:REQUIREMENTS NOT MET:[GH #?] Preprocessing events: the Microsoft __pragma operator
+GH-pp-events-preinclude/test.mft.cpp:fp:-DTEST_NUMBER=1 --c++20 --gnu_version=150000:REQUIREMENTS NOT MET:[GH #?] Preprocessing events: a file included by --preinclude
+GH-pp-events-preinclude/test.mft.cpp:fp:-DTEST_NUMBER=2 --c++20 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] Preprocessing events: a file included by --preinclude
+GH-predicate-instance.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] A predicate of a registered attribute that is dependent in a template is converted to bool in the instance
 GH-reg.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Attributes registered by the embedding program
 GH-result-name-unnamed.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] A registered attribute that can name the result has no name for it when it has no identifier and comma first
 GH-result-name.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] A registered attribute can name the result of a function

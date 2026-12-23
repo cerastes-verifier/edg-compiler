@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=2 --list_preprocessing_events -DNEXT=__COUNTER__ --c23 --gnu_version=150000 Test_name.c
+preprocessing event: __COUNTER__ at line 18 column 10 in [W (line 18 column 10; defined at line 17 column 9), ANN (line 18 column 10; defined at line 13 column 9)]
+preprocessing event: _Pragma at line 21 column 1 in [ID (line 21 column 1; defined at line 14 column 9), ANN (line 21 column 1; defined at line 13 column 9)]
+preprocessing event: _Pragma at line 24 column 1 in [ID (line 24 column 1; defined at line 14 column 9), ANN (line 24 column 1; defined at line 13 column 9), P (line 24 column 1; defined at line 23 column 9)]
+preprocessing event: __COUNTER__ at line 27 column 10 in [ID (line 27 column 10; defined at line 14 column 9), ANN (line 27 column 10; defined at line 13 column 9), F (line 27 column 10; defined at line 26 column 9)]
+preprocessing event: __COUNTER__ at line 30 column 10 in [ANN (line 30 column 10; defined at line 13 column 9), G (line 30 column 10; defined at line 29 column 9)]
+preprocessing event: __COUNTER__ at line 33 column 10 in [OPT (line 33 column 10; defined at line 32 column 9), ANN (line 33 column 10; defined at line 13 column 9)]
+preprocessing event: __COUNTER__ at line 34 column 10 in [ID (line 34 column 10; defined at line 14 column 9), ID (line 34 column 10; defined at line 14 column 9)]
+preprocessing event: _Pragma at line 37 column 1 in []
+preprocessing event: __COUNTER__ at line 39 column 23 in [NEXT (line 39 column 23; defined at no position)]

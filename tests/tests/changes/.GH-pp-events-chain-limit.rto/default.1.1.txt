@@ -1,0 +1,58 @@
+fe_only -DTEST_NUMBER=1 --list_preprocessing_events -E --c++20 --gnu_version=150000 Test_name.c
+# 1 "Test_name.c"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+int SWALLOW sep (0) ;
+
+
+
+# 31 "Test_name.c"
+1 (  ( z)) _Pragma("push_macro(\"Z\")") (1)  ;
+2 3 _Pragma("push_macro(\"Z\")") (1)  ;
+_Pragma("push_macro(\"Z\")") (1) _Pragma("push_macro(\"Z\")") (1) _Pragma("push_macro(\"Z\")") 8 m1 6 (7 (1) (1) z) ;
+m1 9 m1 _Pragma("push_macro(\"Z\")") (1) (10 m1 _Pragma("push_macro(\"Z\")") (1) z _Pragma("push_macro(\"Z\")") (m1)) _Pragma("push_macro(\"Z\")") (1) ;
+
+11 m2 12 m1 z 1  ;
+_Pragma("push_macro(\"Z\")") (1)   _Pragma("push_macro(\"Z\")") (1) ;
+preprocessing event: __COUNTER__ at line 21 column 14 in []
+preprocessing event: __COUNTER__ at line 31 column 1 in []
+preprocessing event: _Pragma at line 31 column 75 in [m4 (line 31 column 75; defined at line 30 column 9)]
+preprocessing event: __COUNTER__ at line 32 column 1 in []
+preprocessing event: __COUNTER__ at line 32 column 13 in []
+preprocessing event: _Pragma at line 32 column 25 in [m4 (line 32 column 25; defined at line 30 column 9)]
+preprocessing event: __COUNTER__ at line 33 column 1 in [m3 (line 33 column 1; defined at line 29 column 9), m0 (line 33 column 1; defined at line 26 column 9), m0 (line 33 column 1; defined at line 26 column 9)]
+preprocessing event: __COUNTER__ at line 33 column 1 in [m3 (line 33 column 1; defined at line 29 column 9), m0 (line 33 column 1; defined at line 26 column 9), m0 (line 33 column 1; defined at line 26 column 9), __COUNTER__ (line 33 column 1; defined at no position)]
+preprocessing event: _Pragma at line 33 column 1 in [m3 (line 33 column 1; defined at line 29 column 9), m0 (line 33 column 1; defined at line 26 column 9), m0 (line 33 column 1; defined at line 26 column 9), __COUNTER__ (line 33 column 1; defined at no position), __COUNTER__ (line 33 column 1; defined at no position), m4 (line 33 column 1; defined at line 30 column 9)]
+preprocessing event: _Pragma at line 33 column 1 in [m3 (line 33 column 1; defined at line 29 column 9), m0 (line 33 column 1; defined at line 26 column 9), m0 (line 33 column 1; defined at line 26 column 9), __COUNTER__ (line 33 column 1; defined at no position), __COUNTER__ (line 33 column 1; defined at no position), m4 (line 33 column 1; defined at line 30 column 9)]
+preprocessing event: _Pragma at line 33 column 1 in [m3 (line 33 column 1; defined at line 29 column 9), m0 (line 33 column 1; defined at line 26 column 9), m0 (line 33 column 1; defined at line 26 column 9), __COUNTER__ (line 33 column 1; defined at no position), __COUNTER__ (line 33 column 1; defined at no position)]
+preprocessing event: __COUNTER__ at line 33 column 42 in [m0 (line 33 column 42; defined at line 26 column 9)]
+preprocessing event: __COUNTER__ at line 33 column 42 in [m0 (line 33 column 42; defined at line 26 column 9), __COUNTER__ (line 33 column 42; defined at no position), m0 (line 33 column 42; defined at line 26 column 9)]
+preprocessing event: __COUNTER__ at line 33 column 42 in [m0 (line 33 column 42; defined at line 26 column 9), __COUNTER__ (line 33 column 42; defined at no position), m0 (line 33 column 42; defined at line 26 column 9), __COUNTER__ (line 33 column 42; defined at no position), m1 (line 33 column 42; defined at line 27 column 9)]
+preprocessing event: __COUNTER__ at line 34 column 4 in [m0 (line 34 column 4; defined at line 26 column 9), m3 (line 34 column 4; defined at line 29 column 9), m4 (line 34 column 4; defined at line 30 column 9)]
+preprocessing event: _Pragma at line 34 column 4 in [m0 (line 34 column 4; defined at line 26 column 9), m3 (line 34 column 4; defined at line 29 column 9), m4 (line 34 column 4; defined at line 30 column 9)]
+preprocessing event: __COUNTER__ at line 35 column 5 in [m0 (line 35 column 5; defined at line 26 column 9), m4 (line 35 column 5; defined at line 30 column 9), H (line 35 column 5; defined at line 25 column 9)]
+preprocessing event: _Pragma at line 35 column 5 in [m0 (line 35 column 5; defined at line 26 column 9), m4 (line 35 column 5; defined at line 30 column 9), H (line 35 column 5; defined at line 25 column 9)]
+preprocessing event: _Pragma at line 35 column 5 in [m0 (line 35 column 5; defined at line 26 column 9), m4 (line 35 column 5; defined at line 30 column 9), H (line 35 column 5; defined at line 25 column 9)]
+preprocessing event: _Pragma at line 35 column 43 in [m4 (line 35 column 43; defined at line 30 column 9)]
+preprocessing event: __COUNTER__ at line 36 column 1 in []
+preprocessing event: __COUNTER__ at line 36 column 16 in [m0 (line 36 column 16; defined at line 26 column 9)]
+preprocessing event: _Pragma at line 37 column 1 in [m4 (line 37 column 1; defined at line 30 column 9)]
+preprocessing event: _Pragma at line 37 column 51 in [m4 (line 37 column 51; defined at line 30 column 9)]

@@ -629,7 +629,12 @@ extern a_boolean attribute_is_entity_attached(an_attribute_ptr  ap);
 extern an_attribute_ptr extract_spec_only_attribute(
                                            an_attribute_ptr  *p_list,
                                            a_token_cache     **p_cache,
-                                           a_seq_number      *p_first_seq);
+                                           a_seq_number      *p_first_seq,
+                                           a_boolean         *p_dropped);
+
+extern a_boolean check_spec_only_stands_alone(an_attribute_ptr  ap,
+                                              an_attribute_ptr  *p_list,
+                                              a_boolean         other_prefix);
 
 extern void report_spec_only_attribute_error(an_error_code     ec,
                                              an_attribute_ptr  ap);

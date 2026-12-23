@@ -1,0 +1,26 @@
+[GH #?]
+An attribute-declaration with spec-only code carries nothing else
+
+Spec-only code stands alone, in an attribute-declaration or a null statement,
+and another compiler reads that declaration without the code.  What was written
+with the attribute then applies to something else (to nothing, or, where the
+code and its semicolon come from a macro that another compiler defines as
+empty, to the next declaration or statement), while for the front end it was
+dropped with no diagnostic: another attribute in the same or another attribute
+list (standard, GNU or Microsoft), an alignment specifier, "__extension__",
+or a linkage specification without braces.  Each is now one error, in both
+forms, in C as in C++.
+
+  [[maybe_unused]] [[edg::r_ghost(int v = 0)]];            // Error.
+  __attribute__((constructor)) [[edg::r_ghost(int v = 0)]];  // Error.
+  extern "C" [[edg::r_ghost(int v = 0)]];                  // Error.
+  void f(int n) {
+    alignas(16) [[edg::r_ghost(int w = n)]];               // Error.
+  }
+
+An empty attribute list ("[[]]" or a trailing comma) and the "using" prefix of
+a list are no attribute and stay accepted, and so does a label or case label
+before the null statement: the attributes of a label are the label's.  A
+braced linkage specification stays accepted.  An attribute that is not
+recognized is also diagnosed where the front end does not record it
+(record_unrecognized_attributes FALSE).

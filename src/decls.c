@@ -21640,27 +21640,47 @@ attributes state->prefix_attributes.  If one of them has spec-only code (see
 attribute.c), queue the code for scanning as the next declaration of the
 scope, take the attribute off the list and return TRUE.  (An attribute that
 cannot be queued here is diagnosed and dropped, and FALSE is returned; so is a
-second attribute with spec-only code diagnosed.)  Otherwise return FALSE.
+second attribute with spec-only code diagnosed.)  Anything else that the
+declaration carries is diagnosed and dropped (see
+check_spec_only_stands_alone).  Otherwise return FALSE.
 */
 {
   a_boolean         result = FALSE;
   a_token_cache     *cache = NULL, *other_cache = NULL;
   a_seq_number      first_seq = 0, other_first_seq = 0;
+  a_boolean         other_prefix = FALSE;
   an_attribute_ptr  ap = extract_spec_only_attribute(&state->prefix_attributes,
-                                                     &cache, &first_seq);
+                                                     &cache, &first_seq,
+                                                     &other_prefix);
   an_attribute_ptr  other_ap;
 
   if (ap != NULL) {
     while ((other_ap = extract_spec_only_attribute(&state->prefix_attributes,
                                                    &other_cache,
-                                                   &other_first_seq))
+                                                   &other_first_seq,
+                                                   &other_prefix))
            != NULL) {
       report_spec_only_attribute_error(ec_spec_only_two_attributes, other_ap);
     }  /* while */
-    /* If it cannot be queued here, the attribute is diagnosed and dropped,
-       and the declaration is an empty declaration with an attribute that is
-       ignored, as for any other. */
-    result = queue_spec_only_code(ap, cache, first_seq, /*in_block=*/FALSE);
+    if (state->marked_as_gnu_extension || state->is_linkage_spec_decl) {
+      other_prefix = TRUE;
+    }  /* if */
+#if MICROSOFT_EXTENSIONS_ALLOWED
+    if (state->ms_attributes != NULL) other_prefix = TRUE;
+#endif /* MICROSOFT_EXTENSIONS_ALLOWED */
+    /* The attribute-declaration carries nothing else. */
+    if (check_spec_only_stands_alone(ap, &state->prefix_attributes,
+                                     other_prefix) &&
+        !is_file_or_namespace_scope(&scope_stack_top())) {
+      /* In a block this is a ghost statement that reads as a declaration (the
+         code cannot be queued here): one error is enough. */
+      result = TRUE;
+    } else {
+      /* If it cannot be queued here, the attribute is diagnosed and dropped,
+         and the declaration is an empty declaration with an attribute that is
+         ignored, as for any other. */
+      result = queue_spec_only_code(ap, cache, first_seq, /*in_block=*/FALSE);
+    }  /* if */
   }  /* if */
   return result;
 }  /* spec_only_attribute_stands_alone */

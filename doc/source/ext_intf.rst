@@ -5486,9 +5486,16 @@ declaration) is the error that a linkage specification cannot be in spec-only
 code; the braced form is the error that the code must be a declaration of
 variables, an expression or a function definition.  What the code declares is marked by a copy
 of the attribute, attached to the function or the variable like an attribute
-written in front of it.  Two attributes with spec-only code on one
-attribute-declaration are an error, and in a class the attribute-declaration is
-as for any attribute (``attributes ignored here``).
+written in front of it.  An attribute-declaration with spec-only code carries
+nothing else, because another compiler reads it without the code and what was
+written with the attribute would apply to something else: two attributes with
+spec-only code are an error, and so is any other attribute (in the same or
+another list, standard, GNU or Microsoft, an alignment specifier included),
+the keyword ``__extension__``, and a linkage specification without braces.  An
+empty attribute list and the ``using`` prefix of a list are no attribute.  An
+attribute that is not recognized is diagnosed also where it is not recorded.  In
+a class the attribute-declaration is as for any attribute (``attributes ignored
+here``).
 
 The attribute also stands alone as a null statement (``[[ns::a(code)]];``)
 directly in a compound statement, a block of a function (also the body of a
@@ -5508,7 +5515,9 @@ statement, ``return``, two statements) is the error that spec-only code must be 
 declaration of variables, an expression or a function definition (or the error
 of the extra tokens).  The code cannot start with an attribute, here and at file scope (the
 attributes in front of a statement are scanned apart from the attribute that
-marks it).  The attribute is not
+marks it).  The statement carries nothing else, as the attribute-declaration
+(an error): a label or case label in front of it is not on the statement, and
+the attributes of a label are the label's.  The attribute is not
 spec-only code where it is the body of ``if``, ``else``, a loop (its code would
 be the body to another compiler: an error that the code cannot be the body of a
 statement), in the initialization statement of ``for``, on a statement that is

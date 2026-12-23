@@ -9394,30 +9394,40 @@ body of one (a local class's member, a lambda in a function).
 }  /* in_constant_evaluable_function */
 
 
-static a_boolean spec_only_null_statement(a_boolean is_dependent_statement)
+static a_boolean spec_only_null_statement(a_boolean is_dependent_statement,
+                                          a_boolean marked_as_gnu_extension)
 /*
 The current token is the semicolon of a null statement.  If an attribute with
 spec-only code (see attribute.c) is on it, queue the code to be scanned as the
 next statement of the enclosing block (a statement that is not the dependent
 statement of another statement), skip the semicolon, add no statement and
 return TRUE.  Otherwise return FALSE.  (A second attribute with spec-only code
-on the statement is diagnosed.)
+on the statement is diagnosed, and so is anything else that the statement
+carries: see check_spec_only_stands_alone; marked_as_gnu_extension is TRUE if
+the statement was preceded by "__extension__".  A label before the statement
+is not on it.)
 */
 {
   a_boolean         result = FALSE;
   a_token_cache     *cache = NULL, *other_cache = NULL;
   a_seq_number      first_seq = 0, other_first_seq = 0;
+  a_boolean         other_prefix = marked_as_gnu_extension;
   an_attribute_ptr  ap = extract_spec_only_attribute(
                               &struct_stmt_stack_top().prefix_attributes,
-                              &cache, &first_seq);
+                              &cache, &first_seq, &other_prefix);
   an_attribute_ptr  other_ap;
 
   if (ap != NULL) {
     while ((other_ap = extract_spec_only_attribute(
                               &struct_stmt_stack_top().prefix_attributes,
-                              &other_cache, &other_first_seq)) != NULL) {
+                              &other_cache, &other_first_seq,
+                              &other_prefix)) != NULL) {
       report_spec_only_attribute_error(ec_spec_only_two_attributes, other_ap);
     }  /* while */
+    /* The statement carries nothing else. */
+    check_spec_only_stands_alone(ap,
+                                 &struct_stmt_stack_top().prefix_attributes,
+                                 other_prefix);
     if (is_dependent_statement) {
       report_spec_only_attribute_error(ec_spec_only_dependent_statement, ap);
     } else if (in_constant_evaluable_function()) {
@@ -9492,7 +9502,8 @@ rescan_statement:
   switch(curr_token) {
     case tok_semicolon:
       /* Empty statement (part of expression-statement, 3.6.3). */
-      if (!spec_only_null_statement(is_dependent_statement)) {
+      if (!spec_only_null_statement(is_dependent_statement,
+                                    marked_as_gnu_extension)) {
         empty_statement(/*compiler_generated=*/FALSE);
       }  /* if */
       can_appear_in_constexpr_body = TRUE;

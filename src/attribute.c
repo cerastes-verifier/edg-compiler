@@ -2964,6 +2964,10 @@ typedef struct a_spec_only_arg {
 			   end-of-source token. */
   a_seq_number	first_seq;
 			/* The sequence number of the first token. */
+  a_boolean	has_dropped_sibling;
+			/* TRUE if an attribute that was scanned with this one
+			   was not recorded (see
+			   note_attributes_not_recorded). */
 } a_spec_only_arg;
 
 STATIC_THREAD a_spec_only_arg_ptr
@@ -2973,6 +2977,10 @@ STATIC_THREAD unsigned int
 		spec_only_code_depth;
 			/* Nonzero while spec-only code or an argument of a
 			   registered attribute is being scanned. */
+STATIC_THREAD unsigned long
+		unrecorded_attribute_count;
+			/* The number of attributes that were scanned and not
+			   recorded (see note_attributes_not_recorded). */
 STATIC_THREAD a_scope_depth
 		spec_only_scope_floor;
 			/* While spec_only_code_depth is nonzero: the depth of the
@@ -3028,6 +3036,7 @@ that holds the position of the first.
     sap->ap = ap;
     sap->cache = cache;
     sap->first_seq = aap->position.seq;
+    sap->has_dropped_sibling = FALSE;
     sap->next = pending_spec_only_args;
     pending_spec_only_args = sap;
   }  /* if */
@@ -3358,14 +3367,34 @@ error.  Return TRUE if there was one.
 }  /* report_spec_only_name_in_code_scope */
 
 
+static void note_attributes_not_recorded(an_attribute_ptr  attributes)
+/*
+An attribute that was scanned with the given list of attributes was not
+recorded (an attribute that is not recognized, when such attributes are not
+kept).  Note it in each attribute of the list that has spec-only code: the
+attribute does not stand alone, although the list does not show it.
+*/
+{
+  an_attribute_ptr  ap;
+
+  for (ap = attributes; ap != NULL; ap = ap->next) {
+    a_spec_only_arg_ptr  *link = find_pending_spec_only_arg(ap);
+    if (link != NULL) (*link)->has_dropped_sibling = TRUE;
+  }  /* for */
+}  /* note_attributes_not_recorded */
+
+
 an_attribute_ptr extract_spec_only_attribute(an_attribute_ptr  *p_list,
                                              a_token_cache     **p_cache,
-                                             a_seq_number      *p_first_seq)
+                                             a_seq_number      *p_first_seq,
+                                             a_boolean         *p_dropped)
 /*
 Remove the first attribute of the list *p_list that has kept tokens not scanned
 yet, return it and set *p_cache to its tokens and *p_first_seq to the sequence
-number of the first.  Return NULL if there is none.  The attribute is accounted
-for (it is now the caller's to queue or to diagnose).
+number of the first, and set *p_dropped to TRUE if an attribute that was
+scanned with it was not recorded (else leave it unchanged).  Return NULL if
+there is none.  The attribute is accounted for (it is now the caller's to
+queue or to diagnose).
 */
 {
   an_attribute_ptr  *pp, result = NULL;
@@ -3377,6 +3406,7 @@ for (it is now the caller's to queue or to diagnose).
       result = *pp;
       *p_cache = sap->cache;
       *p_first_seq = sap->first_seq;
+      if (sap->has_dropped_sibling) *p_dropped = TRUE;
       *link = sap->next;
       *pp = result->next;
       result->next = NULL;
@@ -3386,6 +3416,42 @@ for (it is now the caller's to queue or to diagnose).
   }  /* for */
   return result;
 }  /* extract_spec_only_attribute */
+
+
+a_boolean check_spec_only_stands_alone(an_attribute_ptr  ap,
+                                       an_attribute_ptr  *p_list,
+                                       a_boolean         other_prefix)
+/*
+The attribute ap has spec-only code and stands alone in an
+attribute-declaration or a null statement, from which it has been taken;
+*p_list is what is left of its attributes.  Another compiler reads the declaration without the code, so
+whatever is written with the attribute would apply to something else: issue an
+error if there is another attribute, or if other_prefix is TRUE (an attribute
+that was not recorded, a Microsoft attribute, "__extension__" or a linkage
+specification without braces).  The other attributes are dropped.  An empty
+attribute and the "using" prefix of a list of attributes are no attribute.
+Return TRUE if an error was issued.
+*/
+{
+  an_attribute_ptr  other_ap;
+  a_boolean         diagnosed = FALSE;
+
+  for (other_ap = *p_list;
+       other_ap != NULL &&
+         (other_ap->kind == (an_attribute_kind)ak_empty_attr ||
+          other_ap->kind == (an_attribute_kind)ak_attr_using_prefix);
+       other_ap = other_ap->next) {
+  }  /* for */
+  if (other_ap != NULL || other_prefix) {
+    pos_st_error(ec_spec_only_not_alone,
+                 other_ap != NULL ? &other_ap->position : &ap->position,
+                 attribute_display_name(ap));
+    account_for_registered_attributes(*p_list);
+    *p_list = NULL;
+    diagnosed = TRUE;
+  }  /* if */
+  return diagnosed;
+}  /* check_spec_only_stands_alone */
 
 
 void report_spec_only_attribute_error(an_error_code     ec,
@@ -4370,7 +4436,10 @@ be used as the implicit attribute namespace name for this attribute.
         }  /* if */
         pos_st_diagnostic(sev, ec_unrecognized_attribute, &ap->position,
                           attribute_display_name(ap));
-        if (!record_unrecognized_attributes) ap = NULL;
+        if (!record_unrecognized_attributes) {
+          ap = NULL;
+          unrecorded_attribute_count++;
+        }  /* if */
       }  /* if */
     }  /* if */
   }  /* if */
@@ -4770,7 +4839,8 @@ is made.
     }  /* for */
     unscanned_attributes = NULL;
   } else {
-    a_boolean  new_attr_seen;
+    a_boolean      new_attr_seen;
+    unsigned long  unrecorded_before = unrecorded_attribute_count;
     do {
       new_attr_seen = FALSE;
       if (std_attribute_tokens_next()) {
@@ -4798,6 +4868,9 @@ is made.
       }  /* if */
       p_attributes = last_attribute_link(p_attributes);
     } while (new_attr_seen);
+    if (unrecorded_attribute_count != unrecorded_before) {
+      note_attributes_not_recorded(attributes);
+    }  /* if */
   }  /* if */
   return attributes;
 }  /* scan_attributes */

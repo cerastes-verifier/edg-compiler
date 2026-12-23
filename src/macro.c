@@ -1780,7 +1780,10 @@ The events must have been requested: a program that did not ask for them would
 read an empty list as "nothing happened".
 */
 {
-  check_assertion(preprocessing_events_requested);
+  /* Not an assertion: this has to hold in every configuration. */
+  if (!preprocessing_events_requested) {
+    internal_error("first_preprocessing_event: events were not requested");
+  }  /* if */
   return preprocessing_event_list_head;
 }  /* first_preprocessing_event */
 

@@ -5736,7 +5736,8 @@ it:
 The chains are read-only: events can share their storage, and only the first
 ``n_invocations`` entries of an event's array belong to it.
 
-``first_preprocessing_event`` asserts that the events were requested, so that a
+It is an internal error, in every configuration, to call
+``first_preprocessing_event`` if the events were not requested, so that a
 program that did not ask for them cannot read an empty list as "nothing
 happened".  The list is in the order in which the events happened.  It holds
 the expansions made by ``#if`` and other directives, by a macro of the command

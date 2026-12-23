@@ -188,7 +188,8 @@ typedef struct a_preprocessing_event {
 extern void request_preprocessing_events(void);
 
 /* The first event of the current translation unit, or NULL if there was none.
-   It is an internal error to call this if the events were not requested. */
+   It is an internal error, in every configuration, to call this if the events
+   were not requested. */
 extern a_preprocessing_event_ptr first_preprocessing_event(void);
 
 /* Append an event at the given position, with an empty chain, and return it

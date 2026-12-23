@@ -5124,7 +5124,10 @@ Each attribute is described by:
   attributes that the front end defines (for example ``""`` for no arguments,
   ``"(Xb)"`` for one unevaluated expression that is converted to ``bool``,
   ``"?(n)"`` for an optional identifier).  The notation is described with
-  ``an_attr_descr`` in ``attribute.c``.
+  ``an_attr_descr`` in ``attribute.c``.  An expression that is converted to
+  ``bool`` and is dependent in a template is converted in each instance, as an
+  argument that is not dependent is; if the conversion fails, that is the error
+  "bad attribute argument substitution".
 * *target*: the entities to which the attribute may be applied, in the
   notation described with ``an_attr_appl_descr`` in ``attribute.c`` (for
   example ``"r"`` for a routine, ``"v"`` for a variable, ``"s"`` for a

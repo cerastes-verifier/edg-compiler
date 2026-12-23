@@ -36018,6 +36018,53 @@ arg_default_promote_operand).
 }  /* scan_expr_for_attribute */
 
 
+an_expr_node_ptr convert_predicate_in_instance(
+                                              an_expr_node_ptr   expr,
+                                              a_boolean          evaluated,
+                                              a_source_position  *position,
+                                              a_boolean          *p_error)
+/*
+expr is the substituted argument of an attribute whose parameter is a predicate
+(a boolean expression by the signature of the attribute).  A predicate that was
+scanned while it was dependent has not been converted to bool; convert it,
+contextually, as scan_expr_for_attribute does for one that is not dependent,
+and return the result.  An expression that is still dependent is returned as is
+(the substitution that makes it non-dependent converts it).  evaluated is as for
+scan_expr_for_attribute; *position is the position of the argument.  No
+diagnostic is issued: if the conversion fails, *p_error is set to TRUE.
+*/
+{
+  an_expr_node_ptr     result;
+  an_operand           operand;
+  an_expr_stack_entry  *saved_expr_stack;
+  an_expr_stack_entry  expr_stack_entry;
+
+  if (expr_is_instantiation_dependent(expr) ||
+      (is_bool_type(expr->type) && !expr->is_lvalue && !expr->is_xvalue)) {
+    return expr;
+  }  /* if */
+  save_expr_stack(&saved_expr_stack);
+  push_expr_stack(evaluated ? ek_normal : ek_sizeof, &expr_stack_entry,
+                  /*force_object_lifetime=*/FALSE,
+                  /*suppress_object_lifetime=*/!evaluated);
+  if (!evaluated) {
+    expr_stack->unevaluated_expr_will_be_kept_in_il = TRUE;
+  }  /* if */
+  expr_stack->suppress_diagnostics = TRUE;
+  make_lvalue_or_rvalue_expression_operand(expr, &operand);
+  set_operand_position(&operand, position, position, position);
+  process_boolean_controlling_expression(&operand);
+  if (expr_stack->any_suppressed_error || is_error_operand(&operand)) {
+    *p_error = TRUE;
+  }  /* if */
+  result = make_node_from_operand(&operand);
+  result = wrap_up_full_expression(result);
+  pop_expr_stack();
+  restore_expr_stack(saved_expr_stack);
+  return result;
+}  /* convert_predicate_in_instance */
+
+
 void scan_annotation_value(an_attribute_arg  *aap)
 /*
 Scan an annotation expression and evaluate it.  Store the result constant in

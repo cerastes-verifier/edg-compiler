@@ -1153,6 +1153,12 @@ extern an_expr_node_ptr scan_expr_for_attribute(
                                               a_boolean  convert_to_bool,
                                               a_boolean  incomplete_places);
 
+extern an_expr_node_ptr convert_predicate_in_instance(
+                                              an_expr_node_ptr   expr,
+                                              a_boolean          evaluated,
+                                              a_source_position  *position,
+                                              a_boolean          *p_error);
+
 extern void scan_annotation_value(an_attribute_arg  *aap);
 
 extern

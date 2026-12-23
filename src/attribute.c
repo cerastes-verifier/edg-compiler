@@ -1739,6 +1739,53 @@ result of a function.
 }  /* registered_sig_names_result */
 
 
+static a_boolean registered_expr_arg_is_predicate(
+                                              an_attribute_ptr  ap,
+                                              unsigned long     n,
+                                              a_boolean         *p_evaluated)
+/*
+ap is a registered attribute, and n the number (from 0) of one of its
+expression arguments, as written.  Return TRUE if the signature says that this
+parameter is a predicate (an expression that is contextually converted to
+bool), and set *p_evaluated to TRUE if it is evaluated.  (The expression
+arguments are those of the "X" codes of the signature, in order; a code that
+ends in "+" covers all of the following ones.)
+*/
+{
+  an_attr_namespace_registration_ptr  nsp;
+  an_attr_registration const          *rp =
+          find_registered_attribute(ap->namespace_name, ap->name, &nsp);
+  a_const_char                        *p;
+  unsigned long                       count = 0;
+  a_boolean                           result = FALSE;
+
+  *p_evaluated = FALSE;
+  if (rp != NULL && rp->sig != NULL) {
+    for (p = rp->sig; *p != '\0'; p++) {
+      if (*p == 'X') {
+        a_boolean  evaluated = FALSE, predicate = FALSE;
+        if (p[1] == 'c') ++p;
+        if (p[1] == 'e') {
+          evaluated = TRUE;
+          ++p;
+        }  /* if */
+        if (p[1] == 'b') {
+          predicate = TRUE;
+          ++p;
+        }  /* if */
+        if (count == n || (count < n && p[1] == '+')) {
+          result = predicate;
+          *p_evaluated = evaluated;
+          break;
+        }  /* if */
+        count++;
+      }  /* if */
+    }  /* for */
+  }  /* if */
+  return result;
+}  /* registered_expr_arg_is_predicate */
+
+
 static a_boolean registered_target_is_valid(a_const_char  *target)
 /*
 Return TRUE if target is a well-formed attribute target description (see
@@ -7303,6 +7350,9 @@ an error.
         a_boolean                        any_more;
         an_attribute_arg_ptr             *p_aap = &(*p_attr)->arguments;
         an_attribute_arg_ptr             aap = *p_aap;
+        /* The number of the expression argument, as written (a pack
+           expansion is one). */
+        unsigned long                    expr_arg_number = 0;
         init_ctws_state(&ctws_state);
         do {
           *p_aap = alloc_attribute_arg();
@@ -7383,6 +7433,17 @@ an error.
                        expr_contains_error((*p_aap)->variant.expr))) {
                     err = TRUE;
                   }  /* if */
+                  /* A predicate that was dependent was not converted to
+                     bool where it was scanned. */
+                  if (!err && (*p_attr)->kind == ak_registered) {
+                    a_boolean  evaluated;
+                    if (registered_expr_arg_is_predicate(
+                                 *p_attr, expr_arg_number, &evaluated)) {
+                      (*p_aap)->variant.expr = convert_predicate_in_instance(
+                                (*p_aap)->variant.expr, evaluated,
+                                &(*p_aap)->position, &err);
+                    }  /* if */
+                  }  /* if */
                 }
                 break;
               default_is_unexpected();
@@ -7417,6 +7478,9 @@ an error.
             }  /* if */
           }  /* while */
           p_aap = &(*p_aap)->next;
+          if (aap->kind == (an_attribute_arg_kind)aak_expression) {
+            expr_arg_number++;
+          }  /* if */
           aap = aap->next;
         } while (aap != NULL);
       }  /* if */

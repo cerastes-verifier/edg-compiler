@@ -1,0 +1,13 @@
+[GH #?]
+A predicate of a registered attribute is converted to bool in an instance
+
+The signature of a registered attribute says which of its arguments are
+predicates, that is, expressions that are converted to bool.  An argument that
+was dependent in a template was not converted, and in the instance it kept its
+own type: a double, a pointer, or a class with a conversion function, without
+the call of the function in the IL.  It is now converted in the instance, as
+an argument that is not dependent is.  A conversion that fails is the error
+"bad attribute argument substitution".
+
+  template <class T> void f(T x) [[mine::pre(x)]] {}
+  void g() { f(1.0); }        // The argument of f<double> is a bool.

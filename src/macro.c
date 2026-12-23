@@ -1660,6 +1660,9 @@ Return NULL if the events are not being recorded.
   event->position = *position;
   event->n_invocations = 0;
   event->invocations = NULL;
+  event->attribute_family = (an_attribute_family)af_std;
+  event->attribute_namespace = NULL;
+  event->attribute_name = NULL;
   if (preprocessing_event_list_head == NULL) {
     preprocessing_event_list_head = event;
   } else {
@@ -1668,6 +1671,30 @@ Return NULL if the events are not being recorded.
   preprocessing_event_list_tail = event;
   return event;
 }  /* record_preprocessing_event */
+
+
+void record_unregistered_attribute_event(
+                                        a_source_position_ptr  position,
+                                        an_attribute_family    family,
+                                        a_const_char           *namespace_name,
+                                        a_const_char           *name)
+/*
+Record the event of an attribute that the embedding program did not register
+(if the events are recorded), with its family, namespace (NULL if none) and
+name.
+*/
+{
+  a_preprocessing_event_ptr event =
+             record_preprocessing_event(ppek_unregistered_attribute, position);
+
+  if (event != NULL) {
+    event->attribute_family = family;
+    if (namespace_name != NULL) {
+      event->attribute_namespace = copy_to_il_string(namespace_name);
+    }  /* if */
+    if (name != NULL) event->attribute_name = copy_to_il_string(name);
+  }  /* if */
+}  /* record_unregistered_attribute_event */
 
 
 static void record_operation_event(a_preprocessing_event_kind kind,
@@ -1743,6 +1770,22 @@ one line each (the option --list_preprocessing_events).
        event = event->next) {
     a_const_char *what = NULL;
     sizeof_t     i;
+    if (event->kind == ppek_unregistered_attribute) {
+      a_const_char *syntax =
+          event->attribute_family == (an_attribute_family)af_gnu ? "GNU" :
+          event->attribute_family == (an_attribute_family)af_ms_declspec ?
+                                                            "__declspec" :
+          event->attribute_family == (an_attribute_family)af_alignas ?
+                                                  "alignment" : "standard";
+      fprintf(f_error, "preprocessing event: %s attribute %s%s%s at ", syntax,
+              event->attribute_namespace != NULL ?
+                                            event->attribute_namespace : "",
+              event->attribute_namespace != NULL ? "::" : "",
+              event->attribute_name != NULL ? event->attribute_name : "");
+      list_position(&event->position);
+      fprintf(f_error, "\n");
+      continue;
+    }  /* if */
     switch (event->kind) {
       case ppek_counter_expansion:
         what = "__COUNTER__";

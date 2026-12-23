@@ -1,0 +1,14 @@
+[GH #?]
+Each attribute the embedding program did not register raises an event
+
+The front end keeps many attributes that it does not give meaning to nowhere in
+the IL: those of an attribute-declaration at file, namespace or class scope,
+before static_assert, on a type-id or (void), and more.  A program that embeds
+the front end and refuses the attributes it does not know could not see them.
+The preprocessing events (see gh-preprocessing-events) now include the kind
+ppek_unregistered_attribute, raised where an attribute that was not registered
+is scanned (standard, GNU, __declspec and alignment specifiers), with its
+syntax, namespace and name as written, and its position.
+
+  [[omp::directive(threadprivate(g))]];   // one event: omp::directive
+  __attribute__((constructor));           // one event: constructor, GNU

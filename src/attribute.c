@@ -85,6 +85,7 @@ since attributes usually do not create new entries).
 #include "expr.h"
 #include "folding.h"
 #include "layout.h"
+#include "macro.h"
 #include "statements.h"
 
 #if GNU_EXTENSIONS_ALLOWED
@@ -4397,6 +4398,13 @@ be used as the implicit attribute namespace name for this attribute.
            description entry. */
         sig = adp->sig;
       }  /* if */
+      if (rap == NULL) {
+        /* The embedding program did not register it: it is told about each
+           such attribute (see record_unregistered_attribute_event). */
+        record_unregistered_attribute_event(&ap->position,
+                                            (an_attribute_family)ap->family,
+                                            ap->namespace_name, ap->name);
+      }  /* if */
       scan_attribute_args(ap, sig);
       if (adp != NULL) {
         /* Check for duplicate attributes. */
@@ -4483,6 +4491,9 @@ argument.
 
   ap->kind = ak_annotation;
   record_attribute_name(ap);
+  record_unregistered_attribute_event(&ap->position,
+                                      (an_attribute_family)af_std,
+                                      (a_const_char *)NULL, ap->name);
   (void)get_token();
   ap->arguments = alloc_attribute_arg();
   scan_annotation_value(ap->arguments);
@@ -4543,6 +4554,9 @@ that appeared in a previous "using" prefix.  Can return NULL on error.
           /* Create a name that includes the quotation characters. */
           (*p_attribute)->name =
                                name.to_allocated_storage(IL_allocator<char>());
+          record_unregistered_attribute_event(&(*p_attribute)->position,
+                                              af, (a_const_char *)NULL,
+                                              (*p_attribute)->name);
         }  /* if */
 #if EXTRA_SOURCE_POSITIONS_IN_IL
         (*p_attribute)->end_position = pos_curr_token;
@@ -4746,6 +4760,9 @@ af_alignas and the attribute name is "alignas".
   ap->kind = ak_align;
   record_attribute_name(ap);
   ap->syntactic_location = loc;
+  record_unregistered_attribute_event(&ap->position,
+                                      (an_attribute_family)af_alignas,
+                                      (a_const_char *)NULL, ap->name);
   group_pos = pos_curr_token;
   /* Skip over "alignas". */
   (void)get_token();

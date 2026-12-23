@@ -132,8 +132,11 @@ typedef enum a_preprocessing_event_kind {
 			/* __COUNTER__ was expanded. */
   ppek_pragma_operator,
 			/* A _Pragma operator was executed. */
-  ppek_microsoft_pragma_operator
+  ppek_microsoft_pragma_operator,
 			/* A Microsoft __pragma operator was executed. */
+  ppek_unregistered_attribute
+			/* An attribute that the embedding program did not
+			   register was scanned. */
 } a_preprocessing_event_kind;
 
 /* A macro invocation in the chain of an event. */
@@ -166,6 +169,16 @@ typedef struct a_preprocessing_event {
 		*invocations;
 			/* The chain, outermost first; NULL when
 			   n_invocations is 0. */
+  /* For ppek_unregistered_attribute only (the position is that of the
+     attribute, and there is no chain): the syntax the attribute was written in
+     (standard, GNU, __declspec or alignment specifier), its namespace as
+     written (NULL if none; the namespace of a "using" prefix of its list
+     counts) and its name as written ("alignas" or "_Alignas" for an alignment
+     specifier). */
+  an_attribute_family
+		attribute_family;
+  a_const_char	*attribute_namespace;
+  a_const_char	*attribute_name;
 } a_preprocessing_event;
 
 /* Ask for the events to be recorded.  Call this before the front end starts
@@ -182,6 +195,16 @@ extern a_preprocessing_event_ptr first_preprocessing_event(void);
 extern a_preprocessing_event_ptr record_preprocessing_event(
                                         a_preprocessing_event_kind kind,
                                         a_source_position_ptr      position);
+
+/* Record the event of an attribute that no embedding program registered: it is
+   raised where the attribute is scanned, whether or not the front end keeps it
+   and whatever it thinks of it, so an attribute that is scanned twice (a
+   template that is scanned again, a tentative parse) raises two events. */
+extern void record_unregistered_attribute_event(
+                                        a_source_position_ptr  position,
+                                        an_attribute_family    family,
+                                        a_const_char           *namespace_name,
+                                        a_const_char           *name);
 
 #if INCLUDE_EDG_TEST_ATTRIBUTES
 /* List the events on the error output (the option

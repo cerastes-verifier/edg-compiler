@@ -5735,9 +5735,10 @@ header's events are there when it is loaded.  ``back_end`` is not called after a
 error.  A module or header unit that is built separately has its events in its
 own compilation.
 
-``event->kind`` is one of ``ppek_counter_expansion``, ``ppek_pragma_operator``
-and ``ppek_microsoft_pragma_operator``; a later version can add kinds, and a
-program that does not know one must treat it as an error.  A ``_Pragma`` that
+``event->kind`` is one of ``ppek_counter_expansion``, ``ppek_pragma_operator``,
+``ppek_microsoft_pragma_operator`` and ``ppek_unregistered_attribute`` (see
+"Attribute events" below); a later version can add kinds, and a program that
+does not know one must treat it as an error.  A ``_Pragma`` that
 stands in an argument of a macro is not executed there (the front end leaves it
 as an identifier); its event is raised where it is executed, when the text is
 scanned again.
@@ -5762,6 +5763,36 @@ invocation records, which give a name in an argument that was written in a
 replacement list the parent of that list).  Positions are those of the source
 line: without ``FULLY_RESOLVED_MACRO_POSITIONS`` a position inside an expansion
 is that of the outermost invocation.
+
+Attribute events
+----------------
+
+A program that embeds the front end and gives meaning only to the attributes it
+registered has to know about every other attribute: the front end keeps many of
+them nowhere in the IL (in an attribute-declaration at file, namespace or class
+scope, before a ``static_assert``, on a type-id, on ``(void)``, and more), and
+a program that reads the IL would never see them.  So each attribute that no
+embedding program registered raises a ``ppek_unregistered_attribute`` event
+where it is scanned: the standard, GNU and ``__declspec`` attributes and the
+alignment specifiers, the ones the front end recognizes as well as the ones it
+does not, whether or not it keeps them.  Its position is that of the attribute
+and it has no chain (``n_invocations`` is 0).  ``attribute_family`` tells the
+syntax (``af_std``, ``af_gnu``, ``af_ms_declspec`` or ``af_alignas``),
+``attribute_namespace`` is the namespace as written (``NULL`` if there is none;
+the namespace of a ``using`` prefix counts) and ``attribute_name`` the name as
+written (``"alignas"`` or ``"_Alignas"`` for an alignment specifier), so a GNU
+``__attribute__((constructor))`` is told apart from ``[[gnu::constructor]]``.
+
+The event is raised where the attribute's tokens become an attribute, so no
+position of the grammar, suppressed scan, ``#pragma diag_suppress`` or
+discarded declaration hides one.  An attribute that is scanned more than once
+(a template that is scanned again, a lambda that is scanned again) raises an
+event each time, at the same position.  Text that is never parsed raises none:
+the body of a function template that is not instantiated, where bodies are
+parsed only at instantiation (``--defer_parse_function_templates``).  The
+``[...]`` attribute blocks of the Microsoft mode, the attributes of a module
+file and the attributes that pragmas and the front end itself make are not
+attributes written in one of these syntaxes and raise no event.
 
 What the events do not show
 ---------------------------

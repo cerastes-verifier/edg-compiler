@@ -7,12 +7,13 @@
 // 12/23/26  [GH #?]
 //
 // The two cases of GH-first-decl that are accepted when the body of a function
-// template is not scanned where the template is defined, as in clang and GNU
-// modes by default (the option makes sure of it).  The body is scanned where it
-// is instantiated: nothing in it has been evaluated or referenced before the
+// template is not scanned where the template is defined (here because the
+// option says not to parse templates).  The body is scanned where it is
+// instantiated: nothing in it has been evaluated or referenced before the
 // declaration with the attribute, which is then on the function when the body
 // is scanned.  An instantiation before that declaration would make it the
-// error.
+// error.  GH-first-decl-clang-nodefer has the same texts with the body scanned
+// at the definition.
 #if TEST_NUMBER == 1
 template<class T> void t(T);
 template<class U> void g(U) { t<int>(1); }

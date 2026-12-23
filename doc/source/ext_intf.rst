@@ -5237,17 +5237,20 @@ version at namespace scope after the first cannot have the attribute.
 
 A declaration or a use in the body of a function template is where the body is
 scanned, which is not always where it is written.  In GNU and clang modes the
-body is by default scanned only where the template is instantiated (that of a
-variadic template is scanned at its definition), so that a declaration with the
-attribute after the definition of the template and before its instantiation is
-accepted.  The function cannot have been evaluated by then: nothing in a body
-that has not been scanned is evaluated or referenced, and an instantiation that
-comes earlier (because a constant expression needs it, for example) scans the
-body, so that the later declaration is the error.  A body that is scanned after
-the declaration with the attribute sees it.  For the same reason a declaration
+prototype instantiation of a function template is deferred (see
+``--defer_parse_function_templates``): the body, that of a variadic template
+too, is not scanned at the definition, and a declaration with the attribute
+after the definition of the template and before its instantiation is accepted.
+Where the deferral is off (with ``--no_defer_parse_function_templates``, or in
+a build that does not have it) the body is scanned at the definition, as in
+strict mode, and a declaration with the attribute after a use in the body is the
+error.  Both are sound: nothing in a body that has not been scanned is evaluated
+or referenced, an instantiation that comes before the declaration with the
+attribute scans the body and so makes that declaration the error, and a body
+that is scanned after it sees the attribute.  For the same reason a declaration
 with the attribute at block scope in a template body is the error, although it
 is written first, when a declaration without it has been scanned before the
-template is instantiated.
+body is.
 
 An attribute with the flag ``RAF_NO_CONSTANT_EVALUATION`` (in addition to
 ``RAF_ENTITY_ATTACHED``) makes the front end refuse to evaluate a call of a
@@ -5263,7 +5266,10 @@ it (as for a call of a function that is not ``constexpr``).  It is for a
 program that embeds the front end and describes functions that it does not want
 the compiler to compute with (a specification function that is written in C++
 and kept for the program's own use).  A function that does not have such an
-attribute is evaluated as before.  The attribute cannot be applied to a function
+attribute is evaluated as before.  One limit: in GNU (not clang) and Microsoft
+modes a second routine of the function (for an ``extern "C"`` declaration in
+another namespace, or for a second definition that is only warned about) is
+asked for its own attributes only.  The attribute cannot be applied to a function
 that is defaulted (``= default``: a special member function that is defaulted
 can be trivial, and the evaluation of a call of a trivial function copies the
 bits of the objects without calling it): that is an error.  A call of a

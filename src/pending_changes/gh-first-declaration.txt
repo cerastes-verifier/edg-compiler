@@ -29,6 +29,7 @@ EDG_FIRST_DECLARATION_ATTRIBUTES tells a program that the front end has this
 flag.  The test attributes edg::r_first, edg::r_first_noconst and
 edg::r_first_pre have it.
 
-"Before" is the order in which the front end scans: in GNU and clang modes the
-body of a function template is by default scanned where the template is
-instantiated, not where it is defined (see ext_intf.rst).
+"Before" is the order in which the front end scans.  Where the prototype
+instantiation of a function template is deferred (GNU and clang modes by
+default), its body is scanned where it is instantiated, not where it is defined
+(see ext_intf.rst).

@@ -1,0 +1,16 @@
+[GH #?]
+Constant evaluation does not run spec-only code
+
+A statement expression of a function that is not constexpr is run by constant
+evaluation, and its block can hold spec-only statements, which the program that
+is compiled does not have.  An evaluation that reaches one now fails: the
+expression is not a constant expression.
+
+  int f() {
+    constexpr int k = ({ int r = 1; [[edg::r_ghost(r = 2)]]; r; });
+                              // Error: expression must have a constant value
+    return k;
+  }
+
+Before, the statement was run, and k was 2 although the program without the
+spec-only code computes 1.

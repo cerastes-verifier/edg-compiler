@@ -11203,6 +11203,16 @@ transfer, or perform their cleanup and let it propagate further.
       }  /* if */
     }  /* if */
   }  /* if */
+  if (statement_is_spec_only(stmt)) {
+    /* Spec-only code is not part of the program (see attribute.c), so constant
+       evaluation must not run it: the evaluation fails.  (A constexpr function
+       cannot have spec-only code, but a statement expression of another
+       function can.) */
+    info_with_pos(ec_constexpr_statement_cannot_be_interpreted,
+                  &stmt->position, ips);
+    do_constexpr_fail(result);
+    goto done;
+  }  /* if */
   switch (stmt->kind) {
     case stmk_expr:
       {

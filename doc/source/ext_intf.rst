@@ -5540,6 +5540,13 @@ assertion or a requires-expression of the code could depend on code that the
 program that is compiled without it does not have (the error that the code
 cannot be in a constexpr or consteval function or a lambda).
 
+Constant evaluation does not run spec-only code anywhere else either: the block
+of a statement expression of a function that is not constexpr can hold a
+spec-only statement, and an evaluation that reaches it fails (the expression is
+not a constant expression, with the note that the statement cannot be
+interpreted; where a constant is not required, the expression is evaluated at
+run time).
+
 The name of an entity that spec-only code declares (the marked functions and
 variables) can only be used in spec-only code and in the arguments of
 registered attributes (which are spec-only code too: a contract can name a

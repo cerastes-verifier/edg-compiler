@@ -1,0 +1,27 @@
+//allowed_words: TYPEDEF REDECLARATION
+[GH #?]
+A redeclared typedef must repeat the contracts inside its type
+
+A typedef keeps the type of its first declaration.  A later declaration whose
+type differs only in the registered attributes (with the flag
+RAF_TYPEDEF_FUNCTION_TYPE) of a function type behind a pointer, a reference, a
+pointer to member, an array, or a parameter or result of a function type was
+accepted, and those attributes were lost.  It is now the error that the same
+difference of a function type that the typedef names already was:
+
+  typedef int F(int x) [[mine::pre(x > 0)]];
+  typedef int (*P)(int x);
+  typedef F *P;            // Error: attribute "mine::pre" does not match
+
+A redeclaration in a template that cannot be compared place by place, because
+one of its types depends on a template parameter, is that error too if a
+function type in either type has such an attribute.
+
+An alias template that is declared again is checked too.  Not checked, so that
+the attributes of one declaration are lost silently: two typedefs of one name
+that a lookup merges, two template-ids or dependent template names whose
+arguments differ only in these attributes, and a C23 redefinition of a tag
+whose member differs in them (the first definition is kept).
+
+The macro EDG_TYPEDEF_REDECLARATION_ATTRIBUTES tells a program that the front
+end checks this.

@@ -5321,6 +5321,43 @@ the typedef (``predicate f;``), and a property switch of the code ``r`` of its
 target is not allowed.  A later declaration of the typedef must have equivalent
 attributes with the flag, in the same order, or it is an error, as is a later
 declaration without them: the typedef keeps the type of its first declaration.
+
+The same holds for every function type inside the type of a typedef, whether or
+not the typedef names a function type itself (``attribute.h`` defines
+``EDG_TYPEDEF_REDECLARATION_ATTRIBUTES``).  The types of the two declarations
+are walked in parallel, through typedefs, pointers, references, pointers to
+members, arrays, and the parameter and result types of function types (not the
+members of classes), and where both are function types their attributes with
+the flag must be equivalent.  Where the two types cannot be walked in parallel,
+as when one of them depends on a template parameter, it is an error if a
+function type in either of them has such an attribute:
+
+.. code:: c++
+
+   typedef bool predicate(int x) [[mine::pre(x > 0)]];
+   typedef bool (*callback)(int x);
+   typedef predicate *callback;    // Error: the first one has no contract
+
+An alias template that is declared again is checked in the same way (two
+specializations of a class template that its two declarations write alike are
+not one entry there, so such an alias template with these attributes in a
+template argument is an error).
+
+Some second declarations are not checked, and the attributes of one of the two
+are lost silently:
+
+* a lookup that finds two typedefs of one name (a using-declaration after a
+  typedef, two using-declarations, two using-directives, an inline namespace
+  and its parent), which is not a redeclaration;
+* two template-ids whose arguments differ only in these attributes, which name
+  one specialization;
+* two dependent types that name a template only in different arguments of it
+  (``TT<F *>`` against ``TT<int (*)(int)>`` with a template template parameter
+  ``TT``, or a member template of a dependent type);
+* a C23 redefinition of a structure or union whose member differs only in
+  these attributes, since the first definition is kept:
+  ``typedef struct S { int (*f)(int); } T;`` followed by
+  ``typedef struct S { F *f; } T;``.
 The attributes are found through the typedef of a type: a type that the front
 end forms for a redeclaration of a variable or a function (the composite type)
 can name another typedef of an equivalent function type, or none, and a

@@ -34150,6 +34150,14 @@ old type.  If they are not, issue an error.
     pos_sy_ty2_diagnostic(es_error, ec_bad_alias_templ_redecl,
                           &decl_state->new_alias_symbol->decl_position,
                           orig_sym, new_type, orig_type);
+  } else {
+    /* The alias template keeps the first type, so the registered attributes
+       of the function types in it must be the same (see
+       check_typedef_function_type_attributes). */
+    check_typedef_function_type_attributes(
+                               orig_type, new_type,
+                               &decl_state->new_alias_symbol->decl_position,
+                               &orig_sym->decl_position);
   }  /* if */
 }  /* check_alias_template_redecl */
 

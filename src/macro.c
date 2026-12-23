@@ -173,7 +173,11 @@ parent, not the macro whose argument it is.)  A node has up to two parents:
 The rule, on which a program that reads the events relies: every macro
 invocation whose expansion can have contributed, removed or enabled the token
 of an event, or a token of the text that led to it, is in the chain of the
-event.  Where can a token that is scanned come from?
+event.  The one exception: a macro whose expansion separates the name of a
+function-like macro from its "(" can decide whether an event happens and is not
+in its chain (nor need the invocations be that put the two side by side),
+because the text between the parentheses is then ordinary source text.  Where
+can a token that is scanned come from?
   (1) The source file itself.  No invocation produced it.
   (2) The replacement list of an invocation (as written there, or formed by
       "#", "##" or __VA_OPT__).  It is in that invocation's modification.

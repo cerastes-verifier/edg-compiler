@@ -5772,12 +5772,18 @@ the command line or predefined by the front end).  The rule of the chain:
    enabled the token of the event, or a token of the text that led to it, is in
    the chain.  It can hold more.*
 
+The rule has one exception: a macro whose expansion separates the name of a
+function-like macro from its ``(`` can decide whether an event happens and is
+not in its chain, and neither need the invocations be that put the two side by
+side (see "What the events do not show").
+
 So a macro is in the chain when the token is in its replacement list or in one
 of its arguments, when an argument of it produced the text that was scanned
 later (a ``_Pragma`` or the name of a function-like macro that was left in an
 argument), and when a name it left at its end was invoked with the text after
 it.  A reader that looks for one macro (an annotation, say) in a chain can thus
-report an event that the macro had no part in, but not miss one that it did.
+report an event that the macro had no part in, and, the exception above apart,
+not miss one that it did.
 The chain is the same in every configuration (it does not come from the macro
 invocation records, which give a name in an argument that was written in a
 replacement list the parent of that list).  Positions are those of the source

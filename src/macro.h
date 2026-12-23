@@ -118,9 +118,11 @@ The macro EDG_PREPROCESSING_EVENTS lets a program test for this interface.
 
 The chain of an event holds every macro invocation whose expansion can have
 contributed, removed or enabled the token of the event, or a token of the
-text that led to it; it can hold more.  The invocations are in the order in
-which the front end began them, so the first one is the outermost.  See
-macro.c.
+text that led to it; it can hold more.  One exception: a macro that separates
+a function-like macro's name from its "(" can decide whether an event happens
+and is not in its chain (see "What the events do not show" in ext_intf.rst).
+The invocations are in the order in which the front end began them, so the
+first one is the outermost.  See macro.c.
 
 A later change can add kinds of events: a program that reads the list must
 treat a kind that it does not know as an error.

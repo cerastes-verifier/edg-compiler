@@ -420,12 +420,15 @@ lets a program test for this interface.
 #define EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES 1
 
 /*
-A later declaration of a typedef must repeat the registered attributes (with
-the flag RAF_TYPEDEF_FUNCTION_TYPE) of every function type inside its type, not
-only of a function type that the typedef names: of a pointer or reference to
-function, an element of an array, a parameter or a result of a function type,
-and so on.  The macro EDG_TYPEDEF_REDECLARATION_ATTRIBUTES lets a program test
-for this.
+A later declaration of a typedef or of an alias template must repeat the
+registered attributes (with the flag RAF_TYPEDEF_FUNCTION_TYPE) of the function
+types inside its type, not only of a function type that the typedef names: of a
+pointer or reference to function, an element of an array, a parameter or a
+result of a function type, and so on (the members of a class are not walked).
+Not checked: two typedefs of one name that a lookup merges, two template-ids or
+dependent template names whose arguments differ only in these attributes, and a
+C23 redefinition of a tag whose member differs in them.  The macro
+EDG_TYPEDEF_REDECLARATION_ATTRIBUTES lets a program test for this.
 */
 #define EDG_TYPEDEF_REDECLARATION_ATTRIBUTES 1
 

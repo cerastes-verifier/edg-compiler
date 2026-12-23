@@ -5338,10 +5338,26 @@ function type in either of them has such an attribute:
    typedef bool (*callback)(int x);
    typedef predicate *callback;    // Error: the first one has no contract
 
-A lookup that finds two typedefs of one name (two using-declarations, two
-using-directives, an inline namespace and its parent) is not a redeclaration
-and is not checked, and neither are two template-ids whose arguments differ
-only in these attributes, which name one specialization.
+An alias template that is declared again is checked in the same way (two
+specializations of a class template that its two declarations write alike are
+not one entry there, so such an alias template with these attributes in a
+template argument is an error).
+
+Some second declarations are not checked, and the attributes of one of the two
+are lost silently:
+
+* a lookup that finds two typedefs of one name (a using-declaration after a
+  typedef, two using-declarations, two using-directives, an inline namespace
+  and its parent), which is not a redeclaration;
+* two template-ids whose arguments differ only in these attributes, which name
+  one specialization;
+* two dependent types that name a template only in different arguments of it
+  (``TT<F *>`` against ``TT<int (*)(int)>`` with a template template parameter
+  ``TT``, or a member template of a dependent type);
+* a C23 redefinition of a structure or union whose member differs only in
+  these attributes, since the first definition is kept:
+  ``typedef struct S { int (*f)(int); } T;`` followed by
+  ``typedef struct S { F *f; } T;``.
 The attributes are found through the typedef of a type: a type that the front
 end forms for a redeclaration of a variable or a function (the composite type)
 can name another typedef of an equivalent function type, or none, and a

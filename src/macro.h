@@ -168,7 +168,9 @@ typedef struct a_preprocessing_event {
   a_preprocessing_macro_invocation
 		*invocations;
 			/* The chain, outermost first; NULL when
-			   n_invocations is 0. */
+			   n_invocations is 0.  Events can share the storage:
+			   the array is read-only, and only its first
+			   n_invocations entries belong to the event. */
   /* For ppek_unregistered_attribute only (the position is that of the
      attribute, and there is no chain): the syntax the attribute was written in
      (standard, GNU, __declspec or alignment specifier), its namespace as

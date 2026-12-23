@@ -5733,6 +5733,9 @@ it:
      /* event->kind, event->position, event->invocations[0 .. n_invocations) */
    }
 
+The chains are read-only: events can share their storage, and only the first
+``n_invocations`` entries of an event's array belong to it.
+
 ``first_preprocessing_event`` asserts that the events were requested, so that a
 program that did not ask for them cannot read an empty list as "nothing
 happened".  The list is in the order in which the events happened.  It holds

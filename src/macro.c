@@ -221,6 +221,9 @@ typedef struct a_pp_invocation {
 			   progress, or 0 while it still is. */
   unsigned char	mark;
 			/* Used while a chain is collected. */
+  a_byte_boolean
+		in_last_chain;
+			/* TRUE if the node has an entry in pp_chain_table. */
 } a_pp_invocation;
 
 /* The values of a_pp_invocation::mark. */
@@ -243,6 +246,21 @@ STATIC_THREAD sizeof_t
 		pp_invocations_count;
 STATIC_THREAD a_pp_invocation_id
 		pp_invocations_base;
+STATIC_THREAD a_preprocessing_macro_invocation
+		*pp_chain_table;
+			/* The entries of the last chain that was collected
+			   from the current nodes, or NULL.  Events share it:
+			   see collect_event_chain. */
+STATIC_THREAD sizeof_t
+		pp_chain_allocated;
+			/* The number of entries of pp_chain_table. */
+STATIC_THREAD sizeof_t
+		pp_chain_length;
+			/* The number of them in use. */
+STATIC_THREAD sizeof_t
+		pp_chain_end;
+			/* One more than the index in pp_invocations of the
+			   node of the last entry in use. */
 STATIC_THREAD a_pp_invocation_id
 		pp_argument_invocation;
 			/* The node of the invocation whose arguments or
@@ -1479,6 +1497,7 @@ Discard the nodes.  Their IDs are not used again.
 {
   pp_invocations_base += pp_invocations_count;
   pp_invocations_count = 0;
+  pp_chain_table = NULL;
 }  /* discard_pp_invocations */
 
 
@@ -1537,6 +1556,7 @@ new ID.
   node->argument_parent = pp_argument_invocation;
   node->last_nested = 0;
   node->mark = PPM_NONE;
+  node->in_last_chain = FALSE;
   return pp_invocations_base + pp_invocations_count - 1;
 }  /* new_pp_invocation */
 
@@ -1592,7 +1612,7 @@ token of the event, and argument_parent the current argument node (see
 */
 {
   sizeof_t  i, n_invocations = 0;
-  a_boolean changed = FALSE;
+  a_boolean changed = FALSE, extends_last;
 
   for (i = 0; i < pp_invocations_count; i++) {
     pp_invocations[i].mark = PPM_NONE;
@@ -1620,23 +1640,55 @@ token of the event, and argument_parent the current argument node (see
       }  /* if */
     }  /* for */
   }  /* while */
+  /* The entries are in the order of the nodes.  If the last chain is the
+     beginning of this one (no node of it is left out, and no other node
+     before its end is in this one), the two can share storage: an event has
+     the first n_invocations entries of its array, and an entry is written
+     once.  The chain itself is always computed in full above; only its
+     storage is shared.  Without the sharing, the memory would be quadratic
+     for many operations in the arguments of one invocation. */
+  extends_last = pp_chain_table != NULL;
   for (i = 0; i < pp_invocations_count; i++) {
-    if (pp_invocations[i].mark != PPM_NONE) n_invocations++;
+    a_pp_invocation *node = &pp_invocations[i];
+    if (node->mark != PPM_NONE) {
+      n_invocations++;
+      if (!node->in_last_chain && i < pp_chain_end) extends_last = FALSE;
+    } else if (node->in_last_chain) {
+      extends_last = FALSE;
+    }  /* if */
   }  /* for */
   if (n_invocations != 0) {
-    a_preprocessing_macro_invocation *entry;
-    entry = (a_preprocessing_macro_invocation *)alloc_primary_file_scope_il(
-                  n_invocations * sizeof(a_preprocessing_macro_invocation));
-    event->invocations = entry;
-    event->n_invocations = n_invocations;
+    sizeof_t n_present = extends_last ? pp_chain_length : 0;
+    sizeof_t n_entries = 0;
+    if (!extends_last || n_invocations > pp_chain_allocated) {
+      /* A chain that grows gets room to grow further. */
+      sizeof_t new_allocated = extends_last ? 2 * n_invocations
+                                            : n_invocations;
+      a_preprocessing_macro_invocation *table;
+      table = (a_preprocessing_macro_invocation *)alloc_primary_file_scope_il(
+                                    new_allocated * sizeof(*table));
+      if (n_present != 0) {
+        (void)memcpy(table, pp_chain_table, n_present * sizeof(*table));
+      }  /* if */
+      pp_chain_table = table;
+      pp_chain_allocated = new_allocated;
+    }  /* if */
     for (i = 0; i < pp_invocations_count; i++) {
       a_pp_invocation *node = &pp_invocations[i];
-      if (node->mark == PPM_NONE) continue;
-      entry->macro_name = copy_to_il_string(node->macro_name);
-      entry->position = node->position;
-      entry->definition_position = node->definition_position;
-      entry++;
+      node->in_last_chain = node->mark != PPM_NONE;
+      if (!node->in_last_chain) continue;
+      if (n_entries >= n_present) {
+        a_preprocessing_macro_invocation *entry = &pp_chain_table[n_entries];
+        entry->macro_name = copy_to_il_string(node->macro_name);
+        entry->position = node->position;
+        entry->definition_position = node->definition_position;
+      }  /* if */
+      n_entries++;
+      pp_chain_end = i + 1;
     }  /* for */
+    pp_chain_length = n_invocations;
+    event->invocations = pp_chain_table;
+    event->n_invocations = n_invocations;
   }  /* if */
 }  /* collect_event_chain */
 
@@ -13332,6 +13384,10 @@ Do one-time initialization of variables related to macro processing.
   pp_invocations_allocated = 0;
   pp_invocations_count = 0;
   pp_invocations_base = 1;
+  pp_chain_table = NULL;
+  pp_chain_allocated = 0;
+  pp_chain_length = 0;
+  pp_chain_end = 0;
   /* Save variables from macro.h and macro.c that are needed for
      precompiled headers */
   if (precompiled_header_processing_required) {

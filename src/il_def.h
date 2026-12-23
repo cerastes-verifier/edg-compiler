@@ -9505,7 +9505,8 @@ typedef struct a_typeref_type_supplement {
 			   use has been encountered. */
   a_type_ptr	operator_type_arg;
 			/* The type that originally appeared as the argument
-			   to the operator. */
+			   to the operator, or the written type recorded by a
+			   cast or collapsed-reference typeref. */
   int32_t	min_template_arguments;
 			/* The minimum number of template arguments used to
 			   refer to this instance in the source (using
@@ -9776,6 +9777,17 @@ enum a_typeref_kind : a_byte {
                            the type as written. */
   trk_pack_index,       /* A typeref representing a C++26 pack-index-specifier
                            (T...[N]). */
+  trk_collapsed_lvalue_reference,
+  trk_collapsed_rvalue_reference,
+                        /* A type written with & or && on a
+                           type that already denotes a reference.  The
+                           underlying type is the collapsed reference and
+                           operator_type_arg records the written base type.
+                           These typerefs do not represent type operators. */
+  trk_reference_cast_type,
+                        /* A lexical typeref on a reference-cast expression.
+                           The underlying type is the expression type and
+                           operator_type_arg is the written destination. */
 };
 
 /*
@@ -15031,6 +15043,13 @@ typedef struct an_expr_node {
 		is_brace_notation_cast:1;
 			/* TRUE if this node represents a cast using brace
 			   notation in the source (e.g., "double{x}"). */
+  a_bit_field	is_auto_cast:1;
+			/* TRUE if this node represents a cast written with
+			   "auto" as its type (C++23), as in "auto(x)" or
+			   "auto{x}".  Set only on eok_cast and eok_bool_cast
+			   nodes and, for a cast to a class type, on
+			   enk_temp_init nodes (whose a_dynamic_init entry is
+			   then also marked by its is_auto_cast flag). */
   a_bit_field	is_objectless_nonstatic_data_mem_ref:1;
 			/* TRUE if this node represents a reference to a
 			   nonstatic data member without an object, as is

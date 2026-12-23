@@ -1,5 +1,633 @@
 Version 7.1
 
+12/21/26 [GH #662]
+GNU/Clang/MSVC compatibility: pointer and array qualification conversions
+
+In GNU and Clang C++ modes, an implicit conversion between multilevel pointer
+types that adds const below the first level without adding it at every
+intermediate level (e.g., "char **" to "const char **") was accepted with a
+warning.  Such a conversion is not const-safe and is not a valid qualification
+conversion; GCC and Clang reject it.  It is now an error.  The qualification
+conversion changes for EDGcpfe/18553 are now also enabled for Clang 7.x and
+later.  In Microsoft mode, these changes now apply only when emulating MSVC
+19.14 or later in C++17 or later mode.  Conversions to arrays of unknown
+bound remain disabled for Clang versions before 14.  For example, with --g++:
+
+  void f(char **p) {
+    const char **q = p;  // Now an error.
+  }
+
+
+12/21/26 [GH #758]
+Microsoft compatibility: __builtin_zero_non_value_bits on arrays and typedefs
+
+In Microsoft emulation mode, passing a pointer to an array of scalars or
+unions to __builtin_zero_non_value_bits could cause an internal error.  The
+call now evaluates its argument without clearing any padding.
+
+The built-in now clears padding in typedef'd structs and arrays of structs
+just as it does for the underlying types, and also handles class types and
+arrays of class types.  For example, with --ms_c++17 --microsoft_version 1950:
+
+  struct S { char c; int i; };
+  typedef S A[2];
+  void f(A* p) {
+    __builtin_zero_non_value_bits(p);  // Previously left padding unchanged.
+  }
+
+The built-in also now clears padding in nested struct and array members
+without overwriting member values when an alignment gap precedes the member,
+and handles [[no_unique_address]] members whose tail padding is reused by
+subsequent members without an internal error or overwriting those members.
+It also clears padding around bit-fields without changing the values of
+named bit-fields.
+
+
+12/20/26 [GH #627]
+C++-generating back end: spelling of reference types (IL CHANGE)
+
+The changes for EDGcpfe/26294 in version 6.8 could cause the C++-generating
+back end to emit a synthetic name for a lambda closure type in the
+destination type of a reference cast.  The generated C++ could then fail
+to compile.  The front end now records the written reference cast type in
+the IL.  It also preserves the written base type and reference operator
+when references collapse in casts, declarations, and template arguments.
+The back end uses this information to retain aliases and decltype
+expressions that can be written in the generated C++.  It emits the
+resolved reference type when a decltype operand would require naming an
+unnamed closure outside its scope, including through an enclosing class
+template specialization.  For example, with --c++17:
+
+  void f() {
+    auto&& l = [] {};
+    using R = decltype(l);
+    auto&& r = static_cast<
+        decltype(l)&&>(l);        // Previously generated as: <class __T1 &&>
+    auto& s = static_cast<R&>(l); // Previously generated as: <__T1 &>
+    auto& t = (decltype(l)&)l;    // Previously generated as: (__T1 &)l
+    (void)r;
+    (void)s;
+    (void)t;
+  }
+
+  int& g(int& x) {
+    using R = int&;
+    return static_cast<R&&>(x);  // Previously generated as: <int &>
+  }
+
+  template<class T> struct C {};
+  using RR = int&&;
+  typedef RR &L, &&R;            // Previously generated as: typedef int &L, R;
+  using A = C<RR&>;              // Previously generated as: C<int &>
+
+The previous output gave R the type int.  The generated declaration now
+preserves the written reference operators, so L denotes int& and R denotes
+int&&.
+
+
+12/20/26 [GH #788]
+Dependence of pack expansions in template argument lists
+
+A template argument that is a pack expansion is dependent even if its
+pattern is nondependent.  Previously, the front end could treat such an
+argument as nondependent, which could lead to a spurious diagnostic.
+For example, with --c++11:
+
+  template<class> using Ignored = int;
+  template<class...> struct Count;
+  template<class Head, class... Tail> struct Count<Head, Tail...> {
+    static constexpr unsigned size = 1 + sizeof...(Tail);
+  };
+  template<class... Ts> constexpr unsigned count() {
+    return Count<Ignored<Ts>...>::size;  // Previously rejected.
+  }
+  static_assert(count<char, double>() == 2, "");
+
+The C++-generating back end also preserves the original expansion pattern
+when an alias in the pattern names the pack.
+
+
+12/20/26 [GH #735]
+Nested designated initializers in dependent decltype expressions
+
+Previously, a nested designated initializer in a dependent aggregate
+construction could cause template argument deduction to fail when the
+construction appeared in a decltype return type.  The front end now accepts
+such initializers.  For example, with --c++20:
+
+  struct A { int x; };
+  template<typename T> struct B { A a; T b; };
+  template<typename T> auto f(T x) -> decltype(B<T>{{.x = 1}, x});
+  using R = decltype(f(2));  // Previously rejected; now accepted.
+
+The front end now also distinguishes direct-list initialization (".x{v}") from
+copy-list initialization (".x = {v}") when comparing dependent decltype
+expressions in function template declarations.
+
+
+12/17/26 [GH #668]
+Constexpr temporary with non-trivial destructor
+
+Previously a temporary object that was brace-initialized with a constexpr
+constructor could be turned into a constant, in which case its destructor was
+never run, resulting in incorrect code at runtime.  Now temporary objects with
+non-trivial destructors are never converted to constants, and their destructors
+are run correctly.  For example, with --c++11:
+
+  void do_work();
+  struct A {
+    constexpr A() : i(1) { }
+    ~A() { do_work(); }
+    int i;
+  };
+  void f(A);
+  void g() {
+    f({});  // Previously, A::~A() was never called
+  }
+
+
+12/13/26 [GH #725]
+C++-generating back end: parentheses around temporary template arguments
+
+In configurations with PARENS_IN_IL set to FALSE (the default), the
+C++-generating back end could drop the parentheses around an explicit temporary
+expression used as a non-type template argument (including pack expansions).
+Without the parentheses, the argument could be parsed as a function type rather
+than as an expression, which could select a different overload.  For example,
+with --c++11:
+
+  struct S { constexpr operator int() const { return 0; } };
+  template<typename T> void f();
+  template<int N> void f();
+  void g() {
+    f<(S())>();  // Previously generated as f<S()>().
+  }
+
+The generated code now preserves the parentheses.
+
+
+12/13/26 [GH #602]
+Freeing over-aligned array new storage on an exception (non-IA-64 ABI)
+
+With the non-IA-64 ABI, when an element constructor threw during the
+initialization of an array new of an over-aligned class from a braced or
+parenthesized initializer list, e.g.,
+
+  struct alignas(64) A { A(); ~A(); };
+  new A[n]{};
+
+the storage was freed using the default array new prefix size instead of the
+alignment of the class: The wrong pointer was passed to operator delete[].
+The default prefix was also used by the array length overflow check.  It now
+uses the allocation's prefix in both cases.
+
+
+12/13/26 [GH #711]
+GCC/Clang compatibility: Pointee definitions for __builtin_clear_padding
+
+In GCC and Clang emulation modes, when a call to __builtin_clear_padding was
+the only use requiring the definition of a class template specialization, the
+C-generating back end could emit a forward declaration.  This caused GCC or
+Clang to reject the generated C.  For example, with --gnu_version=150200:
+
+  template<typename T> struct C { T x; };
+  void f(C<int>* p) {
+    __builtin_clear_padding(p);  // Previously, GCC rejected the generated C.
+  }
+
+The front end now also diagnoses calls to __builtin_clear_padding in GCC and
+Clang emulation modes when the argument does not point to a complete,
+non-const object type, and diagnoses function-pointer arguments to
+__builtin_zero_non_value_bits in Microsoft emulation mode.
+
+
+12/13/26 [GH #605]
+Rows of multidimensional arrays of an empty class in generated C
+
+In configurations in which the C-generating back end represents an empty
+class by an empty struct (USE_EMPTY_STRUCT_IN_GENERATED_C, which is TRUE by
+default for 64-bit GCC targets and for Clang targets), pointer arithmetic on
+pointers to arrays of such a class (e.g., to the rows of a multidimensional
+array) did not take into account that the struct has size zero in the
+generated code.  The rows all had the same address, and the difference of two
+pointers to rows did not compile.  That is now fixed, including for rows that
+are GNU variable-length arrays.  For example:
+
+  struct Z {};
+  void f() {
+    Z a[3][2];
+    Z (*p)[2] = a + 1;  // Previously the address of a[0].
+    long n = p - a;     // Previously an error in the generated C.
+  }
+
+
+12/11/26 [GH #536]
+Instances of "__thread" variable templates are thread-local
+
+An instance of a variable template declared with the GNU "__thread" specifier
+was given static storage duration instead of thread storage duration, so all
+threads shared one object (with no diagnostic).  Such instances are now
+thread-local, like instances of "thread_local" variable templates, and are
+diagnosed like other "__thread" variables when they need dynamic
+initialization or when their address is used as a constant.  For example, with
+--c++17 --g++:
+
+  template<class T> __thread T tv = 10;
+  int *p = &tv<int>;  // Previously the same object in every thread.
+
+  int f();
+  template<class T> __thread T dv = f();
+  int use() { return dv<int>; }  // Now an error.
+
+A "__thread" static data member of a class template was already thread-local,
+but a dynamically initialized one was still accepted.  It is now rejected, as
+it is by g++.  For example:
+
+  struct N { N(); int i; };
+  template<class U> struct D { static __thread N m; };
+  template<class U> __thread N D<U>::m;
+  int use_m() { return D<int>::m.i; }  // Now an error.
+
+Also, when generating C23 code (for GCC 15 or later), the C-generating back
+end put out a non-defining declaration of a file-scope "__thread" variable
+before its definition.  For a variable with internal linkage, that
+declaration is itself a definition in C23, and the generated C failed to
+compile.  For example, "static __thread int x = 1;" now compiles.
+
+
+12/10/26 [GH #635]
+C++-generating back end: auto casts to non-class types
+
+A cast written with "auto" (C++23), as in "auto(x)" or "auto{x}", to a
+non-class type was put out as a cast to the deduced type.  The type could not
+always be named where the cast appears, making the generated code ill-formed.
+For example, with --c++23:
+
+  inline namespace { using INT = int; auto f(INT i) { return i; } }
+  using INT = void;
+  auto v = auto{f(0)};  // "(INT)f(0)", but INT is ambiguous here.
+  auto local() { enum L { l0 }; return l0; }
+  auto l = auto{local()};  // "(L)local()", but L is local to local().
+
+That is now fixed: The casts are put out as written, with "auto".
+
+
+12/10/26 [GH #610]
+C-generating back end: storage for objects of an empty class
+
+When the C-generating back end represented an empty class as an empty struct
+(USE_EMPTY_STRUCT_IN_GENERATED_C, for g++ ABI compatibility), objects of that
+class had size zero in the generated C, although they have size one in C++.
+Distinct objects could have the same address, writing sizeof bytes to such an
+object (e.g., with memset) overwrote neighboring objects, and an address
+constant such as "&a[3]" evaluated to the address of the array.  Such
+variables are now declared as arrays of char of the C++ size, and by-value
+parameters are referred to through a local array of char.  For example:
+
+  #include <string.h>
+  struct Z {};
+  int main() {
+    char guard[4] = "abc";
+    Z z[4];
+    memset(z, 0, sizeof z);  /* Overwrote guard. */
+  }
+
+
+12/10/26 [GH #682]
+Constant evaluation reuses storage stack blocks
+
+The storage stack used for constant evaluation consists of 64 KB blocks.
+When the stack had grown and was then rewound (e.g., when a deeply recursive
+function returned), the blocks it no longer used were not reused when the
+stack grew again: a new block was allocated each time, and the old ones were
+kept until the end of the translation unit.  So an evaluation that repeatedly
+made the stack grow and shrink (e.g., a loop calling a deeply recursive
+function) used 64 KB more memory each time the stack grew.  Also, when an
+evaluation was abandoned, only the last block of its stack was freed for
+reuse.  Now the blocks are reused, and all the blocks of a stack are freed
+for reuse when the evaluation ends.
+
+
+12/10/26 [GH #601]
+Sized delete[] size when an array new element constructor throws
+
+When an element constructor threw in an array new-expression with a
+non-constant bound and a braced initializer (or, in C++20, a parenthesized
+expression list), e.g., "new E[n]{}", the storage was freed by a sized
+operator delete[] whose size argument was read from an uninitialized
+temporary.  The size passed is now the size that was allocated.
+
+
+12/9/26  [GH #642]
+Ambiguous lookup of a static member partly dominated through a virtual base
+
+A lookup that found the same static member, member type, or enumerator in
+several base class subobjects, only some of which were dominated by another
+declaration, could be accepted as unambiguous, depending on the order of the
+base classes:
+
+  struct V { static constexpr int x = 1; };
+  struct C : V {};
+  struct B : virtual C { static constexpr int x = 2; };
+  struct D : virtual C, virtual V, B {};
+  int i = D::x;  // Now diagnosed: B::x does not dominate the V::x of
+                 // the virtual base class V.
+
+
+12/9/26  [GH #681]
+Column of a diagnostic in a line with multibyte characters
+
+The column of a source position in a line containing multibyte characters
+was computed with information saved at the start of the last token, even
+when that token was on an earlier line.  A position in a line that has no
+tokens before that point (for example, the start of a comment that continues
+on the next line) could then be given a column that was too small, so the
+caret of a diagnostic was placed too far left.  The result could also depend
+on the contents of uninitialized memory.  For example, in
+
+  int ééé = 1; /* éé */
+  /* é */      /* é
+
+the caret of the error for the comment unclosed at the end of the file was
+placed two columns before the start of that comment.
+
+This is now fixed.
+
+
+12/9/26  [GH #642]
+Faster member lookup in deep class hierarchies
+
+Previously, a lookup of a member name in the base classes of a class examined
+the complete list of direct and indirect base classes at every level of the
+hierarchy, even though only the direct base classes were searched there and
+the indirect ones were reached by recursion.  Lookups in deep hierarchies (for
+example, those created by recursive template implementations of std::tuple)
+therefore took time quadratic in the depth of the hierarchy.  Now, only the
+direct base classes are examined at each level.
+
+
+12/9/26  [GH #680]
+Internal error for positions after a line splice followed by white space
+
+In C++23 modes and in GNU and Clang modes, a backslash followed by white space
+and a new-line is accepted as a line splice (P2223R2).  When such a splice was
+followed by a second line splice in the same logical line, the source position
+of a point in the logical line could be computed incorrectly once the position
+of a point after the second splice had been computed.  In configurations with
+CHECKING set to TRUE, the front end then failed with the internal error
+"conv_line_loc_to_source_pos: bad orig line modification"; in others, the
+column reported was off by two.  For example, with a space after the first
+backslash:
+
+  int a = 1;\
+  int b = 2;\
+  const char *s = "??=";  // Warning previously triggered an internal error.
+
+This is now fixed.
+
+
+12/9/26  [GH #690]
+Multiple translation units and concepts declared in an enclosing scope
+
+When translation units were compiled together, the concept named in a
+constraint of a template in a namespace was compared with its counterpart in
+the other translation unit before the two concepts had been matched, if the
+concept was declared in an enclosing scope.  For a type-constraint, an
+identical declaration in the other translation unit was then reported as
+incompatible.  For a requires-clause, and for a constrained partial
+specialization, the two templates were not matched, so differences between
+their definitions were not diagnosed.  For example, with
+--c++20 and the same two lines in both translation units:
+
+  template <class T> concept C = true;
+  namespace m { template <C T> struct S; }  // Previously an error in the
+                                            // second translation unit.
+
+This is now fixed.
+
+
+12/9/26  [GH #672]
+Pack expansions of function types in explicit template arguments
+
+In the explicit template argument list of a function template, a function type
+followed by an ellipsis was treated as the pack expansion of a functional cast,
+and was then rejected with "type name is not allowed".  The disambiguation
+between a type-id and an expression accepted the type-id only if a comma or
+">" followed it.  It now also accepts the type-id if an ellipsis followed by a
+comma or ">" follows it.  For example:
+
+  struct W {};
+  template <class... T> constexpr int f() { return sizeof...(T); }
+  template <class... P> constexpr int g() {
+    return f<W(P)...>();  // Error: type name is not allowed (now accepted)
+  }
+  static_assert(g<char, long>() == 2, "");
+
+
+12/9/26  [GH #703]
+Quadratic time adding pragmas to a function scope
+
+Adding a pragma to the pragma list of a function or block scope walked the
+whole list to find its end, because the recorded end of the list was used
+only for namespace, class, and file scopes.  So compiling a function with
+many pragmas took time quadratic in their number.  This was most noticeable
+in builds with EXPENSIVE_CHECKING, which bind a checking pragma to every
+declaration and statement (and in which each new pragma was also verified by
+a search from the start of its list, which is now done only occasionally).
+For example, such a build of the front end took over a minute on a function
+with tens of thousands of declarations and statements, and now takes about
+ten seconds.
+
+
+12/9/26  [GH #696]
+Qualified declarator naming a type declared in an inline namespace
+
+A declaration whose qualified declarator named a class, enum, or typedef that
+was found through an inline namespace caused an internal error, instead of
+the error that is issued when the type is a direct member of the namespace.
+For example:
+
+  namespace foo { inline namespace v1 { class bar {}; } }
+  int foo::bar;           // Previously an internal error.
+  void foo::bar() {}      // Previously an internal error.
+
+This could also happen after an error, such as an undefined identifier at the
+start of the declaration (e.g., "consteval foo::bar f();" in a C++ mode before
+C++20, where consteval is not a keyword).  The error "declaration is
+incompatible with class "foo::v1::bar"" is now issued in such cases.
+
+
+12/9/26  [GH #656]
+Skipped destructor calls during constant evaluation
+
+Previously, when many live objects caused the constant evaluator's storage
+stack to grow, it could lose track of pending destructor calls.  This could
+produce an incorrect constant value or fail to diagnose a non-constant
+expression.  Growing the stack could also cause the front end to retain memory
+used for large objects after it was no longer needed.
+
+With the changes for GH #368 (not in a release), losing track of those
+destructor calls could even cause the front end to segfault during constant
+evaluation, for example when initializing an aggregate.
+
+
+12/9/26  [GH #661]
+Structured binding with a std::tuple_size<E> that has no "value" member
+
+A structured binding uses the tuple-like protocol only if std::tuple_size<E>
+is a complete class type with a member named "value" (Core issue 2386).
+When the specialization is complete but has no such member, the binding now
+uses the data members of E, as do destructuring expansion statements.
+Previously this was diagnosed as an invalid std::tuple_size<E>::value:
+
+  struct S { int n; };
+  template<> struct std::tuple_size<S> {};
+  auto [x] = S{1};  // Previously an error; x now names S::n.
+
+A member named "value" that is not a valid integral constant expression is
+still an error.
+
+
+12/9/26  [GH #603]
+Subobjects of a thrown aggregate destroyed twice
+
+When an aggregate with class members that have destructors was thrown, e.g.,
+
+  struct H { E a, b; };
+  throw H{E(7)};
+
+the members were destroyed during stack unwinding and again when the
+exception object was destroyed.
+
+
+12/9/26  [GH #430,GH #440]
+Subscripting an array prvalue or xvalue produces an xvalue
+
+Subscripting an array prvalue or xvalue, such as "A().i[0]", now produces
+an xvalue rather than an lvalue (Core issue 1213).  This is done in C++14
+and later modes, and in C++11 mode when emulating GCC 9 or later or Clang 7
+or later.  It is not done when emulating an earlier GCC or Clang version,
+or in Microsoft modes, since those compilers produce an lvalue.  The
+changes for GH #90 made "A().b" an xvalue, so binding a reference to a
+conditional expression with operands "A().b" and "A().i[0]" now extends the
+lifetime of the temporary:
+
+  struct A { int b; int i[2]; ~A(); };
+  const int &r = c ? A().b : A().i[0];  // Previously bound to a copy.
+
+An rvalue reference can now be bound to such a subscript, and the cases
+that need an lvalue are now diagnosed:
+
+  int &&r1 = A().i[0];      // Previously an error.
+  int *p = &A().i[0];       // Now an error.
+
+The GNU two-operand conditional "x ? : y" no longer causes an internal
+error when "x" is an xvalue, such as "A().b" or "A().i[0]".
+
+
+12/9/26  [GH #693]
+Type-transforming builtin at the start of a parameter list or operand
+
+The names of the type-transforming builtins (__remove_pointer, __add_pointer,
+__decay, etc.) are promoted to keywords only when decl-specifiers are scanned.
+They were not recognized as the start of a type when deciding whether a
+parenthesized list following a declarator is a parameter list, whether the
+operand of sizeof is a type, or whether a parenthesized type is a cast.  Nor
+were they recognized at the start of a functional-notation type conversion.
+Such constructs were parsed as expressions, causing spurious errors.  For
+example, with --c++20:
+
+  void f(__remove_pointer(int *));          // Previously an error.
+  template <class T> struct S {
+    S(__remove_pointer(T *), T);            // Previously an error.
+  };
+  int a = sizeof(__remove_pointer(int *));  // Previously an error.
+  int b = __remove_pointer(int *)(3);       // Previously an error.
+
+
+12/9/26  [GH #660]
+Type-transforming builtins with dependent operands
+
+A type-transforming builtin such as __remove_cvref applied to the template
+parameter of a friend function template defined in a class template was
+silently dropped when the class template was instantiated, so a later
+deduction of the parameter as a reference type gave a spurious constraint
+failure.  For example, with --c++20:
+
+  template <class> struct C {
+    template <typename T>
+    requires __is_base_of(C, __remove_cvref(T))
+    friend int operator!(T &&) { return 0; }
+  };
+  struct D : C<int> {} d;
+  int x = !d;  // Previously a spurious error, now okay.
+
+Also, in a template, a builtin that is not idempotent, such as
+__remove_pointer or __add_pointer, was applied twice when its dependent
+operand was substituted.  For example, with --c++20:
+
+  template <class, class> constexpr bool same = false;
+  template <class X> constexpr bool same<X, X> = true;
+  template <typename T>
+  requires same<__remove_pointer(T *), T>
+  int g(T) { return 0; }
+  int *p;
+  int x = g(p);  // Previously a spurious error, now okay.
+
+
+12/8/26  [GH #628]
+Masked copy/move functions affecting trivial copyability
+
+A copy/move constructor or assignment operator that is masked by a more
+constrained one of the same kind is not "eligible", and it should therefore
+not affect whether the class is trivially copyable.  However, two cases were
+previously handled incorrectly.  First, the masking check compared the
+complete function types, so a difference in exception specifications kept a
+function from being masked.  Second, a masked user-provided function of a base
+class or member made the corresponding implicit function of the enclosing
+class nontrivial, even though it is not selected to copy or move the subobject.
+For example, with --c++20:
+
+  template<typename T> struct S {
+    S(const S&) noexcept {}
+    S(const S&) requires true = default;
+  };
+  static_assert(__is_trivially_copyable(S<int>));  // Previously failed.
+  template<typename T> struct B {
+    B(B&&);
+    B(B&&) requires true = default;
+  };
+  struct D : B<int> {};
+  static_assert(__is_trivially_copyable(D));  // Previously failed.
+
+The GNU library's std::optional uses this pattern.  Also, a copy/move
+assignment operator whose constraints are not satisfied no longer keeps a
+class from being trivially copyable, and the constraints of constructors that
+are not copy/move constructors are no longer checked to determine that.
+
+
+12/6/26  [GH #674]
+Source position of a statement that follows an invalid break or return
+
+When a statement was diagnosed and nothing was added to the IL for it, the
+source position recorded for the start of that statement remained set and
+was used for the next statement in the block.  The position was read from a
+local variable of a call that had already returned, so a front end built with
+AddressSanitizer reported a stack-use-after-return and aborted.  This
+happened after a "break" that is not in a loop or switch and after a "return"
+in a handler of a function try block of a constructor.  For example:
+
+  void f(int x) {
+    break;       // Error: not in a loop or switch.
+    x = 1;       // Previously given the position of the "break".
+  }
+
+Similarly, in C modes with GNU extensions, when such a "break" was preceded
+by __extension__, the next statement was given the position of that keyword.
+
+This is now fixed.
+
+
 12/5/26  [GH #663]
 std::is_pointer_interconvertible_with_class and [[no_unique_address]] or unions
 

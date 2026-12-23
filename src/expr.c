@@ -2114,6 +2114,28 @@ to NULL.
 }  /* reduce_singleton_subscript_list */
 
 
+static a_boolean is_array_rvalue_subscript_operand(an_operand *operand)
+/*
+Return TRUE if operand, an operand of a built-in subscript operation on which
+the array-to-pointer conversion has not yet been done, is an array prvalue or
+xvalue.  Subscripting such an array produces an xvalue (Core issue 1213) in
+the modes in which subscript_of_array_rvalue_is_xvalue is set (see
+cmd_line.c).  A static compound literal in GNU mode is represented as an
+array prvalue constant, but it designates a static object and is converted
+to an lvalue on array-to-pointer decay (see do_array_to_pointer_conversion),
+so it is not an rvalue here.  That decay leaves the constant as is in a C++11
+constant expression; the subscript is an lvalue there too, so that the value
+category of the subscript does not depend on the context.
+*/
+{
+  return subscript_of_array_rvalue_is_xvalue &&
+         !is_error_operand(operand) && is_array_type(operand->type) &&
+         !is_an_lvalue(operand) &&
+         !(is_constant_operand(operand) &&
+           operand->variant.constant.is_compound_literal);
+}  /* is_array_rvalue_subscript_operand */
+
+
 static void scan_function_call(an_operand             *operand,
                                an_operand             *bound_function_selector,
                                a_boolean              is_multi_subscript,
@@ -2160,6 +2182,7 @@ Those cases are mostly delegated to scan_function_call.
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
   a_boolean            err = FALSE, processed = FALSE, opnd2_done = FALSE;
   a_boolean            subscript_is_expr_list = FALSE, cli_array_case = FALSE;
+  a_boolean            array_operand_is_rvalue = FALSE;
 
   db_enter(4, "scan_subscript_operator");
 
@@ -2525,6 +2548,7 @@ Those cases are mostly delegated to scan_function_call.
 #endif /* GNU_VECTOR_TYPES_ALLOWED */
     if (!processed) {
       /* Non-operator-function cases. */
+      array_operand_is_rvalue = is_array_rvalue_subscript_operand(operand_1);
       do_operand_transformations(operand_1, TOPT_NO_OPTIONS);
 #if MICROSOFT_EXTENSIONS_ALLOWED
       /* If conversions were done, this might now be a CLI array case. */
@@ -2640,6 +2664,10 @@ Those cases are mostly delegated to scan_function_call.
                                         &closing_bracket_position);
         subscript_is_expr_list = FALSE;
       }  /* if */
+      if (is_array_rvalue_subscript_operand(&operand_2)) {
+        /* The "integer[array]" form. */
+        array_operand_is_rvalue = TRUE;
+      }  /* if */
       do_operand_transformations(&operand_2, TOPT_NO_OPTIONS);
       /* One of the operands must have type "pointer to object type" and the 
          other must be an integral expression. */
@@ -2712,8 +2740,16 @@ Those cases are mostly delegated to scan_function_call.
           set_pointer_operand_is_second_flag(result);
         }  /* if */
         /* Preserve the reference entries from the pointer operand (the
-           array) because the result is an lvalue. */
+           array) because the result is a glvalue. */
         result->ref_entries_list = pointer_operand->ref_entries_list;
+        if (array_operand_is_rvalue && is_expression_operand(result)) {
+          /* Subscripting an array prvalue or xvalue produces an xvalue
+             (Core issue 1213), e.g., "A().arr[0]".  A value-dependent
+             subscript in a template, e.g., "T2{1, 2}[N]", is a template
+             constant rather than an expression; its value category is
+             determined when the template is instantiated. */
+          conv_rvalue_reference_result_to_xvalue(result);
+        }  /* if */
       }  /* if */
     }  /* if */
   }  /* if */
@@ -5934,7 +5970,7 @@ typedef a_routine_ptr a_builtin_call_adjustment_callback(
 /* The following are function declarations (despite looking like variables). */
 static a_builtin_call_adjustment_callback
 		adjust_sync_atomic_builtin,
-		adjust_builtin_zero_non_value_bits,
+		adjust_padding_builtin,
 		adjust_overflow_builtin,
 		adjust_elementwise_or_reduce_builtin,
 		adjust_type_generic_builtin,
@@ -6222,9 +6258,9 @@ be called to check and adjust the argument and routine types as needed.
                           (a_special_function_kind)sfk_builtin_operator_delete;
       bcap->callback = nullptr;
       break;
+    case bfk_clear_padding:
     case bfk_zero_non_value_bits:
-      /* Callback will validate arguments. */
-      bcap->callback = adjust_builtin_zero_non_value_bits;
+      bcap->callback = adjust_padding_builtin;
       break;
     case bfk_add_overflow:
     case bfk_add_overflow_p:
@@ -6883,20 +6919,23 @@ done:
 }  /* adjust_sync_atomic_builtin */
 
 
-static a_routine_ptr adjust_builtin_zero_non_value_bits(
+static a_routine_ptr adjust_padding_builtin(
                   an_operand                           *target,
                   an_arg_list_elem_ptr                 args,
                   a_source_position                    *closing_paren_position,
                   ARG_UNUSED a_builtin_call_adjustment *bcap,
                   an_expr_node_ptr                     *arg_list)
 /*
-Perform special processing for the __builtin_zero_non_value_bits builtin.
-The builtin is declared as taking one "void *" argument, but the argument must
-be a pointer to a complete type and may not be const-qualified.
+Check the arguments in args for the padding builtin described by target.
+The argument must point to a non-const object type, which must also be
+complete for __builtin_clear_padding.  Use closing_paren_position to diagnose
+a missing argument.  bcap is unused.  Set *arg_list to the checked argument
+expression and return the routine to call, or return NULL on error.
 */
 {
-  an_operand *operand = NULL;
-  a_boolean  err = FALSE;
+  a_routine_ptr rout = routine_from_function_operand(target);
+  an_operand    *operand = NULL;
+  a_boolean     err = FALSE;
 
   *arg_list = NULL;
   if (args == NULL) {
@@ -6909,26 +6948,24 @@ be a pointer to a complete type and may not be const-qualified.
     err = TRUE;
   } else {
     operand = operand_of_arg_list_elem(args);
-    if (is_a_glvalue(operand)) {
-      /* A prvalue is needed. */
-      conv_glvalue_to_prvalue(operand);
-    }  /* if */
+    do_operand_transformations(operand, TOPT_NO_OPTIONS);
     a_type_ptr arg_type = operand->type;
-    if (!is_pointer_type(arg_type)) {
-      /* Must be pointer type. */
+    if (is_error_type(arg_type)) {
+      err = TRUE;
+    } else if (!is_pointer_type(arg_type)) {
       expr_pos_error(ec_expr_not_object_pointer, init_component_pos(args));
       err = TRUE;
     } else {
       a_type_ptr type = type_pointed_to(arg_type);
-      if (is_void_type(type)) {
-        /* Can't be pointer to void. */
+      a_boolean  is_clear_padding =
+                            rout_is_specific_builtin(rout, bfk_clear_padding);
+      complete_type_is_needed(type);
+      if (is_clear_padding ? !is_complete_object_type(type)
+                           : (is_void_type(type) || is_function_type(type))) {
         expr_pos_error(ec_expr_not_object_pointer, init_component_pos(args));
         err = TRUE;
-      } else if (is_const_qualified_type(arg_type) ||
-                 is_const_qualified_type(type)) {
-        /* Can't be const-qualified. */
-        expr_pos_error(ec_cannot_be_const_qualified,
-                       init_component_pos(args));
+      } else if (is_const_qualified_type(type)) {
+        expr_pos_error(ec_cannot_be_const_qualified, init_component_pos(args));
         err = TRUE;
       }  /* if */
     }  /* if */
@@ -6936,8 +6973,8 @@ be a pointer to a complete type and may not be const-qualified.
   if (!err) {
     *arg_list = make_node_from_operand_for_expr_list(operand);
   }  /* if */
-  return routine_from_function_operand(target);
-}  /* adjust_builtin_zero_non_value_bits */
+  return err ? NULL : rout;
+}  /* adjust_padding_builtin */
 
 
 static a_routine_ptr adjust_overflow_builtin(
@@ -22570,12 +22607,12 @@ indication in *rcblock).
 #endif /* CHECKING */
   set_operand_position(result, &start_position, &end_position,
                        &start_position);
-  record_cast_position_in_rescan_info(result,
-                                      (an_expr_node_ptr)NULL,
-                                      csf_dynamic_cast,
-                                      &start_position,
-                                      &type_position,
-                                      cast_type);
+  record_cast_operand_info(result,
+                           (an_expr_node_ptr)NULL,
+                           csf_dynamic_cast,
+                           &start_position,
+                           &type_position,
+                           cast_type);
   rule_out_expr_kinds(ROEK_CONSTANT, result);
   db_exit();
 }  /* scan_dynamic_cast_operator */
@@ -28963,10 +29000,10 @@ indication in *rcblock).
              const_cast; mark it accordingly. */
           expr->variant.operation.is_const_cast = TRUE;
         }  /* if */
-        record_cast_position_in_expr_rescan_info(expr,
-                                                 &start_position,
-                                                 &type_position,
-                                                 cast_type);
+        record_cast_info(expr, csf_const_cast,
+                         &start_position,
+                         &type_position,
+                         cast_type);
       }  /* if */
     }
   }  /* if */
@@ -29303,10 +29340,10 @@ if it's not valid).
           expr->is_static_cast = TRUE;
         }  /* if */
       }  /* if */
-      record_cast_position_in_expr_rescan_info(expr,
-                                               start_position,
-                                               type_position,
-                                               type_cast_to);
+      record_cast_info(expr, source_form,
+                       start_position,
+                       type_position,
+                       type_cast_to);
     }  /* if */
 #if CHECKING
     if (cast_to_reference && !processed_as_udc) {
@@ -29803,10 +29840,10 @@ indication in *rcblock).
         }  /* if */
 #endif /* CHECKING */
       }  /* if */
-      record_cast_position_in_expr_rescan_info(expr,
-                                               &start_position,
-                                               &type_position,
-                                               type_cast_to);
+      record_cast_info(expr, csf_reinterpret_cast,
+                       &start_position,
+                       &type_position,
+                       type_cast_to);
     }  /* if */
   }  /* if */
   set_operand_position(result, &start_position, &end_position,
@@ -30382,12 +30419,12 @@ indication in *rcblock).  rescan_icp is not freed.
     dip->has_temporary_lifetime = FALSE;
     make_glvalue_expression_operand(expr, result);
   }  /* if */
-  record_cast_position_in_rescan_info(result,
-                                      (an_expr_node_ptr)NULL,
-                                      csf_old_style,
-                                      start_position,
-                                      type_position,
-                                      literal_type);
+  record_cast_operand_info(result,
+                           (an_expr_node_ptr)NULL,
+                           csf_old_style,
+                           start_position,
+                           type_position,
+                           literal_type);
   rule_out_expr_kinds(ROEK_INTEGRAL_CONSTANT, result);
 }  /* scan_compound_literal */
 
@@ -30560,12 +30597,12 @@ just an expression in parentheses.  Return the scanned expression in
                   csf_old_style, local_options, err,
                   &type_position, &start_position,
                   end_position_or_null(&end_position));
-          record_cast_position_in_rescan_info(result,
-                                              orig_operand_expression,
-                                              csf_old_style,
-                                              &start_position,
-                                              &type_position,
-                                              type_cast_to);
+          record_cast_operand_info(result,
+                                   orig_operand_expression,
+                                   csf_old_style,
+                                   &start_position,
+                                   &type_position,
+                                   type_cast_to);
         }  /* if */
       }  /* if */
       set_operand_position(result, &start_position, &end_position,
@@ -30637,17 +30674,12 @@ just an expression in parentheses.  Return the scanned expression in
         is_expression = TRUE;
       }  /* if */
       if (!is_fold_expression) {
+        an_expr_node_ptr  node = expr_node_from_operand(result);
         /* Set the "is_parenthesized" flag early so that it may be saved to
-           the rescan information if we extract a node in what follows. */
+           the rescan information if we extract a node in what follows.  Also
+           record it on the underlying node. */
         result->is_parenthesized = TRUE;
-        /* Record the fact that the expression is parenthesized in the node
-           (if there is any). */
-        if (is_expression) {
-          result->variant.expression->is_parenthesized = TRUE;
-        } else if (is_constant && result->variant.constant.expr != NULL) {
-          /* If the constant has a backing expression, set the flag there. */
-          result->variant.constant.expr->is_parenthesized = TRUE;
-        }  /* if */
+        if (node != NULL) node->is_parenthesized = TRUE;
         if (result->is_id_expression) {
           result->id_expression_was_parenthesized = TRUE;
         }  /* if */
@@ -30708,15 +30740,11 @@ just an expression in parentheses.  Return the scanned expression in
         set_base_operand_position(result, &start_position, &end_position);
       }  /* if */
       if (!is_fold_expression) {
+        an_expr_node_ptr  node = expr_node_from_operand(result);
         /* Re-set the following flags in case we have re-built the operand
            since we set those flags earlier. */
         result->is_parenthesized = TRUE;
-        if (is_expression) {
-          result->variant.expression->is_parenthesized = TRUE;
-        } else if (is_constant && result->variant.constant.expr != NULL) {
-          /* If the constant has a backing expression, set the flag there. */
-          result->variant.constant.expr->is_parenthesized = TRUE;
-        }  /* if */
+        if (node != NULL) node->is_parenthesized = TRUE;
         if (result->is_id_expression) {
           result->id_expression_was_parenthesized = TRUE;
         }  /* if */
@@ -30895,6 +30923,7 @@ previously-scanned braced initializer.
       dip->is_explicit_cast = TRUE;
       dip->is_braced_initializer = TRUE;
       if (is_auto_cast) {
+        temp_expr->is_auto_cast = TRUE;
         dip->is_auto_cast = TRUE;
         skip_constexpr_init_folding(dip)->is_auto_cast = TRUE;
       }  /* if */
@@ -30903,6 +30932,11 @@ previously-scanned braced initializer.
         dip->variant.constant.ptr->explicit_cast_applied = TRUE;
       }  /* if */
       temp_expr->variant.init.source.type = type_cast_to;
+    } else if (is_auto_cast && temp_expr != NULL &&
+               is_operation_node(expr) &&
+               (node_operator_is(expr, eok_cast) ||
+                node_operator_is(expr, eok_bool_cast))) {
+      expr->is_auto_cast = TRUE;
     }  /* if */
     if (is_rvalue_reference_type(type_cast_to) &&
         !is_function_type(type_pointed_to(type_cast_to)) &&
@@ -31764,18 +31798,24 @@ have_result:
       dip = expr->variant.init.dynamic_init;
       if (is_auto_cast && dip->is_explicit_cast &&
           expr != orig_operand_expression) {
+        expr->is_auto_cast = TRUE;
         dip->is_auto_cast = TRUE;
         skip_constexpr_init_folding(dip)->is_auto_cast = TRUE;
       }  /* if */
+    } else if (is_auto_cast && expr != orig_operand_expression &&
+               is_operation_node(expr) &&
+               (node_operator_is(expr, eok_cast) ||
+                node_operator_is(expr, eok_bool_cast))) {
+      expr->is_auto_cast = TRUE;
     }  /* if */
   }  /* if */
   set_operand_position(result, start_position, &end_position, start_position);
-  record_cast_position_in_rescan_info(result,
-                                      orig_operand_expression,
-                                      csf_functional,
-                                      start_position,
-                                      &type_position,
-                                      type_cast_to);
+  record_cast_operand_info(result,
+                           orig_operand_expression,
+                           csf_functional,
+                           start_position,
+                           &type_position,
+                           type_cast_to);
   if (temp_init_node != NULL && temp_init_node->extra.rescan_info != NULL &&
       dip != NULL && dip->kind == (a_dynamic_init_kind)dik_constant) {
     /* An enk_temp_init node was created to represent this cast and it has
@@ -45432,6 +45472,13 @@ repeat_switch:
               goto handle_nullptr;
             }  /* if */
           }  /* if */
+          if (type_traits_helpers_enabled && next_token() == tok_lparen &&
+              check_type_transform_name() != tok_error) {
+            /* The name of a type transform intrinsic (e.g.,
+               __remove_pointer), which has now been promoted to a keyword:
+               This is the start of a functional-notation type conversion. */
+            goto type_start;
+          }  /* if */
 #if MICROSOFT_EXTENSIONS_ALLOWED
           if (microsoft_mode && cli_or_cx_enabled &&
               hdr == safe_cast_symbol_header) {
@@ -57816,7 +57863,8 @@ position.
   value_initialization(type, /*copy_init_context=*/FALSE,
                        /*generate_il=*/TRUE, diag_pos,
                        (a_routine**)NULL, &is_constant,
-                       &is->init_dip, &is->init_con, is, (a_boolean*)NULL);
+                       &is->init_dip, &is->init_con, is,
+                       /*fold_to_constant=*/TRUE, (a_boolean*)NULL);
   if (is->init_dip != NULL) {
     wrap_up_dynamic_init_full_expression(is->init_dip);
   }  /* if */

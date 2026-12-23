@@ -8591,8 +8591,14 @@ are done.
         }
         break;
       case enk_concept_id:
-        eq = same_entities(node1->variant.concept_id.concept_template,
-                           node2->variant.concept_id.concept_template) &&
+        /* When comparing across translation units, the correspondence of
+           the concept may not have been established yet, so use
+           corresponding_templates if same_entities fails. */
+        eq = (same_entities(node1->variant.concept_id.concept_template,
+                            node2->variant.concept_id.concept_template) ||
+              corresponding_templates(
+                               node1->variant.concept_id.concept_template,
+                               node2->variant.concept_id.concept_template)) &&
              equiv_template_arg_lists(node1->variant.concept_id.args,
                                       node2->variant.concept_id.args,
                                       (ETA_IS_NONREAL_MEMBER |
@@ -9355,7 +9361,9 @@ definition of the CC flags in il.h for more information.
         if (cp1->variant.designator.is_generic !=
                                          cp2->variant.designator.is_generic ||
             cp1->variant.designator.is_field_designator !=
-                                cp2->variant.designator.is_field_designator) {
+                                 cp2->variant.designator.is_field_designator ||
+            cp1->variant.designator.uses_direct_init_syntax !=
+                             cp2->variant.designator.uses_direct_init_syntax) {
           eq = FALSE;
         } else {
           if (cp1->variant.designator.is_generic) {
@@ -21477,6 +21485,10 @@ options is a set of substitution options.
              that preserves any incidental flags set on the operation, e.g.,
              compiler_generated. */
           expr_copy = copy_node(expr);
+#if CREATE_LEXICAL_TYPEREFS
+          /* The written destination can refer to the original scope. */
+          operation_type = skip_cast_type_typeref(operation_type);
+#endif /* CREATE_LEXICAL_TYPEREFS */
           set_node_operator(expr_copy, op, operation_type,
                             expr->is_lvalue, new_operand_1);
           copy_node_value_category(expr, expr_copy);
@@ -23868,6 +23880,16 @@ copied again.
   }  /* if */
   /* Copy the top node. */
   expr_copy = copy_node(expr);
+#if CREATE_LEXICAL_TYPEREFS
+  if ((options & (CE_COPYING_FROM_ONE_FUNC_TO_ANOTHER |
+                  CE_DOING_INLINING_OF_FUNCTION_CALL)) ||
+      (in_file_scope(expr_copy) && !in_file_scope(expr))) {
+    /* The written destination can refer to entities in the original scope. */
+    expr_copy->type = skip_cast_type_typeref(expr_copy->type);
+    expr_copy->orig_lvalue_type =
+                           skip_cast_type_typeref(expr_copy->orig_lvalue_type);
+  }  /* if */
+#endif /* CREATE_LEXICAL_TYPEREFS */
   if (options & (CE_COPYING_FOR_CONSTEXPR_FOLDING | CE_PRESERVE_RESCAN_INFO)) {
     expr_copy->extra.rescan_info = expr->extra.rescan_info;
     expr_copy->is_pack_expansion = expr->is_pack_expansion;
@@ -28890,8 +28912,8 @@ func_or_templ_scope scope can be NULL.
         (*il_scope)->depth_in_scope_stack != NO_SCOPE_DEPTH) {
       /* There is a corresponding scope stack entry: update the pointers block
          value. */
-      *pointers_block =
-           scope_stack[(*il_scope)->depth_in_scope_stack].assoc_pointers_block;
+      *pointers_block = assoc_pointers_block_of(
+                             &scope_stack[(*il_scope)->depth_in_scope_stack]);
     }  /* if */
   }  /* if */
   /* There should always be an IL scope at this point. */
@@ -28910,9 +28932,10 @@ pointers_block as an optimization if non-NULL).
 {
   if (il_scope->pragmas == NULL) {
     il_scope->pragmas = pp;
-  } else if (pointers_block == NULL) {
-    /* No scope stack entry, find the end of the pragma list.  Note that
-       the case where sp->pragmas is NULL is already tested above. */
+  } else if (pointers_block == NULL || pointers_block->last_pragma == NULL) {
+    /* No scope stack entry (or no recorded end of the list), find the end
+       of the pragma list.  Note that the case where sp->pragmas is NULL is
+       already tested above. */
     a_pragma_ptr end_of_list = il_scope->pragmas;
 
     while (end_of_list->next != NULL) {
@@ -28967,7 +28990,7 @@ appropriate scope on the scope stack (as specified by pragma_scope_depth).
   }  /* if */
 #endif /* DEBUG */
   append_pragma(scope_stack[pragma_scope_depth].il_scope,
-                scope_stack[pragma_scope_depth].assoc_pointers_block,
+                assoc_pointers_block_of(&scope_stack[pragma_scope_depth]),
                 pp);
   if (region_to_switch_back_to != NO_MEMORY_REGION_NUMBER) {
     switch_back_to_original_region(region_to_switch_back_to);
@@ -29118,6 +29141,42 @@ is bound to the il_entity).
                       "find_assoc_pragma: pragma not found");
   return assoc_pragma;
 }  /* find_assoc_pragma */
+
+#if EXPENSIVE_CHECKING
+
+a_boolean is_last_pragma_of_assoc_list(a_pragma_ptr     pp,
+                                       char             *entity_ptr,
+                                       an_il_entry_kind entity_kind,
+                                       a_scope_ptr      func_or_templ_scope)
+/*
+Return TRUE if pp is the last pragma on the list that find_assoc_pragma
+searches for pragmas bound to the IL entity described by entity_ptr and
+entity_kind (see find_assoc_pragma for the meaning of func_or_templ_scope).
+Unlike a search with find_assoc_pragma, this takes constant time when the
+list has a recorded end.
+*/
+{
+  a_source_correspondence_ptr scp = source_corresp_for_il_entry(entity_ptr,
+                                                                entity_kind);
+  a_scope_pointers_block_ptr  pointers_block;
+  a_scope_ptr                 il_scope;
+  a_pragma_ptr                last_pp;
+
+  find_scope_for_entity_pragmas(entity_ptr, entity_kind, scp,
+                                func_or_templ_scope,
+                                &il_scope, &pointers_block);
+  if (pointers_block != NULL && pointers_block->last_pragma != NULL) {
+    last_pp = pointers_block->last_pragma;
+  } else {
+    last_pp = il_scope->pragmas;
+    if (last_pp != NULL) {
+      while (last_pp->next != NULL) last_pp = last_pp->next;
+    }  /* if */
+  }  /* if */
+  return last_pp == pp;
+}  /* is_last_pragma_of_assoc_list */
+
+#endif /* EXPENSIVE_CHECKING */
 
 #if !STANDALONE_UTILITY_PROGRAM
 
@@ -34583,7 +34642,7 @@ it can be used by back ends.
     ref_type->variant.pointer.is_handle = TRUE;
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
   }  /* if */
-  ref_type->variant.pointer.type = dest_type;
+  ref_type->variant.pointer.type = skip_cast_type_typeref(dest_type);
 }  /* destination_type_for_reference_cast */
 
 

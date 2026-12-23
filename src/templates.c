@@ -8602,6 +8602,13 @@ expression context) rather than a declaration.
   /* Scan or rescan the declaration of the variable template or static
      data member. */
   scan_template_variable_declaration(tip, var_sym, decl_cache, &dps);
+#if THREAD_LOCAL_STORAGE_SPECIFIER_ALLOWED
+  if (is_var_templ_instance && (dps.decl_modifiers.flags & DM_THREAD) != 0) {
+    /* The rescan records "__thread" only in dps (unlike "thread_local", which
+       marks the variable directly), so apply it to the instance here. */
+    var_ptr->decl_modifiers |= DM_THREAD;
+  }  /* if */
+#endif /* THREAD_LOCAL_STORAGE_SPECIFIER_ALLOWED */
   if (dps.decltype_auto_specifier_seen) {
     var_ptr->declared_with_decltype_auto = TRUE;
   } else if (dps.auto_type_specifier_seen) {
@@ -8832,6 +8839,10 @@ expression context) rather than a declaration.
       check_for_missing_initializer(var_sym, var_ptr->type);
     }  /* if */
   }  /* if */
+  /* Check the initialization against the modifiers (e.g., a "__thread"
+     variable cannot be dynamically initialized).  This covers variable
+     template instances and static data members of class templates. */
+  check_variable_decl_modifiers(var_ptr, &dps);
 #if GNU_EXTENSIONS_ALLOWED && GNU_VISIBILITY_ATTRIBUTE_ALLOWED
   if (var_ptr->ELF_visibility == evk_unspecified) {
     var_ptr->ELF_visibility = proto_var->ELF_visibility;
@@ -9675,7 +9686,10 @@ that is not used in the result type of an alias) is dependent.
                                       &tpp, &tap);
     for (; tap != NULL; advance_to_next_template_arg(&tpp, &tap)) {
       if (!have_params || tpp->used_in_alias) {
-        result = template_arg_is_dependent(tap);
+        /* A pack expansion is a dependent template argument even if its
+           pattern is nondependent (N5050 [temp.dep.temp]/4). */
+        result = tap->pack_expansion_descr != NULL ||
+                 template_arg_is_dependent(tap);
         if (result) break;
       }  /* if */
     }  /* for */
@@ -9692,7 +9706,8 @@ that is not used in the result type of an alias) is dependent.
         for (; tap != NULL; advance_to_next_template_arg(&tpp, &tap)) {
           check_assertion(tpp != NULL);
           if (!tpp->used_in_alias) {
-            any_dependent_args = template_arg_is_dependent(tap);
+            any_dependent_args = tap->pack_expansion_descr != NULL ||
+                                 template_arg_is_dependent(tap);
             if (any_dependent_args) break;
           }  /* if */
         }  /* for */
@@ -19006,16 +19021,43 @@ a pointer over a reference type or creating an array of references.
           subst_fail(*copy_error);
         } else if (type->variant.typeref.is_dependent_type_operator &&
                    typeref_is_type_transforming_intrinsic(type)) {
-          /* Substitute the type and apply the type-transforming intrinsic. */
-          tp = copy_type_with_substitution(type->variant.typeref.type,
+          /* Substitute the operand as written (operator_type_arg) and apply
+             the type-transforming intrinsic.  The type of the typeref
+             already has the intrinsic applied as far as a dependent operand
+             allowed, so substituting that would apply it twice (wrong for,
+             e.g., __remove_pointer(T*)). */
+          a_type_ptr  operand = typeref_supp(type)->operator_type_arg;
+          tp = copy_type_with_substitution(operand,
                                            templ_arg_list, templ_param_list,
                                            source_pos, options, copy_error,
                                            ctws_state);
-          new_type = apply_type_transforming_intrinsic(
+          if (tp == operand) {
+            /* Nothing was substituted. */
+            new_type = type;
+          } else {
+            if (is_template_param_type(tp)) {
+              new_type = tp;
+            } else {
+              new_type = apply_type_transforming_intrinsic(
                                         tp,
                                         type->variant.typeref.kind,
                                         (a_source_position_ptr)NULL,
                                         /*diagnostic_should_be_issued=*/FALSE);
+            }  /* if */
+            if (!is_error_type(new_type) && is_template_dependent_type(tp)) {
+              /* The operand is still dependent (partial substitution, e.g.,
+                 of a friend template when its enclosing class template is
+                 instantiated).  Keep the dependent operator, in the form
+                 scan_type_returning_type_trait_operator builds, so that the
+                 intrinsic is applied once the operand is substituted. */
+              a_type_ptr  ut_type = alloc_type(tk_typeref);
+              ut_type->variant.typeref.kind = type->variant.typeref.kind;
+              ut_type->variant.typeref.type = new_type;
+              ut_type->variant.typeref.is_dependent_type_operator = TRUE;
+              typeref_supp(ut_type)->operator_type_arg = tp;
+              new_type = ut_type;
+            }  /* if */
+          }  /* if */
           if (is_error_type(new_type)) {
             subst_fail(*copy_error);
           }  /* if */
@@ -24311,12 +24353,18 @@ old_list can match zero or more parameters from new_list.
              either. */
           err = !(new_constraint == NULL && old_constraint == NULL);
         } else {
-          /* Compare the concept template and its arguments. */
+          /* Compare the concept template and its arguments.  When
+             comparing across translation units, the correspondence of the
+             concept may not have been established yet (e.g., if it is
+             declared in an enclosing namespace), so use
+             corresponding_templates if same_entities fails. */
+          a_template_ptr  new_concept, old_concept;
           check_assertion(new_constraint->kind == enk_concept_id &&
                           old_constraint->kind == enk_concept_id);
-          err = !same_entities(
-                       new_constraint->variant.concept_id.concept_template,
-                       old_constraint->variant.concept_id.concept_template) ||
+          new_concept = new_constraint->variant.concept_id.concept_template;
+          old_concept = old_constraint->variant.concept_id.concept_template;
+          err = !(same_entities(new_concept, old_concept) ||
+                  corresponding_templates(new_concept, old_concept)) ||
                 !equiv_template_arg_lists(
                                       new_constraint->variant.concept_id.args,
                                       old_constraint->variant.concept_id.args,
@@ -36237,6 +36285,13 @@ that follows.
 #endif /* GENERATE_SOURCE_SEQUENCE_LISTS */
         check_assertion(vp != NULL);
         vp->is_specialized = TRUE;
+#if THREAD_LOCAL_STORAGE_SPECIFIER_ALLOWED
+        if (dps->first_decl && symbol_is(sym, sk_variable)) {
+          /* The specialization does not inherit "__thread" from the
+             generated declaration of the instance. */
+          vp->decl_modifiers &= ~DM_THREAD;
+        }  /* if */
+#endif /* THREAD_LOCAL_STORAGE_SPECIFIER_ALLOWED */
         if (dps->in_class_scope) {
           vp->is_in_class_specialization = TRUE;
         }  /* if */

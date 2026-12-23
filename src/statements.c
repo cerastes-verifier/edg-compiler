@@ -9828,6 +9828,14 @@ expr_statement:
     marked_as_gnu_extension = FALSE;
     goto rescan_statement;
   }  /* if */
+  if (struct_stmt_stack_top().p_start_pos == &start_pos) {
+    /* No statement was added to the IL for what was just scanned (e.g.,
+       because of an error, as for a break statement that is not in a loop
+       or switch), so the start position recorded above was not used and
+       cleared by add_statement.  It must not be applied to the next
+       statement, and it points to a local variable of this routine. */
+    struct_stmt_stack_top().p_start_pos = NULL;
+  }  /* if */
 
   db_exit();
 }  /* statement */
@@ -10152,6 +10160,11 @@ is being parsed within the context of the __extension__ keyword.
         /* Scan a statement. */
         any_statements = TRUE;
         statement(/*is_dependent_statement=*/FALSE, marked_as_gnu_extension);
+      }  /* if */
+      if (struct_stmt_stack_top().p_start_pos == &gnu_extension_pos) {
+        /* Likewise, the position of an __extension__ keyword that was not
+           used must not be applied to the next statement. */
+        struct_stmt_stack_top().p_start_pos = NULL;
       }  /* if */
       if (spec_only_ap != NULL) {
         spec_only_diagnosed = finish_spec_only_statement(spec_only_ap,

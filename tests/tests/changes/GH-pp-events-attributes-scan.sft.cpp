@@ -2,8 +2,8 @@
 //options_all:--c++20 --clang_version=210108 --no_defer_parse_function_templates --list_preprocessing_events
 //remark:[GH #?] Attribute events: however the attribute is scanned
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
+//require:FUNCTION_PROTOTYPE_INSTANTIATION_DEFERRAL_ALLOWED 1
 // 12/23/26  [GH #?]
-//
 // An attribute that is not registered raises its event however it is scanned: in a macro, in a template body, with
 // the diagnostics suppressed (a lambda in a requires-expression is scanned twice), with its diagnostic suppressed
 // by a pragma, from a system header (the program that reads the events decides by the file), and by a "using"

@@ -1,0 +1,24 @@
+[GH #?]
+An option that shows every token boundary of an expansion in the preprocessing
+output (--separate_pp_tokens)
+
+Preprocessing output separates two tokens that an expansion brings together by
+a blank only when the two characters on the two sides could form one token.
+That test does not know every case:
+
+  #define ID(x) x
+  ID(sizeof)ID(\u00e9)     // "sizeof\u00e9", one identifier when read again.
+
+A letter written in UTF-8 is treated the same way, as are a number before a
+character literal, a "##" that gives no token from "/" and "/" (the output is a
+comment), and others.
+
+With --separate_pp_tokens, white space separates any two tokens whose boundary
+comes from a macro expansion or from its end, including the end of one line
+and the start of the next when they are joined.  Two characters that a "##"
+brings together that start a comment or a trigraph (and give no token) are
+separated as well.  A "\" token that ends a line of the output is an error,
+since no white space can stop it from being a line splice.  The option cannot
+be used with --no_token_separators_in_pp_output, with K&R (pcc) preprocessing
+or with the traditional Microsoft preprocessor.  Without the option nothing
+changes.  The macro EDG_SEPARATE_PP_TOKENS is defined.

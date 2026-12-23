@@ -5786,6 +5786,10 @@ routine should be called only if generate_pp_output is TRUE.
   a_boolean                              token_start;
   an_orig_line_modif_ptr                 next_raw_string_modif;
   Small_dyn_array<a_bad_unicode_char, 3> bad_chars_in_line;
+  a_boolean                              after_white_space;
+  a_const_char                           *backslash_loc = NULL;
+  a_boolean                              line_ends_in_backslash = FALSE;
+  a_source_position                      backslash_pos;
 
 #if UNICODE_SOURCE_SUPPORTED
   /* Determine whether the Unicode encoding of the current file matches the
@@ -5871,6 +5875,25 @@ routine should be called only if generate_pp_output is TRUE.
 #if LE_ESCAPE != 0
  #error -- LE_ESCAPE expected to be zero
 #endif /* LE_ESCAPE != 0 */
+      if (separate_pp_tokens) {
+        a_const_char *p_end = start_loc + strlen(start_loc);
+
+        /* A line that continues an incomplete line of output starts a new
+           token. */
+        if (!prev_pp_output_line_was_complete) putc(' ', f_pp_output);
+        /* White space after a backslash does not stop a line splice. */
+        while (p_end > start_loc && (p_end[-1] == ' ' || p_end[-1] == '\t')) {
+          p_end--;
+        }  /* while */
+        if (p_end > start_loc ? p_end[-1] == '\\'
+                              : pp_output_ends_in_backslash) {
+          line_ends_in_backslash = TRUE;
+          conv_line_loc_to_source_pos(p_end > start_loc ? p_end - 1
+                                                        : start_loc,
+                                      &backslash_pos);
+        }  /* if */
+        pp_output_ends_in_backslash = FALSE;
+      }  /* if */
       if (fputs(start_loc, f_pp_output) == EOF) {
         /* Error in writing the pp output file.  This check is done on 
            most lines and supplements the check done when the file is closed.
@@ -5905,7 +5928,10 @@ routine should be called only if generate_pp_output is TRUE.
       }  /* if */
       prev_ch = '\n';
       prev_prev_ch = '\0';
-      token_start = FALSE;
+      /* With --separate_pp_tokens, a line that continues an incomplete line
+         of output starts a new token. */
+      token_start = separate_pp_tokens && !prev_pp_output_line_was_complete;
+      after_white_space = !token_start;
       for (;;) {
         /* Fetch the next character, stepping into and out of macro
            expansions. */
@@ -5957,12 +5983,15 @@ routine should be called only if generate_pp_output is TRUE.
                next_raw_string_modif = next_raw_string_modif->next) {}
           /* Suppress inter-token spaces within raw string literals. */
           prev_ch = '\n';
+          after_white_space = FALSE;
+          pp_output_ends_in_backslash = FALSE;
         } else if (ch == ATTENTION_MARKER &&
                    has_nested_source_line_modif(loc_in_line)) {
           /* Attention marker.  Find the associated source line modification
              and process it. */
           walk_into_insertion(slmp, ins_slmp, loc_in_line);
-          if (loc_in_line[0] == LE_ESCAPE &&
+          if (!separate_pp_tokens &&
+              loc_in_line[0] == LE_ESCAPE &&
               (loc_in_line[1] == LE_INERT_MACRO ||
                loc_in_line[1] == LE_TEMPORARILY_INERT_MACRO)) {
             /* If the insertion starts with an inert macro indication, do not
@@ -5975,6 +6004,8 @@ routine should be called only if generate_pp_output is TRUE.
         } else if (ch == LE_ESCAPE) {
           /* Lexical escape. */
           ch = loc_in_line[1];
+          /* Every lexical escape ends a token. */
+          if (separate_pp_tokens) token_start = TRUE;
           if (ch == LE_END_OF_TOKEN) {
             /* Do not output end-of-token markers. */
             token_start = TRUE;
@@ -5996,8 +6027,16 @@ routine should be called only if generate_pp_output is TRUE.
             token_start = TRUE;
           } else if (ch == LE_NEWLINE) {
             /* Newline character. */
+            if (pp_output_ends_in_backslash) {
+              line_ends_in_backslash = TRUE;
+              conv_line_loc_to_source_pos(backslash_loc != NULL ? backslash_loc
+                                                                : loc_in_line,
+                                          &backslash_pos);
+              pp_output_ends_in_backslash = FALSE;
+            }  /* if */
             putc('\n', f_pp_output);
             prev_ch = '\n';
+            after_white_space = TRUE;
             /* Count newlines.  This is done inside the loop because there are
                cases where no newline is output (two lines are joined in the
                output), and cases where one line has two newlines, and we
@@ -6019,6 +6058,7 @@ routine should be called only if generate_pp_output is TRUE.
             /* Null (zero) character in line. */
             putc('\0', f_pp_output);
             prev_ch = '\0';
+            after_white_space = FALSE;
             loc_in_line += LE_ESCAPE_LEN;
           } else if (ch == LE_COMMA_FROM_ARGUMENT ||
                      ch == LE_RAW_OR_EXPANDED_ARGUMENT ||
@@ -6051,11 +6091,26 @@ routine should be called only if generate_pp_output is TRUE.
              lexical escape; see above for details. */
           putc('\n', f_pp_output);
           prev_ch = '\n';
+          after_white_space = TRUE;
+          pp_output_ends_in_backslash = FALSE;
           prev_pp_output_line_was_complete = TRUE;
           ++next_seq_in_pp_output;
           ++loc_in_line;
         } else {
           /* Normal character. */
+          if (separate_pp_tokens && token_start) {
+            /* A boundary that comes from a modification of the line is shown
+               by white space, whatever the characters on the two sides
+               are.  (A #include directive that is passed to the output is
+               the exception: the characters of its header name are not
+               separate tokens.) */
+            if (!after_white_space && ch != ' ' && ch != '\t' &&
+                !(no_token_separators_in_this_line_of_pp_output &&
+                  !do_not_put_curr_line_in_pp_output)) {
+              putc(' ', f_pp_output);
+            }  /* if */
+            token_start = FALSE;
+          }  /* if */
 #if MULTIBYTE_CHARS_IN_SOURCE_SUPPORTED
           if (remaining_mbc_len > 0) {
             /* A character after the first in a multibyte character.  No
@@ -6163,6 +6218,11 @@ routine should be called only if generate_pp_output is TRUE.
           /* Output the character.  It will be set to '\0' if the needed
              characters were output above. */
           if (ch != '\0') putc(ch, f_pp_output);
+          after_white_space = ch == ' ' || ch == '\t';
+          if (separate_pp_tokens && !after_white_space) {
+            pp_output_ends_in_backslash = ch == '\\';
+            if (pp_output_ends_in_backslash) backslash_loc = loc_in_line;
+          }  /* if */
           prev_pp_output_line_was_complete = FALSE;
           loc_in_line++;
         }  /* if */
@@ -6179,6 +6239,9 @@ routine should be called only if generate_pp_output is TRUE.
       pos_warning(ec_bad_unicode_char_in_pp_output,
                   &bad_ch.pos, num_buff.as_temp_characters());
     }  /* for */
+    if (line_ends_in_backslash) {
+      pos_error(ec_pp_output_line_ends_in_backslash, &backslash_pos);
+    }  /* if */
   }  /* if */
 }  /* gen_pp_output_for_curr_line */
 

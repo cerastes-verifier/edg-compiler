@@ -4280,6 +4280,18 @@ EXTERN_THREAD a_boolean
 EXTERN_THREAD a_boolean
 		no_token_separators_in_this_line_of_pp_output;
 
+/*
+The --separate_pp_tokens option: preprocessing output has white space between
+any two tokens whose boundary comes from a macro expansion or from its end,
+whatever the characters on the two sides are, so that reading the output again
+gives the tokens that the front end read.  An embedding program can test the
+macro to see whether the option exists.
+*/
+#define EDG_SEPARATE_PP_TOKENS 1
+
+EXTERN_THREAD a_boolean
+		separate_pp_tokens;
+
 EXTERN_THREAD a_preinclude_file_ptr
 		next_preinclude_file;
 			/* The next preinclude file to be processed in either

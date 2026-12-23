@@ -5226,7 +5226,12 @@ function template is a first declaration when the instance that it declares
 has not been referenced before, and a redeclaration when it has; an explicit
 specialization of a member of a class template is a redeclaration of the
 member that the class declared.  A specialization of a template that has the
-attribute has it as well and can repeat it.  In GNU emulation, each version of
+attribute has it as well and can repeat it.  A declaration that does not match
+an earlier declaration of the function is not the first one either, in the
+modes in which that is only a warning and the front end makes a second routine
+for it: a declaration of a builtin function with another type, and in
+Microsoft bugs mode a second definition of an ``extern "C"`` function in
+another namespace.  In GNU emulation, each version of
 a function with several ``target`` attributes is a routine of its own, and a
 version at namespace scope after the first cannot have the attribute.
 

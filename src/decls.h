@@ -1077,6 +1077,14 @@ typedef struct a_decl_parse_state {
 			   attributes from it (RAF_MUST_MATCH), so the later
 			   declarators get their registered attributes from
 			   this list. */
+  a_routine_ptr
+		unmatched_routine;
+			/* If this declaration of a function did not match an
+			   earlier declaration of it, and a routine of its own
+			   was made for it (with a warning only, in some modes),
+			   the routine of the earlier declaration; NULL
+			   otherwise.  See RAF_FIRST_DECLARATION in
+			   attribute.h. */
   a_bit_field	first_decl:1;
 			/* TRUE if this is the first declaration of a variable
 			   or function. */

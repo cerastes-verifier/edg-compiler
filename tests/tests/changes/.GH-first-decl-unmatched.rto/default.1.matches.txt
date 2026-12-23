@@ -1,0 +1,8 @@
+Matches for "(line 15: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 20: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 15: error: attribute "edg::r_first" did not appear on original declaration
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->

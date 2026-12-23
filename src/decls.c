@@ -316,6 +316,7 @@ be restored).
   dps->has_direct_initializer = FALSE;
   dps->first_decl = FALSE;
   dps->declares_new_routine = FALSE;
+  dps->unmatched_routine = NULL;
   dps->first_decl_of_predeclared_entity = FALSE;
   dps->inline_on_earlier_decl = FALSE;
   dps->override_okay = FALSE;
@@ -793,6 +794,7 @@ be unnamed).
          be added by a later one, whichever branch below the routine takes. */
       check_first_declaration_attributes((a_routine_ptr)entity,
                                          (a_boolean)dps->declares_new_routine,
+                                         dps->unmatched_routine,
                                          dps->id_attributes,
                                          dps->prefix_attributes);
     }  /* if */
@@ -5206,6 +5208,8 @@ created; the caller must set it.
             an_error_severity sev = microsoft_bugs ? es_warning : es_error;
 
             issue_redef_diag(&locator->source_position, rout_sym, sev);
+            /* A routine of its own, but not a new function. */
+            dps->unmatched_routine = *routine_ptr;
             *routine_ptr = NULL;
             ext_sym->variant.extern_symbol_descr->variant.routine.ptr = NULL;
           } else {
@@ -10256,6 +10260,12 @@ skip_overloading:;
     /* There is a linked symbol, but it is not compatible with the new
        declaration or the new declaration is a redefinition.  Force a
        new symbol and a new IL entry. */
+    if (linked_symbol != NULL &&
+        (linked_symbol->kind == (a_symbol_kind)sk_routine ||
+         linked_symbol->kind == (a_symbol_kind)sk_member_function)) {
+      /* The new entry is not a new function. */
+      dps->unmatched_routine = linked_symbol->variant.routine.ptr;
+    }  /* if */
     sym = NULL;
     linked_symbol = idlb.linked_symbol = NULL;
     routine_ptr = NULL;

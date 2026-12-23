@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=4 --c23 --gnu_version=150000 Test_name.c
+"Test_name.c", line 18: warning: declaration hides built-in function "__builtin_abs"
+  [[edg::r_first]] long __builtin_abs(long);
+                        ^
+
+"Test_name.c", line 18: error: attribute "edg::r_first" did not appear on original declaration
+  [[edg::r_first]] long __builtin_abs(long);
+    ^
+
+1 error detected in the compilation of "Test_name.c".

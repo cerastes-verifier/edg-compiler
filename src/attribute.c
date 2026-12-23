@@ -4831,12 +4831,15 @@ registration reg.
 
 void check_first_declaration_attributes(a_routine_ptr     rp,
                                         a_boolean         declares_new_routine,
+                                        a_routine_ptr     unmatched_routine,
                                         an_attribute_ptr  id_attrs,
                                         an_attribute_ptr  prefix_attrs)
 /*
 A declaration of the routine rp has the attributes id_attrs and prefix_attrs,
 which are about to be attached to rp.  declares_new_routine is TRUE if nothing
-declared rp before.  If this is not the first declaration of the function of
+declared rp before; unmatched_routine is NULL, or the routine of an earlier
+declaration of the function that this one did not match, so that rp was made
+for it.  If this is not the first declaration of the function of
 rp, a registered attribute among them with the flag RAF_FIRST_DECLARATION that
 the function does not have is an error (see attribute.h): the attribute is made
 unrecognized, so that it is not attached to rp as that attribute.  An
@@ -4857,6 +4860,12 @@ template it is an instance of) may be repeated.
             find_registered_attribute(ap->namespace_name, ap->name, &nsp);
         a_boolean                           other_exists, other_has_it;
         find_other_c_routines(rp, reg, &other_exists, &other_has_it);
+        if (unmatched_routine != NULL) {
+          other_exists = TRUE;
+          if (routine_has_registered_attribute(unmatched_routine, reg)) {
+            other_has_it = TRUE;
+          }  /* if */
+        }  /* if */
         if ((!declares_new_routine || other_exists) && !other_has_it &&
             !routine_has_registered_attribute(rp, reg)) {
           pos_st_error(ec_attr_must_also_appear_in_first_declaration,

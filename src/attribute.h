@@ -503,7 +503,9 @@ Flag values that describe a registered attribute.
 	   includes the first written declaration of a function that the front
 	   end declared itself (implicitly, or predeclared, referenced or not)
 	   and an explicit specialization of a function template whose instance
-	   was referenced before. */
+	   was referenced before.  So is a declaration that does not match an
+	   earlier one and for which, in the modes that only warn, a second
+	   routine is made. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -683,6 +685,7 @@ extern void check_typedef_function_type_attributes(
 extern void check_first_declaration_attributes(
                                           a_routine_ptr     rp,
                                           a_boolean         declares_new_routine,
+                                          a_routine_ptr     unmatched_routine,
                                           an_attribute_ptr  id_attrs,
                                           an_attribute_ptr  prefix_attrs);
 

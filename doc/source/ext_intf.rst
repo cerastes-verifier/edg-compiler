@@ -5235,6 +5235,20 @@ another namespace.  In GNU emulation, each version of
 a function with several ``target`` attributes is a routine of its own, and a
 version at namespace scope after the first cannot have the attribute.
 
+A declaration or a use in the body of a function template is where the body is
+scanned, which is not always where it is written.  In GNU and clang modes the
+body is by default scanned only where the template is instantiated (that of a
+variadic template is scanned at its definition), so that a declaration with the
+attribute after the definition of the template and before its instantiation is
+accepted.  The function cannot have been evaluated by then: nothing in a body
+that has not been scanned is evaluated or referenced, and an instantiation that
+comes earlier (because a constant expression needs it, for example) scans the
+body, so that the later declaration is the error.  A body that is scanned after
+the declaration with the attribute sees it.  For the same reason a declaration
+with the attribute at block scope in a template body is the error, although it
+is written first, when a declaration without it has been scanned before the
+template is instantiated.
+
 An attribute with the flag ``RAF_NO_CONSTANT_EVALUATION`` (in addition to
 ``RAF_ENTITY_ATTACHED``) makes the front end refuse to evaluate a call of a
 function that has it, on any of its declarations (and of the instances of a

@@ -1,0 +1,8 @@
+Matches for "(line 19: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 24: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 30: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 35: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 43: error: attribute\s+"edg::r_first_noconst"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 48: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 53: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 19: error: attribute "edg::r_first_noconst" did not appear on original declaration
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->

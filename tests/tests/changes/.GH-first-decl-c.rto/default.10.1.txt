@@ -1,0 +1,14 @@
+fe_only -DTEST_NUMBER=10 --c17 --clang_version=210108 Test_name.c
+"Test_name.c", line 21: warning: function "f" declared implicitly
+  void g(void) { f(); }
+                 ^
+
+"Test_name.c", line 22: warning: declaration is incompatible with previous "f" (declared implicitly)
+  [[edg::r_first]] void f(void) {}
+                        ^
+
+"Test_name.c", line 22: error: attribute "edg::r_first" did not appear on original declaration
+  [[edg::r_first]] void f(void) {}
+    ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,8 +1,8 @@
 //type:fn
-//options:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000
+//options:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c17 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000:--c23 --gnu_version=150000:--c17 --clang_version=210108:--c17 --clang_version=210108:--c17 --clang_version=210108:--c17 --clang_version=210108:--c23 --clang_version=210108:--c23 --clang_version=210108:--c17 --clang_version=210108:--c23 --clang_version=210108
 //remark:[GH #?] A registered attribute that has to be on the first declaration of a function (RAF_FIRST_DECLARATION)
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
-//cases:8
+//cases:16
 //match_regex:(line 18: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 22: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 26: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration|line 30: error: attribute\s+"edg::r_first"\s+did\s+not\s+appear\s+on\s+original\s+declaration)
 //match_regex:^1 error detected
 // 12/23/26  [GH #?]
@@ -10,7 +10,7 @@
 // The attribute that has to be on the first declaration of a function (see
 // GH-first-decl) in C: a call that declares the function implicitly, a
 // function that the front end predeclares, old-style definitions, and
-// block-scope declarations come before the attribute.
+// block-scope declarations come before the attribute.  (Case 15 is C17.)
 #define CASE ((TEST_NUMBER - 1) % 4 + 1)
 #if CASE == 1
 // A function declared implicitly by a call.

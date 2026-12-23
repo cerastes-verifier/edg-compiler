@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=2 --c++20 Test_name.c
+"Test_name.c", line 24: error: attribute "edg::r_first_noconst" did not appear on original declaration
+  void g() { int f = 0; { [[edg::r_first_noconst]] extern constexpr int f(); } (void)f; }
+                            ^
+
+"Test_name.c", line 24: warning: variable "f" was set but never used
+  void g() { int f = 0; { [[edg::r_first_noconst]] extern constexpr int f(); } (void)f; }
+                 ^
+
+1 error detected in the compilation of "Test_name.c".

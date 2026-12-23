@@ -1,8 +1,8 @@
 //type:fp
-//options:--c17 --gnu_version=150000:--c23 --gnu_version=150000
+//options:--c17 --gnu_version=150000:--c23 --gnu_version=150000:--c17 --clang_version=210108:--c17 --clang_version=210108
 //remark:[GH #?] A registered attribute that has to be on the first declaration of a function (RAF_FIRST_DECLARATION)
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
-//cases:2
+//cases:4
 //match_regex:\A(?![\s\S]*error)
 // 12/23/26  [GH #?]
 //

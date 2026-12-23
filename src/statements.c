@@ -9052,12 +9052,14 @@ Scan a default case label definition.  The syntax is:
 }  /* default_label */
 
 
-static void label_definition(void)
+static a_boolean label_definition(void)
 /*
 Scan and process a label definition.  (The current token is a label name and
-it is followed by a colon.)
+it is followed by a colon.)  Return TRUE if GNU attributes follow the colon:
+they are taken for the label here.
 */
 {
+  a_boolean                      attributes_after_colon = FALSE;
   a_label_ptr                    label;
   a_struct_stmt_stack_entry_ptr  sssep = &struct_stmt_stack[depth_stmt_stack];
   an_attribute_ptr               attributes = sssep->prefix_attributes;
@@ -9146,12 +9148,14 @@ it is followed by a colon.)
   (void)get_token();
 #if GNU_EXTENSIONS_ALLOWED
   if (gnu_attributes_enabled && curr_token == tok_attribute) {
+    attributes_after_colon = TRUE;
     *f_last_attribute_link(&attributes) = scan_gnu_attribute_groups(al_label);
   }  /* if */
 #endif /* GNU_EXTENSIONS_ALLOWED */
   if (attributes != NULL) {
     attach_attributes(attributes, (char*)label, iek_label);
   }  /* if */
+  return attributes_after_colon;
 }  /* label_definition */
 
 #if UPC_EXTENSIONS_ALLOWED
@@ -9395,7 +9399,8 @@ body of one (a local class's member, a lambda in a function).
 
 
 static a_boolean spec_only_null_statement(a_boolean is_dependent_statement,
-                                          a_boolean marked_as_gnu_extension)
+                                          a_boolean marked_as_gnu_extension,
+                                          a_boolean after_label_attribute)
 /*
 The current token is the semicolon of a null statement.  If an attribute with
 spec-only code (see attribute.c) is on it, queue the code to be scanned as the
@@ -9405,13 +9410,17 @@ return TRUE.  Otherwise return FALSE.  (A second attribute with spec-only code
 on the statement is diagnosed, and so is anything else that the statement
 carries: see check_spec_only_stands_alone; marked_as_gnu_extension is TRUE if
 the statement was preceded by "__extension__".  A label before the statement
-is not on it.)
+is not on it.  after_label_attribute is TRUE if GNU attributes stand between
+the colon of a label and the statement: in C++ another compiler, which reads no
+statement there, can apply them to the declaration that follows, so they are
+diagnosed as well.)
 */
 {
   a_boolean         result = FALSE;
   a_token_cache     *cache = NULL, *other_cache = NULL;
   a_seq_number      first_seq = 0, other_first_seq = 0;
-  a_boolean         other_prefix = marked_as_gnu_extension;
+  a_boolean         other_prefix = marked_as_gnu_extension ||
+                                   (after_label_attribute && !C_mode());
   an_attribute_ptr  ap = extract_spec_only_attribute(
                               &struct_stmt_stack_top().prefix_attributes,
                               &cache, &first_seq, &other_prefix);
@@ -9456,6 +9465,7 @@ this statement was preceded by the GNU keyword __extension__.
 */
 {
   a_boolean          prev_was_label = FALSE;
+  a_boolean          label_attribute, after_label_attribute = FALSE;
   a_boolean          get_another_statement;
   a_boolean          can_appear_in_constexpr_body = relaxed_constexpr_enabled;
   an_error_severity  in_constexpr_body_sev = es_error;
@@ -9488,6 +9498,7 @@ rescan_statement:
     struct_stmt_stack_top().prefix_attributes = scan_attributes(al_prefix);
   }  /* if */
   get_another_statement = FALSE;
+  label_attribute = FALSE;
   /* Move cached #pragma declarations (if any) to the current scope stack
      entry so they can be examined and acted upon in subsequent processing.
      If we have already scanned a label, any pragmas between the label and
@@ -9503,7 +9514,8 @@ rescan_statement:
     case tok_semicolon:
       /* Empty statement (part of expression-statement, 3.6.3). */
       if (!spec_only_null_statement(is_dependent_statement,
-                                    marked_as_gnu_extension)) {
+                                    marked_as_gnu_extension,
+                                    after_label_attribute)) {
         empty_statement(/*compiler_generated=*/FALSE);
       }  /* if */
       can_appear_in_constexpr_body = TRUE;
@@ -9650,7 +9662,7 @@ default_label_case:
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
           /* Do not insert code here. */
           {
-            label_definition();
+            label_attribute = label_definition();
             prev_was_label = TRUE;
             get_another_statement = TRUE;
             break;
@@ -9837,6 +9849,9 @@ expr_statement:
   /* Loop if we just got a label and not an actual statement. */
   if (get_another_statement) {
     marked_as_gnu_extension = FALSE;
+    /* Only the label just scanned: an attribute before another label stays
+       before that label without the statement too. */
+    after_label_attribute = label_attribute;
     goto rescan_statement;
   }  /* if */
   if (struct_stmt_stack_top().p_start_pos == &start_pos) {

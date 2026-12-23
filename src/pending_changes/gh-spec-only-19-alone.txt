@@ -20,7 +20,9 @@ forms, in C as in C++.
 
 An empty attribute list ("[[]]" or a trailing comma) and the "using" prefix of
 a list are no attribute and stay accepted, and so does a label or case label
-before the null statement: the attributes of a label are the label's.  A
+before the null statement: the attributes of a label are the label's.  In C++ a
+GNU attribute between the colon of a label and the null statement is an error
+(without the statement it can apply to the next declaration).  A
 braced linkage specification stays accepted.  An attribute that is not
 recognized is also diagnosed where the front end does not record it
 (record_unrecognized_attributes FALSE).

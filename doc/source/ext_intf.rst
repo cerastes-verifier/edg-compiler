@@ -5520,7 +5520,11 @@ of the extra tokens).  The code cannot start with an attribute, here and at file
 attributes in front of a statement are scanned apart from the attribute that
 marks it).  The statement carries nothing else, as the attribute-declaration
 (an error): a label or case label in front of it is not on the statement, and
-the attributes of a label are the label's.  The attribute is not
+the attributes of a label are the label's.  In C++ a GNU attribute between the
+colon of a label and the statement is an error too: another compiler, which
+reads no statement there, can apply it to the declaration that follows
+(``L: __attribute__((unused)) ;`` with its own semicolon stays the label's).
+The attribute is not
 spec-only code where it is the body of ``if``, ``else``, a loop (its code would
 be the body to another compiler: an error that the code cannot be the body of a
 statement), in the initialization statement of ``for``, on a statement that is

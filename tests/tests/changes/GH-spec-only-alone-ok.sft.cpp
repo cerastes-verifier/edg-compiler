@@ -41,7 +41,9 @@ void stmts(int n) {
   [[maybe_unused]] int after_stmt = n;
 L1: [[edg::r_ghost(int b8 = 8)]];
   [[maybe_unused]] L2: [[edg::r_ghost(int b9 = 9)]];
-L3: __attribute__((unused)) [[edg::r_ghost(int b10 = 10)]];
+  /* With its own ";", the attribute after a label is the label's. */
+L3: __attribute__((unused)) ;
+  [[edg::r_ghost(int b10 = 10)]];
   switch (n) {
   case 1:
     [[edg::r_ghost(int b11 = 11)]];

@@ -31,7 +31,6 @@ expr.c -- Expression scanning routines.
 #include "interpret.h"
 #include "layout.h"
 #include "ifc_modules.h"
-#include "preproc.h"
 #if MICROSOFT_EXTENSIONS_ALLOWED
 /* The Microsoft-specific predefined identifier __FUNCDNAME__ refers to the
    mangled name of the current function.  Hence, we may need access to the
@@ -45523,17 +45522,6 @@ handle_nullptr:
                                  &pos_curr_token, temp_text_buffer);
         }  /* if */
         const_for_curr_token.from_undefined_preproc_id = FALSE;
-      }  /* if */
-      /* A literal of a preprocessing expression that does not fit its type
-         (which some modes accept without a diagnostic) is a value that is
-         silently read as another one. */
-      if (in_pp_if_expression && curr_token == tok_int_constant &&
-          curr_expr_is_evaluated() &&
-          constant_is(&const_for_curr_token, ck_integer) &&
-          !integer_constant_in_range_for_type(&const_for_curr_token,
-                                              &const_for_curr_token,
-                                              const_for_curr_token.type)) {
-        diagnose_pp_value_wraps(&pos_curr_token);
       }  /* if */
       make_constant_operand(&const_for_curr_token, &local_result);
 #if EXTRA_SOURCE_POSITIONS_IN_IL

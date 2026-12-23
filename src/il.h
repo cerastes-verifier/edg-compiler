@@ -2026,6 +2026,7 @@ extern a_boolean set_attribute_expr_substitution(a_boolean  active);
 extern a_boolean set_attribute_expr_lambda_deferral(a_boolean  deferred);
 extern a_boolean in_attribute_lambda_rescan(a_boolean  *in_body);
 extern void note_attribute_lambda_rescan_error(void);
+extern void refuse_in_attribute_lambda_rescan(void);
 
 /* The scan of an argument of a registered attribute (see
    enter_registered_attribute_argument). */

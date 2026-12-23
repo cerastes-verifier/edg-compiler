@@ -4252,6 +4252,7 @@ an error if a default argument expression is encountered.
               ptp->default_arg_appeared_in_class_definition = TRUE;
             }  /* if */
             func_info->any_default_args = TRUE;
+            refuse_in_attribute_lambda_rescan();
           }  /* if */
         }  /* if */
         if (!disallow_default_args && !default_arg_allowed_on_curr_param) {

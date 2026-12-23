@@ -20793,6 +20793,26 @@ substitution of an attribute (see scan_lambda_expression).
 }  /* in_requires_expression_of_templated_attribute_argument */
 
 
+void refuse_in_attribute_lambda_rescan(void)
+/*
+Called where a class or an enumeration is defined and where a default argument
+is declared: if this happens in a lambda that is being scanned again for the
+expression of a registered attribute, the substitution of the attribute fails.
+The lambda is scanned in a template declaration scope, so what a template
+leaves to its instantiation is left undone in the copy: the default member
+initializers of a local class are lost, the value of an enumerator stays
+dependent, and a default argument is not converted to the type of its
+parameter.
+*/
+{
+  a_boolean  in_body;
+
+  if (in_attribute_lambda_rescan(&in_body)) {
+    note_attribute_lambda_rescan_error();
+  }  /* if */
+}  /* refuse_in_attribute_lambda_rescan */
+
+
 static a_boolean lambda_declaration_contains_error(a_lambda_ptr lambda)
 /*
 Return TRUE if the return type or the type of a parameter of the call operator

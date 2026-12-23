@@ -33523,6 +33523,7 @@ classes.
   a_type_list_entry_ptr           *classes_that_may_need_fixups;
 
   db_enter(3, "scan_class_definition");
+  refuse_in_attribute_lambda_rescan();
   if (dps != NULL) {
     /* A class definition cannot be followed by an abbreviated function
        template declarator. */

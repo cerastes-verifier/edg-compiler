@@ -5870,6 +5870,7 @@ is updated to reflect relevant positions of this definition.
   a_token_sequence_number
                      first_tsn = NO_TOKEN_SEQUENCE_NUMBER;
 
+  refuse_in_attribute_lambda_rescan();
   explicit_base = explicit_enum_underlying_type(enum_type);
   /* Determine whether this is the definition of a member enum that can be
      instantiated.  A scoped enum declared in a class template is such an

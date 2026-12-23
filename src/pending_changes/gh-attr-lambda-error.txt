@@ -15,3 +15,9 @@ a templated declaration is now an error where the declaration is scanned ("a
 lambda is not permitted in this context").  Before, the lambda was copied for
 an instance without the checks above: the instance could have an error type and
 no diagnostic, a wrong value, or the front end stopped with an internal error.
+
+A class, an enumeration or a default argument declared in a lambda of a
+registered attribute that is scanned again for an instance is the substitution
+error: the copy was scanned in a template declaration scope, so default member
+initializers were lost, enumerators stayed dependent and default arguments were
+not converted to the type of the parameter.

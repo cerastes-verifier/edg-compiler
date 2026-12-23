@@ -439,6 +439,15 @@ lets a program test for this interface.
 */
 #define EDG_FIRST_DECLARATION_ATTRIBUTES 1
 
+/*
+In C, a registered attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS can
+have, in an argument, a place of a structure or union type that is completed
+later.  The macro
+EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES lets a program test for this
+interface.
+*/
+#define EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES 1
+
 typedef unsigned int an_attr_registration_flag_set;
 /*
 Flag values that describe a registered attribute.
@@ -523,6 +532,20 @@ Flag values that describe a registered attribute.
 	   declaration that does not match an earlier one and for which, in the
 	   modes that only warn, a second routine is made.  The target has to
 	   be a routine only. */
+#define RAF_INCOMPLETE_PLACE_OPERANDS  0x20
+	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
+	   is also required) whose unevaluated expression arguments describe
+	   places without reading them.  In C, an indirection (a unary "*") of
+	   a structure or union type that is not complete yet can be passed to
+	   an ellipsis there, as it can once the type is complete, and the
+	   representation of the argument is the same.  That applies to the
+	   argument expression itself, not to the operand of sizeof or a
+	   similar operator in it.  A type that is still incomplete when the
+	   translation unit ends is an error at the operand.  The flag has no
+	   effect in C++, where the completion can change what the argument
+	   means: with "bool f(const B &); bool f(...);", "f(*p)" calls
+	   "f(...)" while the class of "*p" is incomplete and "f(const B &)"
+	   once it is a class derived from B. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 
@@ -580,6 +603,11 @@ extern void register_attribute_namespace(
 extern void attribute_early_init(void);
 
 extern void attribute_trans_unit_wrapup(void);
+
+extern void note_incomplete_place_operand(a_type_ptr         type,
+                                          a_source_position  *pos);
+
+extern void check_incomplete_place_operands(void);
 
 extern a_boolean attributes_include_registered(an_attribute_ptr  attributes);
 

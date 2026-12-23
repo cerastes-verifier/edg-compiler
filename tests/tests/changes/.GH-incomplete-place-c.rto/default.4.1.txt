@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=4 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 45: warning: variable "p" was set but never used
+    struct of_the_block *p = 0;
+                         ^
+
+"Test_name.c", line 46: error: incomplete type "struct of_the_block" is not allowed
+    [[edg::r_place(owns(*p))]];
+                        ^
+
+1 error detected in the compilation of "Test_name.c".

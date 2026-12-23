@@ -105,6 +105,14 @@ STATIC_THREAD a_boolean
                 sequencing_diagnostics_enabled;
                         /* TRUE if sequencing diagnostics are enabled. */
 
+STATIC_THREAD a_type_ptr
+		incomplete_place_type;
+			/* While arg_default_promote_operand converts an
+			   accepted place of an incomplete class type (see
+			   is_accepted_incomplete_place), that type, for which
+			   the conversion to a prvalue gives no error.  NULL
+			   otherwise. */
+
 STATIC_THREAD an_arg_operand_ptr
 		avail_arg_operands;
 			/* List of argument operand entries that have been
@@ -1850,6 +1858,7 @@ is pushed regardless of any of the other factors.
 #if MICROSOFT_EXTENSIONS_ALLOWED
   new_entry->is_cli_attr_arg_expression = FALSE;
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
+  new_entry->accepts_incomplete_places = FALSE;
   new_entry->is_template_arg_expression = FALSE;
   new_entry->is_vla_dimension_expression = FALSE;
   new_entry->in_cctor_elision_initializer = FALSE;
@@ -11683,6 +11692,41 @@ in pre-C99 C.  A diagnostic is issued in strict mode.
 }  /* handle_nonstandard_array_rvalue */
 
 
+static a_boolean is_accepted_incomplete_place(an_operand  *operand)
+/*
+operand is passed to an ellipsis.  Return TRUE if it is a place of an
+incomplete structure or union type that is accepted there (see
+RAF_INCOMPLETE_PLACE_OPERANDS in attribute.h): in C, an indirection in the
+argument expression of an attribute with that flag.  Anything else keeps the
+error for an incomplete type.
+
+C++ keeps the error, because there the completion can change what the
+argument means: which function "f(*p)" calls when "f" is overloaded (a
+conversion to a base class, a conversion function or a friend of the completed
+class can be a better match than the ellipsis), and which place "*(D *)bp" is
+when "D" is derived from the class of "*bp".  In C the text of such an
+argument means the same before and after the completion.
+*/
+{
+  a_boolean  result = FALSE;
+
+  if (C_mode() &&
+      expr_stack->accepts_incomplete_places &&
+      !curr_expr_is_potentially_evaluated() &&
+      !expr_stack->suppress_diagnostics &&
+      is_expression_operand(operand) && is_an_lvalue(operand)) {
+    a_type_ptr  tp = skip_typerefs(operand->type);
+    if (is_immediate_class_type(tp) && tp->incomplete) {
+      an_expr_node_ptr  node = skip_parens(operand->variant.expression);
+      result = node->kind == (an_expr_node_kind)enk_operation &&
+               node->variant.operation.kind ==
+                                  (an_expr_operator_kind)eok_indirect;
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* is_accepted_incomplete_place */
+
+
 void arg_default_promote_operand(an_operand *argument_operand,
                                  a_boolean  is_ellipsis)
 /*
@@ -11695,8 +11739,19 @@ C mode.
 */
 {
   a_type_ptr  orig_arg_type, arg_type;
+  a_boolean   incomplete_place;
 
-  if (microsoft_bugs && is_ellipsis &&
+  incomplete_place = is_ellipsis &&
+                     is_accepted_incomplete_place(argument_operand);
+  if (incomplete_place) {
+    /* Convert the operand as it is converted when the type is complete; the
+       type must be completed before the end of the translation unit. */
+    note_incomplete_place_operand(skip_typerefs(argument_operand->type),
+                                  &argument_operand->position);
+    incomplete_place_type = skip_typerefs(argument_operand->type);
+    do_operand_transformations(argument_operand, TOPT_NO_OPTIONS);
+    incomplete_place_type = NULL;
+  } else if (microsoft_bugs && is_ellipsis &&
       !curr_expr_is_evaluated() && is_an_lvalue(argument_operand) &&
       is_incomplete_type(argument_operand->type) &&
       is_class_struct_union_type(argument_operand->type)) {
@@ -11731,6 +11786,8 @@ C mode.
     } else {
       promote_operand(argument_operand);
     }  /* if */
+  } else if (incomplete_place) {
+    /* A class object, which is not promoted. */
   } else if (arg_type->incomplete) {
     /* Catch a case like "f((void)2)" -- an argument with an incomplete
        type is not allowed. */
@@ -23290,6 +23347,7 @@ cases so we don't do it here.
       normalize_error_operand(operand);
     } else if (unqual_operand_type->incomplete &&
                !is_managed_nullptr_type(unqual_operand_type) &&
+               unqual_operand_type != incomplete_place_type &&
                (C_mode() ? !type_is(unqual_operand_type, tk_void)
                          : !incomplete_glvalue_type_okay_for_prvalue(
                                                       unqual_operand_type))) {
@@ -28335,6 +28393,7 @@ for each compilation.
   avail_arg_operands = NULL;
   avail_init_components = NULL;
   avail_dynamic_init_dtor_fixups = NULL;
+  incomplete_place_type = NULL;
 #if DEBUG
   num_arg_match_summaries_allocated      = 0;
   num_arg_operands_allocated             = 0;

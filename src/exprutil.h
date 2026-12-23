@@ -875,6 +875,12 @@ typedef struct an_expr_stack_entry {
 			   C++/CLI attribute argument expression. */
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
   a_bit_field
+		accepts_incomplete_places:1;
+			/* TRUE for the expression of an argument of a
+			   registered attribute with the flag
+			   RAF_INCOMPLETE_PLACE_OPERANDS.  It is not passed on
+			   to the entries pushed inside it. */
+  a_bit_field
 		is_template_arg_expression:1;
 			/* TRUE if the expression is an argument of a C++
 			   template reference.  This is TRUE only for the

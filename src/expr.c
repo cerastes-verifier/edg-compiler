@@ -35937,13 +35937,18 @@ processed expression.
 
 an_expr_node_ptr scan_expr_for_attribute(int        precedence,
                                          a_boolean  evaluated,
-                                         a_boolean  convert_to_bool)
+                                         a_boolean  convert_to_bool,
+                                         a_boolean  incomplete_places)
 /*
 Scan a top-level expression that appears as an argument in an attribute.  If
 evaluated is TRUE, the expression is potentially-evaluated; otherwise, it is
 unevaluated (i.e., treated much like a sizeof operand).  If convert_to_bool
 is TRUE, the argument is a predicate (e.g., the operand of "[[assume(...)]]")
-and is contextually converted to bool.
+and is contextually converted to bool.  incomplete_places is TRUE for a
+registered attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS: in the
+expression itself (not in an expression or a scope that it contains), a place
+of an incomplete structure or union type can be passed to an ellipsis in C (see
+arg_default_promote_operand).
 */
 {
   an_expr_node_ptr        result;
@@ -35977,6 +35982,9 @@ and is contextually converted to bool.
   push_expr_stack(evaluated ? ek_normal : ek_sizeof, &expr_stack_entry,
                   /*force_object_lifetime=*/FALSE,
                   /*suppress_object_lifetime=*/!evaluated);
+  /* A new entry of the expression stack does not have the flag, so it is on
+     only where the current entry is this one. */
+  expr_stack->accepts_incomplete_places = incomplete_places;
   if (!evaluated) {
     /* The argument is recorded in the attribute and is therefore preserved
        even though it is unevaluated: The scopes and source sequence entries

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=2 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 36: error: incomplete type "struct of_the_prototype" is not allowed
+      [[edg::r_place(owns(*p))]];
+                          ^
+
+1 error detected in the compilation of "Test_name.c".

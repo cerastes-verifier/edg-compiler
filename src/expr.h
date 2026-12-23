@@ -1147,9 +1147,11 @@ extern a_boolean concept_id_value(an_expr_node_ptr  node,
 extern an_expr_node_ptr process_boolean_attribute_expression(
                                                         an_expr_node_ptr expr);
 
-extern an_expr_node_ptr scan_expr_for_attribute(int        precedence,
-                                                a_boolean  evaluated,
-                                                a_boolean  convert_to_bool);
+extern an_expr_node_ptr scan_expr_for_attribute(
+                                              int        precedence,
+                                              a_boolean  evaluated,
+                                              a_boolean  convert_to_bool,
+                                              a_boolean  incomplete_places);
 
 extern void scan_annotation_value(an_attribute_arg  *aap);
 

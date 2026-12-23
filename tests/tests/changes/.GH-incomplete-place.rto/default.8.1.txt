@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=8 --c++20 --clang_version=210108 Test_name.c
+"Test_name.c", line 54: error: incomplete type "w" is not allowed
+  void f(w *p) [[edg::r_place(obj.m(1, *p))]];
+                                       ^
+
+1 error detected in the compilation of "Test_name.c".

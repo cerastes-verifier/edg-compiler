@@ -1,0 +1,13 @@
+[GH #?]
+Every declarator gets the registered attributes written before its declaration
+
+The registered attributes written before a declaration with several declarators
+(see ext_intf.rst) appertain to each of them.  An attribute with the flag
+RAF_MUST_MATCH that the function of an earlier declarator already had was
+removed from the list that the later declarators copy, so that they silently
+lost it:
+
+  [[mine::pre(true)]] void a();
+  [[mine::pre(true)]] void a(), b();   // b did not get the attribute
+
+Each later declarator now gets the registered attributes as they were written.

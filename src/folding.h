@@ -171,6 +171,8 @@ extern void get_integer_attributes(a_constant      *cp,
                                    a_boolean       *is_signed,
                                    size_t          *bit_size);
 
+extern void diagnose_pp_value_wraps(a_source_position *pos);
+
 extern void trunc_and_set_integer(an_integer_value  *result_value,
                                   a_constant        *result,
                                   a_boolean         check_overflow,

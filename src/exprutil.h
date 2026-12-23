@@ -1067,6 +1067,12 @@ typedef struct an_expr_stack_entry {
 			   not evaluated.  In particular, this is TRUE when
 			   scanning X in "0 && X" or "1 || X" even when an
 			   overloaded operator && or || exists. */
+  a_bit_field	converting_unselected_pp_operand:1;
+			/* TRUE while the operand that a conditional operator
+			   of a preprocessing expression does not select is
+			   converted to the type of the result: that operand
+			   is not evaluated (see type_change_constant_full in
+			   folding.c). */
   a_bit_field	trace_unevaluated_lambdas:1;
 			/* TRUE if an unevaluated lambda should be accepted 
 			   but its presence recorded for a potential later

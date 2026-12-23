@@ -31,6 +31,7 @@ expr.c -- Expression scanning routines.
 #include "interpret.h"
 #include "layout.h"
 #include "ifc_modules.h"
+#include "preproc.h"
 #if MICROSOFT_EXTENSIONS_ALLOWED
 /* The Microsoft-specific predefined identifier __FUNCDNAME__ refers to the
    mangled name of the current function.  Hence, we may need access to the
@@ -37170,7 +37171,16 @@ to implement __builtin_common_type).
       }  /* if */
       /* Cast operands 2 and 3 to the result type if necessary. */
       if (!err) {
-        change_binary_operand_types(result_type, &operand_2, &operand_3, op);
+        /* The operand that is not selected is converted too, although it is
+           not evaluated: tell the folding, so that no wraparound is reported
+           for it (the operands are converted one at a time for that). */
+        expr_stack->converting_unselected_pp_operand = !expr2_evaluated;
+        change_binary_operand_types(result_type, (an_operand *)NULL,
+                                    &operand_2, op);
+        expr_stack->converting_unselected_pp_operand = !expr3_evaluated;
+        change_binary_operand_types(result_type, (an_operand *)NULL,
+                                    &operand_3, op);
+        expr_stack->converting_unselected_pp_operand = FALSE;
 #if GNU_VECTOR_TYPES_ALLOWED
         if (op == eok_vector_question) {
           if (!is_vector_type(result_type)) {
@@ -45865,6 +45875,17 @@ handle_nullptr:
                                  &pos_curr_token, temp_text_buffer);
         }  /* if */
         const_for_curr_token.from_undefined_preproc_id = FALSE;
+      }  /* if */
+      /* A literal of a preprocessing expression that does not fit its type
+         (which some modes accept without a diagnostic) is a value that is
+         silently read as another one. */
+      if (in_pp_if_expression && curr_token == tok_int_constant &&
+          curr_expr_is_evaluated() &&
+          constant_is(&const_for_curr_token, ck_integer) &&
+          !integer_constant_in_range_for_type(&const_for_curr_token,
+                                              &const_for_curr_token,
+                                              const_for_curr_token.type)) {
+        diagnose_pp_value_wraps(&pos_curr_token);
       }  /* if */
       make_constant_operand(&const_for_curr_token, &local_result);
 #if EXTRA_SOURCE_POSITIONS_IN_IL

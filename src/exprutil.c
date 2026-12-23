@@ -1903,6 +1903,7 @@ is pushed regardless of any of the other factors.
   new_entry->expr_will_be_discarded = FALSE;
   new_entry->statement_expression_seen = FALSE;
   new_entry->likely_not_evaluated = FALSE;
+  new_entry->converting_unselected_pp_operand = FALSE;
   new_entry->trace_unevaluated_lambdas = FALSE;
   new_entry->range_based_for_range = FALSE;
   new_entry->in_constant_array_dimension = FALSE;

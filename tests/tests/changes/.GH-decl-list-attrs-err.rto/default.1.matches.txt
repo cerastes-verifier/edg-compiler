@@ -1,0 +1,13 @@
+Matches for "(line 17: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match|line 22: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match)":
+  <-----------------------------------------------------------------------------
+  line 17: error: attribute "edg::r_pre" does not match
+  ----------------------------------------------------------------------------->
+Matches for "(line 18: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match|line 23: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match)[\s\S]*^2 errors detected":
+  <-----------------------------------------------------------------------------
+  line 18: error: attribute "edg::r_pre" does not match the attributes of an earlier declaration
+              the other declaration is at line 17
+    [[edg::r_pre(0)]] void bb(void);
+      ^
+  
+  2 errors detected
+  ----------------------------------------------------------------------------->

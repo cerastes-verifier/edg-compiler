@@ -5196,6 +5196,12 @@ the specialization cannot add one).  A function with C language
 linkage declared in two namespaces is one function; in GNU emulation the front
 end has a routine for each declaration, and they are not compared.
 
+The registered attributes written before a declaration with several
+declarators (``[[...]] void f(), g();``) appertain to each of them, and each
+declarator gets the ones that were written, whatever happened to those of the
+declarators before it (nothing is attached for a list with the flag
+``RAF_MUST_MATCH`` that the function of a declarator already has).
+
 An attribute with the flag ``RAF_NO_CONSTANT_EVALUATION`` (in addition to
 ``RAF_ENTITY_ATTACHED``) makes the front end refuse to evaluate a call of a
 function that has it, on any of its declarations (and of the instances of a

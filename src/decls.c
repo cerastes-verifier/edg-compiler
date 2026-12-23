@@ -247,6 +247,7 @@ be restored).
     dps->for_requires_expr_params = FALSE;
     dps->decl_being_cached = FALSE;
     dps->prefix_attributes = NULL;
+    dps->written_registered_attributes = NULL;
     dps->deferred_alignas_attributes = NULL;
     dps->specifier_attributes = NULL;
     dps->tag_attributes = NULL;
@@ -829,6 +830,12 @@ primary_decl is TRUE, the on_primary_declaration flag of the attributes is
 set to TRUE before they are attached.
 */
 {
+  if (!dps->secondary_declarator) {
+    /* Keep the registered attributes of the prefix list as written for the
+       later declarators (see start_secondary_declarator). */
+    dps->written_registered_attributes =
+                    copy_of_registered_attributes(dps->prefix_attributes);
+  }  /* if */
   if (!in_spec_only_code() && dps->sym != NULL && dps->prev_type != NULL) {
     /* A declaration in code of an entity that is spec-only. */
     an_il_entry_kind  prev_kind;
@@ -22265,6 +22272,13 @@ related-fields of *dps prior to scanning the next declarator.
 */
 {
   clear_decl_parse_state_fields(dps, /*secondary_declarator=*/TRUE);
+  if (dps->written_registered_attributes != NULL) {
+    /* The attributes that are attached to the entity of an earlier declarator
+       may have been removed from the prefix list, or others added to it: the
+       new declarator gets the registered attributes that were written. */
+    dps->prefix_attributes = attributes_for_next_declarator(
+                  dps->prefix_attributes, dps->written_registered_attributes);
+  }  /* if */
 }  /* start_secondary_declarator */
 
 #if GENERATE_SOURCE_SEQUENCE_LISTS

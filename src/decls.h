@@ -1059,6 +1059,17 @@ typedef struct a_decl_parse_state {
 			   is not indicated with a "=" token.  For example
 			   "int x(y);" or "X x{2, 2};", but not "int x = {1};"
 			   or "X x = y;". */
+  an_attribute_ptr
+		written_registered_attributes;
+			/* Copies of the registered attributes of the list
+			   prefix_attributes as they were written, made before
+			   the first declarator's attributes are attached (NULL
+			   if there are none).  They are never attached.  The
+			   list prefix_attributes is shared by the declarators
+			   of the declaration, and attaching it can remove
+			   attributes from it (RAF_MUST_MATCH), so the later
+			   declarators get their registered attributes from
+			   this list. */
   a_bit_field	first_decl:1;
 			/* TRUE if this is the first declaration of a variable
 			   or function. */

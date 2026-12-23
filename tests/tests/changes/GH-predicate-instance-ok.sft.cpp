@@ -32,6 +32,15 @@ template <class T> struct S {
   template <class U> void n(T x, U y) [[edg::r_pre(x), edg::r_pre2(y)]] {}
 };
 
+// An explicit specialization matches the instance that it specializes, also as a
+// member of a class template.
+template <class T> void sp(T x) [[edg::r_pre(x)]];
+template <> void sp<int>(int x) [[edg::r_pre(x)]];
+template <> void sp<int>(int x) [[edg::r_pre(x)]] {}
+template <class T> struct U { void m(T x) [[edg::r_pre(x)]]; };
+template <class T> void U<T>::m(T x) [[edg::r_pre(x)]] {}
+template <> void U<double>::m(double x) [[edg::r_pre(x)]] {}
+
 void g() {
   q(true);
   q(1.0);
@@ -47,4 +56,10 @@ void g() {
   t.n(true, 1);
   P p;
   p.call();
+  sp(1);
+  sp(1.5);
+  U<int> u;
+  u.m(1);
+  U<double> v;
+  v.m(1.0);
 }

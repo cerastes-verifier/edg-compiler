@@ -6418,6 +6418,51 @@ attach_type_attributes.
 }  /* extract_type_transforming_attributes */
 
 
+an_attribute_ptr copy_of_registered_attributes(an_attribute_ptr  attributes)
+/*
+Return copies of the registered attributes of the given list (which may be
+NULL), in order (NULL if it has none).
+*/
+{
+  an_attribute_ptr  result = NULL, *p_attr = &result, ap;
+
+  for (ap = attributes; ap != NULL; ap = ap->next) {
+    if (ap->kind == (an_attribute_kind)ak_registered) {
+      copy_attribute(ap, *p_attr);
+      p_attr = &(*p_attr)->next;
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* copy_of_registered_attributes */
+
+
+an_attribute_ptr attributes_for_next_declarator(
+                                        an_attribute_ptr  attributes,
+                                        an_attribute_ptr  written_registered)
+/*
+attributes is the prefix attribute list of a declaration after one of its
+declarators has had it attached, and written_registered is the list of the
+registered attributes that were written there (see
+copy_of_registered_attributes).  Return the list for the next declarator: a
+copy of attributes in which the attributes that were registered ones (also
+ones that have since been made unrecognized) are replaced by copies of
+written_registered, which follow the others.  Neither list is changed.
+*/
+{
+  an_attribute_ptr  result = NULL, *p_attr = &result, ap;
+
+  for (ap = attributes; ap != NULL; ap = ap->next) {
+    if (ap->kind != (an_attribute_kind)ak_registered &&
+        find_registered_attr_account_entry(ap) == NULL) {
+      copy_attribute(ap, *p_attr);
+      p_attr = &(*p_attr)->next;
+    }  /* if */
+  }  /* for */
+  *p_attr = copy_of_attributes_list(written_registered);
+  return result;
+}  /* attributes_for_next_declarator */
+
+
 an_attribute_ptr copy_of_attributes_list(an_attribute_ptr  attributes)
 /*
 Return a copy of the given list of attributes (which may be NULL).  Any

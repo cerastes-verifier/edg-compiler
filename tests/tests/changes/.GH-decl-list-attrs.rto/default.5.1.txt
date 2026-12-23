@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=5 --c++20 Test_name.c
+"Test_name.c", line 42: error: attribute "edg::r_post" does not match the attributes of an earlier declaration
+            the other declaration is at line 41
+  void bb(void) [[edg::r_post(1)]];
+                  ^
+
+1 error detected in the compilation of "Test_name.c".

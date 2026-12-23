@@ -1,0 +1,8 @@
+Matches for "(line 21: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match|line 26: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match|line 31: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match|line 36: error: attribute\s+"edg::r_pre2"\s+does\s+not\s+match|line 42: error: attribute\s+"edg::r_post"\s+does\s+not\s+match|line 47: error: attribute\s+"edg::r_pre"\s+does\s+not\s+match)":
+  <-----------------------------------------------------------------------------
+  line 36: error: attribute "edg::r_pre2" does not match
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->

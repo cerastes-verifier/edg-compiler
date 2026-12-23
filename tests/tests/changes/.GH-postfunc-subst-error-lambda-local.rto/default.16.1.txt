@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=16 --c++20 --instantiate=used --no_il_lowering Test_name.c
+"Test_name.c", line 87: error: bad attribute argument substitution
+  template<class T> int f(T x, int n) Q([]() -> decltype([](int a = 3.7) { return a; }()) { return 3; }() == 3);
+                                      ^
+          detected during instantiation of "f" based on template argument <int> at line 88
+
+1 error detected in the compilation of "Test_name.c".

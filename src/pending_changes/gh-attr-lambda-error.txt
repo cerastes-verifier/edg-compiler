@@ -16,8 +16,11 @@ lambda is not permitted in this context").  Before, the lambda was copied for
 an instance without the checks above: the instance could have an error type and
 no diagnostic, a wrong value, or the front end stopped with an internal error.
 
-A class, an enumeration or a default argument declared in a lambda of a
-registered attribute that is scanned again for an instance is the substitution
-error: the copy was scanned in a template declaration scope, so default member
-initializers were lost, enumerators stayed dependent and default arguments were
-not converted to the type of the parameter.
+In a lambda of a registered attribute that is scanned again for an instance
+these are the substitution error: the definition of a class or union, the
+definition of an enumeration or its declaration without a definition, and a
+default argument (of the lambda, of a lambda in it or of a function declared
+in it).  A declaration of a class without a definition is accepted.  The copy
+was scanned in a template declaration scope, so default member initializers
+were lost, enumerators and the size of an enumeration stayed dependent and
+default arguments were not converted to the type of the parameter.

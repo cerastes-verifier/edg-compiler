@@ -5080,10 +5080,12 @@ substitution" (or the error of the name that is not found): a generic lambda
 and a lambda that has template parameters of its own, a function parameter or
 the result name used in the lambda, a requires-expression in the lambda (there
 are no template arguments to substitute into it in that scan; one in a generic
-lambda nested in it is substituted as that lambda is instantiated), a class,
-an enumeration or a default argument declared in the lambda (the scan is in a
-template declaration scope, so the copy would lack what only an instantiation
-does), and a template parameter pack named in the lambda.  A lambda in a
+lambda nested in it is substituted as that lambda is instantiated), the
+definition of a class or union, the definition of an enumeration or its
+declaration without a definition, or a default argument in the lambda (the
+scan is in a template declaration scope, so the copy would lack what only an
+instantiation does; a declaration of a class without a definition is
+accepted), and a template parameter pack named in the lambda.  A lambda in a
 requires-expression in the argument of a registered attribute of a templated
 declaration is an error where the declaration is scanned ("a lambda is not
 permitted in this context"), whether or not it is instantiated.  An error

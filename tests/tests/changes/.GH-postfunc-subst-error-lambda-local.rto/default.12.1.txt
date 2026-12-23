@@ -1,0 +1,12 @@
+fe_only -DTEST_NUMBER=12 --c++20 --instantiate=used --no_il_lowering Test_name.c
+"Test_name.c", line 71: warning: variable "l" is used before its value is set
+  template<class T> int f(T x, int n) Q([] { struct { bool b = true; } l; return l.b; }());
+                                      ^
+          detected during instantiation of "f" based on template argument <int> at line 72
+
+"Test_name.c", line 71: error: bad attribute argument substitution
+  template<class T> int f(T x, int n) Q([] { struct { bool b = true; } l; return l.b; }());
+                                      ^
+          detected during instantiation of "f" based on template argument <int> at line 72
+
+1 error detected in the compilation of "Test_name.c".

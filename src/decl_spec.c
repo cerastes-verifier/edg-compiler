@@ -7339,6 +7339,9 @@ template.  dsi_flags is the set of input flags passed to decl_specifiers.
   } else {
     /* No brace-enclosed list follows. */
     if (is_opaque_enum_decl) {
+      /* (The values that depend on the size of the type stay dependent in a
+         rescanned lambda, as those of a definition do.) */
+      refuse_in_attribute_lambda_rescan();
       set_enum_representation(enum_type, &tag_position, !err,
                               explicit_base_kind, bool_type,
                               /*min_max_set=*/FALSE, min_value, max_value);

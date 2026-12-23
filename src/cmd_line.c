@@ -1626,6 +1626,9 @@ Initialize the option information table.
                          "no_token_separators_in_pp_output", '\0',
                          /*value=*/TRUE, /*arg_required=*/FALSE,
                          pchek_none);
+  add_option_description(optk_separate_pp_tokens, "separate_pp_tokens", '\0',
+                         /*value=*/TRUE, /*arg_required=*/FALSE,
+                         pchek_none);
   add_option_description(optk_cpp03_mode, "c++03", '\0', /*value=*/TRUE,
                          /*arg_required=*/FALSE, pchek_command_line);
   add_option_description(optk_func_prototype_tags, "func_prototype_tags", '\0',
@@ -12122,6 +12125,10 @@ enable_microsoft_mode:
         check_assertion(opt_value == TRUE);
         no_token_separators_in_pp_output = TRUE;
         break;
+      case optk_separate_pp_tokens:
+        check_assertion(opt_value == TRUE);
+        separate_pp_tokens = TRUE;
+        break;
       case optk_c23_typeof:
         c23_typeof_enabled = opt_value;
         break;
@@ -12769,6 +12776,16 @@ enable_microsoft_mode:
        sequence of tokens as its input). */
     no_token_separators_in_pp_output = pcc_preprocessing_mode;
   }  /* if */
+  if (separate_pp_tokens &&
+      (no_token_separators_in_pp_output || pcc_preprocessing_mode
+#if MICROSOFT_EXTENSIONS_ALLOWED
+       || (ms_compat && !ms_std_preproc)
+#endif /* MICROSOFT_EXTENSIONS_ALLOWED */
+                                                                  )) {
+    /* In these cases the front end builds tokens from text that the output
+       would have to separate (or is told to separate nothing). */
+    command_line_error(ec_cl_separate_pp_tokens_incompatible);
+  }  /* if */
   if (building_runtime) {
     /* Enable support for _Float16. */
     float16_enabled = TRUE;
@@ -13229,6 +13246,7 @@ variables declared in cmd_line.h.
   trans_unit_test_mode = FALSE;
   pcc_preprocessing_mode = FALSE;
   no_token_separators_in_pp_output = FALSE;
+  separate_pp_tokens = FALSE;
   allow_anachronisms = DEFAULT_ALLOW_ANACHRONISMS;
   allow_nonconst_call_anachronism = DEFAULT_ALLOW_NONCONST_CALL_ANACHRONISM;
   assignment_to_this_allowed = ASSIGNMENT_TO_THIS_ALLOWED;

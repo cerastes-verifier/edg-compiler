@@ -46,8 +46,16 @@
 #endif
 #if 0 && (MAX + 1) && -MIN && (MIN % -1) && (1 << 64) && (1 / 0)
 #endif
-// (A literal that does not fit is an error in the standard C++ modes.)
+// A literal that does not fit its type is not reported by itself: what the
+// front end reads there is the value as written.  (It is an error in the
+// standard C++ modes.)
 #ifndef __cplusplus
+#if 18446744073709551616u == 0 || 99999999999999999999999 == 0
+#error
+#endif
+#if 0x10000000000000000 == 0 || 9223372036854775808 < 0
+#error
+#endif
 #if 0 && 18446744073709551616u
 #endif
 #endif

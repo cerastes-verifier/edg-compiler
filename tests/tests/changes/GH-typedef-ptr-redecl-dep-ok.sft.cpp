@@ -22,4 +22,8 @@ template<class U> void g() {
   typedef typename U::X *T4;
   typedef decltype(U()) T5;
   typedef decltype(U()) T5;
+  typedef void (*T6)(U);
+  typedef void (*T6)(U, int);
+  typedef W<U, int> T7;
+  typedef W<int, U> T7;
 }

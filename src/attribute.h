@@ -235,6 +235,13 @@ also copy_of_attributes_list and copy_of_attributes_with_substitution.
 
 extern an_attribute_ptr copy_of_attributes_list(an_attribute_ptr  attributes);
 
+extern an_attribute_ptr copy_of_registered_attributes(
+                                             an_attribute_ptr  attributes);
+
+extern an_attribute_ptr attributes_for_next_declarator(
+                                        an_attribute_ptr  attributes,
+                                        an_attribute_ptr  written_registered);
+
 extern an_attribute_ptr copy_of_attributes_with_substitution(
                                 an_attribute_ptr      attributes,
                                 a_boolean             primary_only,

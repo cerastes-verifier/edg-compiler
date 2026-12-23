@@ -5079,13 +5079,18 @@ following cannot be copied that way, and are the error "bad attribute argument
 substitution" (or the error of the name that is not found): a generic lambda
 and a lambda that has template parameters of its own, a function parameter or
 the result name used in the lambda, a requires-expression in the lambda (there
-are no template arguments to substitute into it in that scan), and a template
-parameter pack named in the lambda.  An error anywhere in such a lambda (in the
-type of a parameter, the return type, the exception specification or the body)
-makes the substitution fail, also when the lambda is not called and the
-argument has no error: an error in the body is issued as in any function body,
-and any other is the substitution error.  A failure in a function that the
-lambda calls (as a deduction failure there) is not an error of the lambda.
+are no template arguments to substitute into it in that scan; one in a generic
+lambda nested in it is substituted as that lambda is instantiated), and a
+template parameter pack named in the lambda.  A lambda in a
+requires-expression in the argument of a registered attribute of a templated
+declaration is an error where the declaration is scanned ("a lambda is not
+permitted in this context"), whether or not it is instantiated.  An error
+anywhere in such a lambda (in the type of a parameter, the return type, the
+exception specification or the body) makes the substitution fail, also when
+the lambda is not called and the argument has no error: an error in the body
+is issued as in any function body, and any other is the substitution error.  A
+failure in a function that the lambda calls (as a deduction failure there) is
+not an error of the lambda.
 
 The interface is declared in ``attribute.h``, which defines the macro
 ``EDG_ATTRIBUTE_REGISTRATION`` so that a program can test for it:

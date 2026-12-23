@@ -20679,6 +20679,120 @@ in_attribute_lambda_rescan).
 }  /* note_attribute_lambda_rescan_error */
 
 
+STATIC_THREAD an_attribute_argument_scan  *curr_attribute_argument_scan;
+			/* The innermost scan of an argument of a registered
+			   attribute, or NULL. */
+
+
+static a_boolean in_current_attribute_argument(void)
+/*
+Return TRUE if the current scope belongs to the argument of a registered
+attribute that is being scanned: not to a template that is instantiated while
+the argument is scanned.
+*/
+{
+  a_boolean      result = curr_attribute_argument_scan != NULL;
+  a_scope_depth  scope_depth;
+
+  if (result) {
+    for (scope_depth = depth_scope_stack;
+         scope_depth > curr_attribute_argument_scan->scope_depth;
+         scope_depth--) {
+      a_scope_stack_entry_ptr ssep = &scope_stack[scope_depth];
+      if (scope_is(ssep, sck_template_instantiation) ||
+          scope_is(ssep, sck_instantiation_context)) {
+        result = FALSE;
+        break;
+      }  /* if */
+    }  /* for */
+  }  /* if */
+  return result;
+}  /* in_current_attribute_argument */
+
+
+void enter_registered_attribute_argument(an_attribute_argument_scan  *scan)
+/*
+Note that an argument of a registered attribute is about to be scanned.  *scan
+records the state of the scan; it is passed to
+leave_registered_attribute_argument when the argument has been scanned.
+*/
+{
+  scan->scope_depth = depth_scope_stack;
+  scan->in_requires_expression = FALSE;
+  scan->previous = curr_attribute_argument_scan;
+  curr_attribute_argument_scan = scan;
+}  /* enter_registered_attribute_argument */
+
+
+void leave_registered_attribute_argument(an_attribute_argument_scan  *scan)
+/*
+Note that the argument entered with enter_registered_attribute_argument has
+been scanned.
+*/
+{
+  check_assertion(curr_attribute_argument_scan == scan);
+  curr_attribute_argument_scan = scan->previous;
+}  /* leave_registered_attribute_argument */
+
+
+a_boolean enter_requires_expression_of_attribute_argument(void)
+/*
+Note that the scan of a requires-expression starts, and return what
+leave_requires_expression_of_attribute_argument takes to restore the state.
+*/
+{
+  a_boolean  previous = FALSE;
+
+  if (in_current_attribute_argument()) {
+    previous = curr_attribute_argument_scan->in_requires_expression;
+    curr_attribute_argument_scan->in_requires_expression = TRUE;
+  }  /* if */
+  return previous;
+}  /* enter_requires_expression_of_attribute_argument */
+
+
+void leave_requires_expression_of_attribute_argument(a_boolean  previous)
+/*
+See enter_requires_expression_of_attribute_argument.
+*/
+{
+  if (in_current_attribute_argument()) {
+    curr_attribute_argument_scan->in_requires_expression = previous;
+  }  /* if */
+}  /* leave_requires_expression_of_attribute_argument */
+
+
+a_boolean in_requires_expression_of_templated_attribute_argument(void)
+/*
+Return TRUE if the current scope is inside a requires-expression in the
+argument of a registered attribute of a templated declaration.  A lambda
+there cannot be substituted correctly for an instance: the declaration of the
+instance is scanned again with the requires-expression evaluated from its
+representation, and the lambda is copied without the checks of the
+substitution of an attribute (see scan_lambda_expression).
+*/
+{
+  a_boolean  result = FALSE;
+
+  if (in_current_attribute_argument() &&
+      curr_attribute_argument_scan->in_requires_expression) {
+    result = is_template_dependent_context();
+    if (!result) {
+      a_scope_depth  scope_depth;
+      for (scope_depth = depth_scope_stack; scope_depth > 0; scope_depth--) {
+        a_scope_stack_entry_ptr ssep = &scope_stack[scope_depth];
+        if (scope_is(ssep, sck_template_instantiation) ||
+            scope_is(ssep, sck_template_declaration)) {
+          result = TRUE;
+          break;
+        }  /* if */
+      }  /* for */
+    }  /* if */
+  }  /* if */
+  return result;
+}  /* in_requires_expression_of_templated_attribute_argument */
+
+
 static a_boolean lambda_declaration_contains_error(a_lambda_ptr lambda)
 /*
 Return TRUE if the return type or the type of a parameter of the call operator

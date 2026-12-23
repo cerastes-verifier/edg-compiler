@@ -43561,7 +43561,14 @@ Scan a C++ lambda expression, e.g., something like
   an_expr_stack_entry_ptr orig_expr_stack = expr_stack;
 
   start_pos = pos_curr_token;
-  if (curr_expr_kind_is_traditional_const()) {
+  if (in_requires_expression_of_templated_attribute_argument()) {
+    /* A lambda is not allowed in a requires-expression in the argument of a
+       registered attribute of a template: an instance could give the
+       expression a value that it does not have.  (The error is not one of the
+       requirement, which would only make it unsatisfied.) */
+    pos_error(ec_lambda_not_allowed_here, &start_pos);
+    err = TRUE;
+  } else if (curr_expr_kind_is_traditional_const()) {
     /* A lambda is not allowed in a traditional_constant expression. */
     expr_pos_error(ec_bad_constant_lambda, &start_pos);
     err = TRUE;
@@ -43926,7 +43933,7 @@ Record the representation or the requires-expression in *result.
   a_param_type_ptr         params = NULL;         
   a_token_sequence_number  requires_tsn = curr_token_sequence_number;
   a_requires_range_descr   rrd = requires_ranges->get(requires_tsn);
-  a_boolean                in_body, refused;
+  a_boolean                in_body, refused, outer_requires;
 
   /* In a lambda that is scanned again for the expression of a registered
      attribute the arguments of the template parameters are bound to their
@@ -43939,6 +43946,7 @@ Record the representation or the requires-expression in *result.
     expr_pos_error(ec_bad_attribute_template_substitution, &start_pos);
   }  /* if */
 
+  outer_requires = enter_requires_expression_of_attribute_argument();
   (void)get_token();
   if (rrd.next_tsn == a_token_sequence_number()) {
     /* This is the first time this requires-expression is encountered: Parse
@@ -44154,6 +44162,7 @@ done_with_requirements:
     }  /* if */
   }  /* if */
   if (refused) make_error_operand(result);
+  leave_requires_expression_of_attribute_argument(outer_requires);
 }  /* scan_requires_expr */
 
 

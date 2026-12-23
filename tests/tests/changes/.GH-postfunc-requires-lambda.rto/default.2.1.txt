@@ -1,0 +1,11 @@
+fe_only -DTEST_NUMBER=2 --c++20 --instantiate=used --no_il_lowering Test_name.c
+"Test_name.c", line 27: error: a lambda is not permitted in this context
+  template<class T> int f(T x, int n) Q(!requires { requires [] { return sizeof(decltype(x)) > 0; }(); });
+                                      ^
+
+"Test_name.c", line 27: error: bad attribute argument substitution
+  template<class T> int f(T x, int n) Q(!requires { requires [] { return sizeof(decltype(x)) > 0; }(); });
+                                      ^
+          detected during instantiation of "f" based on template argument <int> at line 28
+
+2 errors detected in the compilation of "Test_name.c".

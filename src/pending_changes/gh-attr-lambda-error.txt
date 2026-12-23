@@ -9,3 +9,9 @@ as that of a decltype in such a scan is.  Before, some of these were accepted
 with an error type in the instance, and some were internal errors.  A
 requires-expression in such a lambda cannot be evaluated (every requirement
 was taken as satisfied) and is the substitution error too.
+
+A lambda in a requires-expression in the argument of a registered attribute of
+a templated declaration is now an error where the declaration is scanned ("a
+lambda is not permitted in this context").  Before, the lambda was copied for
+an instance without the checks above: the instance could have an error type and
+no diagnostic, a wrong value, or the front end stopped with an internal error.

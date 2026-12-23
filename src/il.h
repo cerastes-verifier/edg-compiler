@@ -2027,6 +2027,30 @@ extern a_boolean set_attribute_expr_lambda_deferral(a_boolean  deferred);
 extern a_boolean in_attribute_lambda_rescan(a_boolean  *in_body);
 extern void note_attribute_lambda_rescan_error(void);
 
+/* The scan of an argument of a registered attribute (see
+   enter_registered_attribute_argument). */
+typedef struct an_attribute_argument_scan an_attribute_argument_scan;
+struct an_attribute_argument_scan {
+  an_attribute_argument_scan
+		*previous;
+			/* The scan that encloses this one, or NULL. */
+  a_scope_depth	scope_depth;
+			/* The depth of the scope stack when the scan of the
+			   argument started. */
+  a_boolean	in_requires_expression;
+			/* TRUE while a requires-expression of the argument is
+			   scanned. */
+};
+
+extern void enter_registered_attribute_argument(
+                                           an_attribute_argument_scan  *scan);
+extern void leave_registered_attribute_argument(
+                                           an_attribute_argument_scan  *scan);
+extern a_boolean enter_requires_expression_of_attribute_argument(void);
+extern void leave_requires_expression_of_attribute_argument(
+                                                     a_boolean  previous);
+extern a_boolean in_requires_expression_of_templated_attribute_argument(void);
+
 extern a_boolean constant_addresses_local_var(a_constant_ptr  con);
 
 extern a_boolean constant_contains_error(a_constant_ptr con);

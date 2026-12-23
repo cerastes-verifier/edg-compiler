@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=6 --c++20 --instantiate=used --no_il_lowering Test_name.c
+"Test_name.c", line 43: error: a lambda is not permitted in this context
+  template<class T> T f(T x) E(r, requires { requires [] { return sizeof(decltype(r)) > 0; }(); });
+                             ^
+
+1 error detected in the compilation of "Test_name.c".

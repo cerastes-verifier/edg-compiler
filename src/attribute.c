@@ -3733,6 +3733,12 @@ ak_unrecognized.
     after_pack_refs = num_parameter_after_pack_references();
     any_more = begin_potential_pack_expansion_context(&pesep);
     while (any_more) {
+      an_attribute_argument_scan  argument_scan;
+      a_boolean  registered_argument =
+                            ap->kind == (an_attribute_kind)ak_registered;
+      if (registered_argument) {
+        enter_registered_attribute_argument(&argument_scan);
+      }  /* if */
       switch (*sig++) {
         case 'c':
           /* Scan a constant argument that is not a string literal.  Currently
@@ -3813,6 +3819,9 @@ ak_unrecognized.
           check_attr_config(FALSE, ap,
                             "invalid attribute signature configuration");
       }  /* switch */
+      if (registered_argument) {
+        leave_registered_attribute_argument(&argument_scan);
+      }  /* if */
       { a_pack_expansion_descr_ptr pedep;
         pedep = end_potential_pack_expansion_context(pesep,
                                                      /*is_declarator=*/FALSE);

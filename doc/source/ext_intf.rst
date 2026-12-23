@@ -5552,7 +5552,9 @@ of a statement expression of a function that is not constexpr can hold a
 spec-only statement, and an evaluation that reaches it fails (the expression is
 not a constant expression, with the note that the statement cannot be
 interpreted; where a constant is not required, the expression is evaluated at
-run time).
+run time).  A spec-only declaration for which nothing runs is the exception:
+without an initializer, and of a type that needs no construction (``int v;``),
+it does not make the evaluation fail.
 
 The name of an entity that spec-only code declares (the marked functions and
 variables) can only be used in spec-only code and in the arguments of

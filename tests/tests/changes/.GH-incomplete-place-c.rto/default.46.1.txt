@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=46 --c23 Test_name.c
+"Test_name.c", line 138: error: attribute "edg::r_place_first" did not appear on original declaration
+      [[edg::r_place_first(owns(*p))]];
+        ^
+
+1 error detected in the compilation of "Test_name.c".

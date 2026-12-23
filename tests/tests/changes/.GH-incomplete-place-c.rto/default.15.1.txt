@@ -1,6 +1,6 @@
-fe_only -DTEST_NUMBER=15 --c23 Test_name.c
-"Test_name.c", line 75: error: attribute "edg::r_place" does not match the attributes of an earlier declaration
-            the other declaration is at line 73
+fe_only -DTEST_NUMBER=15 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 96: error: attribute "edg::r_place" does not match the attributes of an earlier declaration
+            the other declaration is at line 94
       [[edg::r_place(owns(*q))]];
         ^
 

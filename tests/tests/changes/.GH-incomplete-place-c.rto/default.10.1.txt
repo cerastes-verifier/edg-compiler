@@ -1,5 +1,5 @@
-fe_only -DTEST_NUMBER=10 --c23 Test_name.c
-"Test_name.c", line 53: error: pointer or reference to incomplete type "struct w" is not allowed
+fe_only -DTEST_NUMBER=10 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 70: error: pointer or reference to incomplete type "struct w" is not allowed
   void f(struct w *p) [[edg::r_place(p->n > 0)]];
                                      ^
 

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=35 --c23 Test_name.c
+"Test_name.c", line 75: error: incomplete type "struct w" is not allowed
+  void f(void) [[edg::r_place(owns(v))]];
+                                   ^
+
+1 error detected in the compilation of "Test_name.c".

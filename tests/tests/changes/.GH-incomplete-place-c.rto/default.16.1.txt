@@ -1,6 +1,6 @@
-fe_only -DTEST_NUMBER=16 --c23 Test_name.c
-"Test_name.c", line 80: error: attribute "edg::r_tplace" does not match the attributes of an earlier declaration
-            the other declaration is at line 77
+fe_only -DTEST_NUMBER=16 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 102: error: attribute "edg::r_tplace" does not match the attributes of an earlier declaration
+            the other declaration is at line 99
       [[edg::r_tplace(owns(*q))]];
         ^
 

@@ -7,9 +7,10 @@
 // 12/23/26  [GH #?]
 //
 // In the argument of an attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS
-// (the test attributes edg::r_place, edg::r_tplace and edg::r_place_post), an
-// indirection of a structure or union type that is completed later can be
-// passed to an ellipsis.  GH-incomplete-place-c shows what is refused.
+// (the test attributes edg::r_place, edg::r_tplace, edg::r_place_post,
+// edg::r_place_list and edg::r_place_first), an indirection of a structure or
+// union type that is completed later can be passed to an ellipsis.
+// GH-incomplete-place-c shows what is refused.
 _Bool owns(...);
 struct w;
 // Functions and typedefs.
@@ -41,8 +42,45 @@ void n(struct w *p)
   [[edg::r_place(owns(*q))]];
   struct local { int n; };
 }
+// A list of expressions, on a function and on a loop (the targets "r|s:+i!").
+void o(struct w *p, struct w *q) [[edg::r_place_list(owns(*p), owns(*q))]];
+void q(struct w *p)
+{
+  [[edg::r_place_list(owns(*p), owns(*p))]] for (;;) {}
+}
+// With RAF_FIRST_DECLARATION: on the first declaration, and left out or
+// repeated later (below).
+void r(struct w *p) [[edg::r_place_first(owns(*p))]];
+void s(struct w *p) [[edg::r_place_first(owns(*p))]];
+// A tag that the parameter list of a definition declares can be completed in
+// the body: it is one structure.
+void t(struct in_body *p) [[edg::r_place(owns(*p))]] { struct in_body { int n; }; }
+void u(struct in_body_object *p) [[edg::r_place(owns(*p))]]
+{
+  struct in_body_object { int n; } x = *p;
+  (void)x;
+}
+#ifdef __GNUC__
+// A structure that is completed with no members (a GNU C extension).
+struct e;
+void v(struct e *p) [[edg::r_place(owns(*p))]];
+struct e {};
+void v(struct e *p) [[edg::r_place(owns(*p))]] {}
+#endif
+#ifdef __clang__
+// With "overloadable", the ellipsis is chosen before and after the completion.
+_Bool pred(...) __attribute__((overloadable));
+_Bool pred(struct w *) __attribute__((overloadable));
+void x(struct w *p) [[edg::r_place(pred(*p))]];
+#endif
 struct w { callback *c; int n; };
 union u { int n; };
+void o(struct w *p, struct w *q) [[edg::r_place_list(owns(*p), owns(*q))]] {}
+void r(struct w *p) {}
+void s(struct w *p) [[edg::r_place_first(owns(*p))]] {}
+#ifdef __clang__
+void x(struct w *p) [[edg::r_place(pred(*p))]] {}
+#endif
 void m(struct w *p) [[edg::r_place(owns(*p))]] { }
 typedef void callback(struct w *p) [[edg::r_tplace(owns(*p))]];
 void f(struct w *p) [[edg::r_place(owns(*p))]] { }

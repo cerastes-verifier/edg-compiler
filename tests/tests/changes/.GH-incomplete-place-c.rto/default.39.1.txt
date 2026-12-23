@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=39 --c23 Test_name.c
+"Test_name.c", line 96: error: attribute "edg::r_place" does not match the attributes of an earlier declaration
+            the other declaration is at line 94
+      [[edg::r_place(owns(*q))]];
+        ^
+
+1 error detected in the compilation of "Test_name.c".

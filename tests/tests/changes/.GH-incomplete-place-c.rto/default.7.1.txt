@@ -1,9 +1,9 @@
-fe_only -DTEST_NUMBER=7 --c23 Test_name.c
-"Test_name.c", line 44: error: incomplete type "struct w" is not allowed
+fe_only -DTEST_NUMBER=7 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 58: error: incomplete type "struct w" is not allowed
   void f(struct w *p, int k) [[edg::r_place(owns(k ? *p : *p))]];
                                                      ^
 
-"Test_name.c", line 44: error: incomplete type "struct w" is not allowed
+"Test_name.c", line 58: error: incomplete type "struct w" is not allowed
   void f(struct w *p, int k) [[edg::r_place(owns(k ? *p : *p))]];
                                                           ^
 

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=27 --c23 Test_name.c
+"Test_name.c", line 40: error: incomplete type "union never_u" is not allowed
+  typedef void callback(union never_u *p) [[edg::r_tplace(owns(*p))]];
+                                                               ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,5 +1,5 @@
-fe_only -DTEST_NUMBER=1 --c23 Test_name.c
-"Test_name.c", line 22: error: incomplete type "struct never" is not allowed
+fe_only -DTEST_NUMBER=1 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 32: error: incomplete type "struct never" is not allowed
       [[edg::r_place(owns(*p))]];
                           ^
 

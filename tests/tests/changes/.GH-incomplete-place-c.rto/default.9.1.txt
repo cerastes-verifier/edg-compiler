@@ -1,5 +1,5 @@
-fe_only -DTEST_NUMBER=9 --c23 Test_name.c
-"Test_name.c", line 50: error: expression must be a pointer to a complete object type
+fe_only -DTEST_NUMBER=9 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 66: error: expression must be a pointer to a complete object type
   void f(struct w *p) [[edg::r_place(owns(p[0]))]];
                                           ^
 

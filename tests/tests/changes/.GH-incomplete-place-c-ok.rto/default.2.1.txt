@@ -1,5 +1,5 @@
 fe_only -DTEST_NUMBER=2 --c23 --gnu_version=150000 Test_name.c
-"Test_name.c", line 40: warning: variable "q" was set but never used
+"Test_name.c", line 41: warning: variable "q" was set but never used
     struct local *q = 0;
                   ^
 

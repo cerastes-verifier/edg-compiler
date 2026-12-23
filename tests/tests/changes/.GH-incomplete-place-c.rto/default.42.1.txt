@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=42 --c23 Test_name.c
+"Test_name.c", line 114: error: incomplete type "struct never" is not allowed
+                          owns(*q))]];
+                               ^
+
+1 error detected in the compilation of "Test_name.c".

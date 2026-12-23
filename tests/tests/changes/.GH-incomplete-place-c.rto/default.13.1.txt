@@ -1,5 +1,5 @@
-fe_only -DTEST_NUMBER=13 --c23 Test_name.c
-"Test_name.c", line 63: error: incomplete type "struct w" is not allowed
+fe_only -DTEST_NUMBER=13 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 83: error: incomplete type "struct w" is not allowed
   int f(struct w *p) { return owns(*p); }
                                    ^
 

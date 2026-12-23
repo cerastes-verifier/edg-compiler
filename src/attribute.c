@@ -1420,16 +1420,84 @@ dropped: Account for the registered attributes in it.
 }  /* account_for_registered_attributes */
 
 
+typedef struct an_incomplete_place *an_incomplete_place_ptr;
+typedef struct an_incomplete_place {
+  an_incomplete_place_ptr
+		next;
+  a_type_ptr	type;
+			/* The class type of the operand, which was incomplete
+			   where the operand is. */
+  a_source_position
+		position;
+			/* The position of the operand. */
+} an_incomplete_place;
+
+STATIC_THREAD an_incomplete_place_ptr
+		incomplete_place_operands;
+			/* The operands of incomplete type that were accepted
+			   in the arguments of attributes with the flag
+			   RAF_INCOMPLETE_PLACE_OPERANDS in this translation
+			   unit, and whose types have not been checked yet. */
+STATIC_THREAD an_incomplete_place_ptr
+		last_incomplete_place_operand;
+			/* The last entry of incomplete_place_operands. */
+
+
+void note_incomplete_place_operand(a_type_ptr         type,
+                                   a_source_position  *pos)
+/*
+The operand at *pos, of the incomplete class type "type", was accepted in the
+argument of an attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS: Record
+it for check_incomplete_place_operands.
+*/
+{
+  an_incomplete_place_ptr  ipp;
+
+  ipp = alloc_fe_of_type(an_incomplete_place);
+  ipp->next = NULL;
+  ipp->type = type;
+  ipp->position = *pos;
+  if (incomplete_place_operands == NULL) {
+    incomplete_place_operands = ipp;
+  } else {
+    last_incomplete_place_operand->next = ipp;
+  }  /* if */
+  last_incomplete_place_operand = ipp;
+}  /* note_incomplete_place_operand */
+
+
+void check_incomplete_place_operands(void)
+/*
+At the end of a translation unit, issue an error for each operand recorded by
+note_incomplete_place_operand whose type has not been completed, so that an
+accepted translation unit has no such operand.
+*/
+{
+  an_incomplete_place_ptr  ipp;
+
+  for (ipp = incomplete_place_operands; ipp != NULL; ipp = ipp->next) {
+    if (ipp->type->incomplete) {
+      pos_ty_error(ec_incomplete_type_not_allowed, &ipp->position, ipp->type);
+    }  /* if */
+  }  /* for */
+  incomplete_place_operands = NULL;
+  last_incomplete_place_operand = NULL;
+}  /* check_incomplete_place_operands */
+
+
 void attribute_trans_unit_wrapup(void)
 /*
 At the end of a translation unit, issue an error for each registered attribute
-that was neither applied to an entity (or statement or type) nor diagnosed.
+that was neither applied to an entity (or statement or type) nor diagnosed,
+and for each operand of a type that is still incomplete (see
+check_incomplete_place_operands).
 */
 {
   a_registered_attr_account_entry_ptr  ep, *entries;
   size_t                               count = 0, k, j;
 
   check_specialization_attributes();
+  check_incomplete_place_operands();
 
   for (ep = registered_attr_account; ep != NULL; ep = ep->all_next) {
     if (ep->original == NULL) ++count;
@@ -1821,7 +1889,8 @@ in that program.
                                     RAF_ENTITY_ATTACHED | RAF_MUST_MATCH |
                                     RAF_NO_CONSTANT_EVALUATION |
                                     RAF_TYPEDEF_FUNCTION_TYPE |
-                                    RAF_FIRST_DECLARATION;
+                                    RAF_FIRST_DECLARATION |
+                                    RAF_INCOMPLETE_PLACE_OPERANDS;
 
   for (nsp = registered_attribute_namespaces; nsp != NULL; nsp = nsp->next) {
     check_registration(is_attribute_identifier_string(nsp->name), nsp, NULL,
@@ -1873,6 +1942,10 @@ in that program.
                           strchr(rp->target, '|') == NULL), nsp, rp,
                          "an attribute of the first declaration must apply "
                          "to a routine only");
+      check_registration((rp->flags & RAF_INCOMPLETE_PLACE_OPERANDS) == 0 ||
+                         (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
+                         "an attribute with incomplete place operands must "
+                         "be entity-attached");
       check_registration(!registered_sig_names_result(rp->sig) ||
                          (rp->flags & RAF_ENTITY_ATTACHED) != 0, nsp, rp,
                          "an attribute that names the result must be "
@@ -2563,7 +2636,8 @@ static an_attribute_arg_ptr scan_attr_expr_arg(
                                           an_attribute_ptr  ap,
                                           int               precedence,
                                           a_boolean         evaluated,
-                                          a_boolean         convert_to_bool)
+                                          a_boolean         convert_to_bool,
+                                          a_boolean         incomplete_places)
 /*
 Scan an expression argument for the given attribute with the given initial
 precedence.  If an error occurs, set ap->kind to ak_unrecognized and return
@@ -2571,13 +2645,16 @@ NULL.  Otherwise, return a pointer to the argument's representation.
 evaluated is TRUE if the expression is potentially-evaluated; if FALSE, the
 expression is unevaluated (like a sizeof operand).  convert_to_bool is TRUE if
 the expression is a predicate that must be contextually converted to bool.
+incomplete_places is TRUE if the attribute has the flag
+RAF_INCOMPLETE_PLACE_OPERANDS.
 */
 {
   an_attribute_arg_ptr  aap = NULL;
   a_source_position     arg_pos = pos_curr_token;
   an_expr_node_ptr      expr;
 
-  expr = scan_expr_for_attribute(precedence, evaluated, convert_to_bool);
+  expr = scan_expr_for_attribute(precedence, evaluated, convert_to_bool,
+                                 incomplete_places);
   if (!is_error_node(expr)) {
     aap = alloc_attribute_arg();
     aap->kind = aak_expression;
@@ -3800,7 +3877,10 @@ ak_unrecognized.
               ++sig;
             }  /* if */
             *p_aap = scan_attr_expr_arg(ap, precedence, evaluated,
-                                        convert_to_bool);
+                                        convert_to_bool,
+                                        registered_argument &&
+                                        (registered_attribute_flags(ap) &
+                                         RAF_INCOMPLETE_PLACE_OPERANDS) != 0);
           }  /* if */
           break;
         case 'D':
@@ -13540,6 +13620,13 @@ static constexpr an_attr_registration edg_test_attributes[] = {
   { "r_tany", "(Xb)", "r",
     RAF_ENTITY_ATTACHED | RAF_TYPEDEF_FUNCTION_TYPE },
   { "r_ghost", "(D)", "r|v|s", RAF_NO_FLAGS },
+  { "r_place", "(Xb)", "r|s:+n!",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_INCOMPLETE_PLACE_OPERANDS },
+  { "r_tplace", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_TYPEDEF_FUNCTION_TYPE |
+    RAF_INCOMPLETE_PLACE_OPERANDS },
+  { "r_place_post", "(R,Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_INCOMPLETE_PLACE_OPERANDS },
   { NULL, NULL, NULL, RAF_NO_FLAGS }
 };
 
@@ -13588,6 +13675,10 @@ attributes.
      precompiled headers */
   if (precompiled_header_processing_required) {
     STATIC_THREAD a_pch_saved_variable saved_vars[] = {
+      /* Operands in a precompiled header are checked at the end of the
+         translation unit that uses it. */
+      pch_saved_var_array_elem(incomplete_place_operands),
+      pch_saved_var_array_elem(last_incomplete_place_operand),
 #if GNU_EXTENSIONS_ALLOWED
 #if GNU_VISIBILITY_ATTRIBUTE_ALLOWED
       pch_saved_var_array_elem(ELF_visibility_stack),
@@ -13626,6 +13717,8 @@ attributes.
   register_trans_unit_variable(already_diagnosed_using);
   register_trans_unit_variable(pending_spec_only_args);
   register_trans_unit_variable(spec_only_injections);
+  register_trans_unit_variable(incomplete_place_operands);
+  register_trans_unit_variable(last_incomplete_place_operand);
 }  /* attribute_one_time_init */
 
 
@@ -13644,6 +13737,8 @@ translation unit.
   unscanned_attributes = NULL;
   registered_attr_account = NULL;
   registered_attr_buckets = NULL;
+  incomplete_place_operands = NULL;
+  last_incomplete_place_operand = NULL;
   post_func_attr_ctx = NULL;
   void_result_positions = NULL;
 #if USE_X86_FUNCTION_MULTIVERSIONING && DO_IL_LOWERING

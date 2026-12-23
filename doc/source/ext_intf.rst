@@ -5132,7 +5132,8 @@ Each attribute is described by:
   entity is an error.
 * *flags*: ``RAF_...`` flags: ``RAF_NO_FLAGS``, ``RAF_ENTITY_ATTACHED``,
   ``RAF_MUST_MATCH``, ``RAF_NO_CONSTANT_EVALUATION``,
-  ``RAF_TYPEDEF_FUNCTION_TYPE`` and ``RAF_FIRST_DECLARATION`` (see below).
+  ``RAF_TYPEDEF_FUNCTION_TYPE``, ``RAF_FIRST_DECLARATION`` and
+  ``RAF_INCOMPLETE_PLACE_OPERANDS`` (see below).
 
 A target for statements can also name a property of the statement: ``s:+n!``
 applies to a null statement only, ``s:+i!`` to an iteration statement
@@ -5326,6 +5327,35 @@ end forms for a redeclaration of a variable or a function (the composite type)
 can name another typedef of an equivalent function type, or none, and a
 template substitution that rebuilds a function type does not copy its
 attributes.  ``RAF_NO_CONSTANT_EVALUATION`` has no effect through a typedef.
+
+An attribute with the flag ``RAF_INCOMPLETE_PLACE_OPERANDS`` (in addition to
+``RAF_ENTITY_ATTACHED``) can name, in an argument, a place of a class,
+structure or union type that is completed later (``attribute.h`` defines
+``EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES``), for a condition that describes
+the place to the embedding program without reading it:
+
+.. code:: c
+
+   _Bool owns(...);
+   struct node;
+   typedef void visit(struct node *n) [[mine::pre(owns(*n))]];
+   struct node { visit *f; };
+
+In the argument expression of such an attribute, an indirection (a unary ``*``,
+or the use of a reference) of an incomplete class type can be passed to an
+ellipsis, and its representation is the one that it has when the type is
+complete.  That applies only to unevaluated expression arguments and to the
+argument expression itself: not to a lambda or a requires-expression in it, to
+the operand of ``sizeof``, ``decltype``, ``typeof`` or a similar operator in
+it, or to the operands of a conditional or comma operator.  It does not apply
+in a template declaration or instance, nor to a class that is an instance of a
+class template or is nested in one.  Everything else that needs the complete
+type, such as a member access or subscripting, is still an error.  A type that
+is still incomplete at the end of the translation unit (a tag that the
+parameter list declares, say) is an error at the operand.  One difference
+remains: in C++, an operand such as ``*this`` of a class that turns out to be
+empty is represented as a constant when the class is complete, and not when it
+is not yet complete, so that the two forms do not match in a redeclaration.
 
 A signature that starts with ``R`` (``"(R,Xb)"``, for a postcondition) lets the
 attribute name the result of the function.  The name is optional: when the

@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=15 --c++20 Test_name.c
+"Test_name.c", line 62: error: attribute "edg::r_place" does not match the attributes of an earlier declaration
+            the other declaration is at line 59
+  void S::m(w *p, w *q) [[edg::r_place(owns(*q))]] {}
+                          ^
+
+1 error detected in the compilation of "Test_name.c".

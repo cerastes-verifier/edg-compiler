@@ -1,0 +1,8 @@
+Matches for "(line 16: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 20: error: incomplete\s+type\s+"of_the_block"\s+is\s+not\s+allowed|line 26: error: incomplete\s+type\s+"S::I"\s+is\s+not\s+allowed|line 29: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 31: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 34: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 40: error: incomplete\s+type\s+"V<int>"\s+is\s+not\s+allowed|line 42: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 44: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 46: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 48: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 51: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 54: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 56: error: incomplete\s+type\s+"w"\s+is\s+not\s+allowed|line 62: error: attribute\s+"edg::r_place"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 69: error: attribute\s+"edg::r_place"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration)":
+  <-----------------------------------------------------------------------------
+  line 44: error: incomplete type "w" is not allowed
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected":
+  <-----------------------------------------------------------------------------
+  1 error detected
+  ----------------------------------------------------------------------------->

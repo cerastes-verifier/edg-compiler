@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=2 --c++20 Test_name.c
+"Test_name.c", line 20: error: incomplete type "of_the_block" is not allowed
+    struct L { void m(struct of_the_block *p) [[edg::r_place(owns(*p))]]; };
+                                                                  ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -774,6 +774,15 @@ and before the back end (if any) is executed.
        this is done after the instantiations, by
        template_and_inline_entity_wrapup.) */
     attribute_trans_unit_wrapup();
+#if COMPILE_MULTIPLE_TRANSLATION_UNITS
+    { a_translation_unit_ptr  tup;
+      for (tup = translation_units->next; tup != NULL; tup = tup->next) {
+        push_translation_unit_stack(tup);
+        check_incomplete_place_operands();
+        pop_translation_unit_stack();
+      }  /* for */
+    }
+#endif /* COMPILE_MULTIPLE_TRANSLATION_UNITS */
   }  /* if */
 #if CHECKING && DEBUG
   check_all_init_component_entries_freed();

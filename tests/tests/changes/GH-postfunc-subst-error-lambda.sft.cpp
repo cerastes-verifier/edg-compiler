@@ -3,8 +3,8 @@
 //remark:[GH #?] An error anywhere in a lambda of a registered attribute makes the substitution fail
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //require:DO_IL_LOWERING 1
-//cases:20
-//match_regex:(line 31: error: bad\s+attribute\s+argument\s+substitution|line 35: error: bad\s+attribute\s+argument\s+substitution|line 39: error: bad\s+attribute\s+argument\s+substitution|line 43: error: bad\s+attribute\s+argument\s+substitution|line 47: error: bad\s+attribute\s+argument\s+substitution|line 51: error: bad\s+attribute\s+argument\s+substitution|line 55: error: identifier\s+"x"\s+is\s+undefined|line 59: error: identifier\s+"x"\s+is\s+undefined|line 63: error: identifier\s+"x"\s+is\s+undefined|line 68: error: identifier\s+"x"\s+is\s+undefined|line 72: error: identifier\s+"x"\s+is\s+undefined|line 76: error: bad\s+attribute\s+argument\s+substitution|line 80: error: bad\s+attribute\s+argument\s+substitution|line 84: error: identifier\s+"x"\s+is\s+undefined|line 89: error: bad\s+attribute\s+argument\s+substitution|line 93: error: bad\s+attribute\s+argument\s+substitution|line 97: error: bad\s+attribute\s+argument\s+substitution|line 101: error: bad\s+attribute\s+argument\s+substitution|line 105: error: bad\s+attribute\s+argument\s+substitution|line 110: error: bad\s+attribute\s+argument\s+substitution)
+//cases:28
+//match_regex:(line 31: error: bad\s+attribute\s+argument\s+substitution|line 35: error: bad\s+attribute\s+argument\s+substitution|line 39: error: bad\s+attribute\s+argument\s+substitution|line 43: error: bad\s+attribute\s+argument\s+substitution|line 47: error: bad\s+attribute\s+argument\s+substitution|line 51: error: bad\s+attribute\s+argument\s+substitution|line 55: error: identifier\s+"x"\s+is\s+undefined|line 59: error: identifier\s+"x"\s+is\s+undefined|line 63: error: identifier\s+"x"\s+is\s+undefined|line 68: error: identifier\s+"x"\s+is\s+undefined|line 72: error: identifier\s+"x"\s+is\s+undefined|line 76: error: bad\s+attribute\s+argument\s+substitution|line 80: error: bad\s+attribute\s+argument\s+substitution|line 84: error: identifier\s+"x"\s+is\s+undefined|line 89: error: bad\s+attribute\s+argument\s+substitution|line 93: error: bad\s+attribute\s+argument\s+substitution|line 97: error: bad\s+attribute\s+argument\s+substitution|line 101: error: bad\s+attribute\s+argument\s+substitution|line 105: error: bad\s+attribute\s+argument\s+substitution|line 110: error: bad\s+attribute\s+argument\s+substitution|line 114: error: identifier\s+"x"\s+is\s+undefined|line 118: error: identifier\s+"x"\s+is\s+undefined|line 122: error: bad\s+attribute\s+argument\s+substitution|line 126: error: bad\s+attribute\s+argument\s+substitution|line 131: error: identifier\s+"x"\s+is\s+undefined|line 135: error: name\s+followed\s+by\s+"::"|line 140: error: bad\s+attribute\s+argument\s+substitution|line 144: error: bad\s+attribute\s+argument\s+substitution)
 // 12/22/26  [GH #?]
 //
 // A lambda in the expression of an attribute is scanned again for each
@@ -109,4 +109,38 @@ int u() { S s; return s.m(1); }
 // diagnostic is the same as the first).
 template<class T> int f(T x, int n) Q(g([](decltype(x) y) { return true; }));
 int u() { return f(1, 2) + f(1L, 2); }
+#elif TEST_NUMBER == 21
+// The parameter of a lambda in the lambda.
+template<class T> int f(T x, int n) Q(g([] { return [](decltype(x) y) { return true; }; }));
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 22
+// The exception specification of a lambda in the lambda.
+template<class T> int f(T x, int n) Q(g([] { return []() noexcept(sizeof(decltype(x)) > 0) { return 1; }; }));
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 23
+// An operand that is not evaluated: the other one of a conditional.
+template<class T> int f(T x, int n) Q(true ? true : g([](decltype(x) y) { return true; }));
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 24
+// An operand that is not evaluated: a decltype.
+template<class T> int f(T x, int n) Q(sizeof(decltype(g([](decltype(x) y) { return true; }))) > 0);
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 25
+// A lambda in a template argument.
+template<int N> struct X { static constexpr int v = N; };
+template<class T> int f(T x, int n) Q(X<[] { return sizeof(decltype(x)); }()>::v > 0);
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 26
+// A type that does not exist for the template argument.
+template<class T> int f(T x, int n) Q(g([](typename T::type a) { return true; }));
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 27
+// A generic lambda after another lambda was scanned again is refused as
+// before.
+template<class T> int f(T x, int n) Q(g([] { return true; }) && g([](auto v) { return true; }));
+int u() { return f(1, 2); }
+#elif TEST_NUMBER == 28
+// Two attributes.
+template<class T> int f(T x) Q(g([]{ return true; })) Q(g([](decltype(x) y){ return true; }));
+int u() { return f(1); }
 #endif

@@ -522,7 +522,9 @@ Flag values that describe a registered attribute.
 	   of a reference) of a class, structure or union type that is not
 	   complete yet can be passed to an ellipsis there, as it can once the
 	   type is complete, and the representation of the argument is the
-	   same.  That applies to the argument expression itself, not to a
+	   same (except that C++ represents an operand such as "*this" of a
+	   class that turns out to be empty as a constant once the class is
+	   complete).  That applies to the argument expression itself, not to a
 	   lambda, a requires-expression or the operand of sizeof or a similar
 	   operator in it, not in a template declaration or instance, and not to
 	   a class that is an instance of a class template or nested in one.  A

@@ -682,6 +682,7 @@ extern void check_typedef_function_type_attributes(
 
 extern void check_first_declaration_attributes(
                                           a_routine_ptr     rp,
+                                          a_boolean         declares_new_routine,
                                           an_attribute_ptr  id_attrs,
                                           an_attribute_ptr  prefix_attrs);
 

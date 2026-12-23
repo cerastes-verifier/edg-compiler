@@ -5214,7 +5214,10 @@ then on the function from the first point at which the function can be named:
 ``RAF_NO_CONSTANT_EVALUATION`` alone refuses the evaluation only of a function
 that has the attribute when it is called, so that a ``constexpr`` function
 could be evaluated before a later declaration marks it, and with both flags it
-cannot.  The first declaration is the one the front end has, written or not: a
+cannot.  The declarations of a function with C language linkage in two
+namespaces count as declarations of one function, also in the GNU and
+Microsoft modes in which each has a routine of its own (which gets only the
+attributes that it is declared with).  The first declaration is the one the front end has, written or not: a
 function that was declared implicitly by a call in C, a predeclared function
 (``operator new`` and ``operator delete``, and the builtin functions of the
 GNU modes, whether or not it was used before), a friend declaration and a

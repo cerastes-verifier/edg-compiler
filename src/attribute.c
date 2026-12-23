@@ -4794,17 +4794,54 @@ unrecognized) with the registration reg.
 }  /* routine_has_registered_attribute */
 
 
+static void find_other_c_routines(a_routine_ptr               rp,
+                                  an_attr_registration const  *reg,
+                                  a_boolean                   *p_exists,
+                                  a_boolean                   *p_has_reg)
+/*
+In GNU and Microsoft modes, a function with C language linkage that is declared
+in two namespaces has a routine for each (see decl_routine).  Set *p_exists to
+TRUE if another routine than rp is such a declaration of the function of rp,
+and set *p_has_reg to TRUE if one of them has an attribute with the
+registration reg.
+*/
+{
+  a_symbol_ptr  sym;
+
+  *p_exists = *p_has_reg = FALSE;
+  if (!C_mode() &&
+      rp->source_corresp.name_linkage == (a_name_linkage_kind)nlk_external) {
+    for (sym = symbol_for(rp)->header->other_symbols; sym != NULL;
+                                                            sym = sym->next) {
+      if (sym->kind == (a_symbol_kind)sk_extern_routine &&
+          sym->decl_scope == file_scope_number) {
+        a_routine_ptr  other =
+                     sym->variant.extern_symbol_descr->variant.routine.ptr;
+        if (other != NULL && other != rp &&
+            other->source_corresp.name_linkage ==
+                                        (a_name_linkage_kind)nlk_external) {
+          *p_exists = TRUE;
+          if (routine_has_registered_attribute(other, reg)) *p_has_reg = TRUE;
+        }  /* if */
+      }  /* if */
+    }  /* for */
+  }  /* if */
+}  /* find_other_c_routines */
+
+
 void check_first_declaration_attributes(a_routine_ptr     rp,
+                                        a_boolean         declares_new_routine,
                                         an_attribute_ptr  id_attrs,
                                         an_attribute_ptr  prefix_attrs)
 /*
-A declaration of the routine rp that is not its first declaration has the
-attributes id_attrs and prefix_attrs, which are about to be attached to rp.
-A registered attribute among them with the flag RAF_FIRST_DECLARATION that rp
-does not have is an error (see attribute.h): the attribute is made
+A declaration of the routine rp has the attributes id_attrs and prefix_attrs,
+which are about to be attached to rp.  declares_new_routine is TRUE if nothing
+declared rp before.  If this is not the first declaration of the function of
+rp, a registered attribute among them with the flag RAF_FIRST_DECLARATION that
+the function does not have is an error (see attribute.h): the attribute is made
 unrecognized, so that it is not attached to rp as that attribute.  An
-attribute that rp has (from its first declaration, or from the template it is
-an instance of) may be repeated.
+attribute that the function has (from its first declaration, or from the
+template it is an instance of) may be repeated.
 */
 {
   an_attribute_ptr  ap;
@@ -4818,7 +4855,10 @@ an instance of) may be repeated.
         an_attr_namespace_registration_ptr  nsp;
         an_attr_registration const          *reg =
             find_registered_attribute(ap->namespace_name, ap->name, &nsp);
-        if (!routine_has_registered_attribute(rp, reg)) {
+        a_boolean                           other_exists, other_has_it;
+        find_other_c_routines(rp, reg, &other_exists, &other_has_it);
+        if ((!declares_new_routine || other_exists) && !other_has_it &&
+            !routine_has_registered_attribute(rp, reg)) {
           pos_st_error(ec_attr_must_also_appear_in_first_declaration,
                        &ap->position, attribute_display_name(ap));
           make_attr_unrecognized(ap);

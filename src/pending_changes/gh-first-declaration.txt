@@ -18,7 +18,9 @@ evaluated before:
 
 A function that the front end declared itself (implicitly, or predeclared as
 operator new is) was first declared there, and an explicit specialization of a
-function template that was referenced before is a redeclaration.  The macro
+function template that was referenced before is a redeclaration.  So is the
+declaration of an extern "C" function that another namespace declared, also in
+the GNU and Microsoft modes, which make a routine for each.  The macro
 EDG_FIRST_DECLARATION_ATTRIBUTES tells a program that the front end has this
 flag.  The test attributes edg::r_first, edg::r_first_noconst and
 edg::r_first_pre have it.

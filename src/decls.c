@@ -788,11 +788,11 @@ be unnamed).
     if (dps->secondary_declarator) {
       dps->prefix_attributes = copy_of_attributes_list(dps->prefix_attributes);
     }  /* if */
-    if (entity_kind == iek_routine && entity != NULL &&
-        !dps->declares_new_routine) {
+    if (entity_kind == iek_routine && entity != NULL) {
       /* Registered attributes that the first declaration has to have cannot
          be added by a later one, whichever branch below the routine takes. */
       check_first_declaration_attributes((a_routine_ptr)entity,
+                                         (a_boolean)dps->declares_new_routine,
                                          dps->id_attributes,
                                          dps->prefix_attributes);
     }  /* if */

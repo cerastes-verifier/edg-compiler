@@ -15,4 +15,8 @@ void g(S);
 [[edg::r_first]] void g(S);
 struct U { [[edg::r_first]] void m(); };
 struct V { [[edg::r_first]] friend void U::m(); };
+namespace N1 { extern "C" [[edg::r_first]] void e(); }
+namespace N2 { extern "C" [[edg::r_first]] void e(); }
+namespace N3 { extern "C" void e(); }
+namespace N4 { extern "C" [[edg::r_first]] void e(); }
 #endif /* TEST_NUMBER */

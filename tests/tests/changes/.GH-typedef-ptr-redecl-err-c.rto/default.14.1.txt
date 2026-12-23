@@ -1,6 +1,6 @@
 fe_only -DTEST_NUMBER=14 --c23 Test_name.c
-"Test_name.c", line 73: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
-            the other declaration is at line 72
+"Test_name.c", line 74: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
+            the other declaration is at line 73
   typedef F *const T14;
                    ^
 

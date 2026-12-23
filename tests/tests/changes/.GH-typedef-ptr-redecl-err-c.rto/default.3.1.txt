@@ -1,6 +1,6 @@
 fe_only -DTEST_NUMBER=3 --c23 Test_name.c
-"Test_name.c", line 29: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
-            the other declaration is at line 28
+"Test_name.c", line 30: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
+            the other declaration is at line 29
   typedef int (**T3)(int);
                  ^
 

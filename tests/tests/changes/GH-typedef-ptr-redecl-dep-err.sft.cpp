@@ -2,8 +2,9 @@
 //options_all:--c++20
 //remark:[GH #?] A typedef of a dependent type declared again with attributes of a function type
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
-//cases:10
-//match_regex:(line 21: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 27: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 33: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 39: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 45: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 51: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 57: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 63: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 69: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration|line 75: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration)
+//cases:11
+//match_regex:(line 23: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+22\b|line 29: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+28\b|line 35: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+34\b|line 41: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+40\b|line 47: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+46\b|line 53: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+52\b|line 59: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+58\b|line 65: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+64\b|line 71: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+70\b|line 77: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+76\b|line 83: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+match\s+the\s+attributes\s+of\s+an\s+earlier\s+declaration\s+the\s+other\s+declaration\s+is\s+at\s+line\s+82\b)
+//match_regex:^1 error detected in the compilation of
 // 12/23/26  [GH #?]
 //
 // Where the types of the two declarations cannot be walked in parallel, as
@@ -13,6 +14,7 @@
 typedef int F(int x) [[edg::r_tpre(x > 0)]];
 typedef int G(int x) [[edg::r_tpre(x > 1)]];
 template<class P, class Q> struct W {};
+template<class P, class Q> class K {};
 
 #if TEST_NUMBER == 1
 // A template parameter, then a contract.
@@ -73,5 +75,11 @@ template<class U> void g() {
 template<class U> void g() {
   typedef W<U, F *> T;
   typedef W<int, U> T;
+}
+#elif TEST_NUMBER == 11
+// A class against a struct.
+template<class U> void g() {
+  typedef W<U, F *> T;
+  typedef K<U, int> T;
 }
 #endif

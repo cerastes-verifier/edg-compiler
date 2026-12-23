@@ -1,10 +1,10 @@
 fe_only -DTEST_NUMBER=8 --c++20 Test_name.c
-"Test_name.c", line 63: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
-            the other declaration is at line 62
+"Test_name.c", line 65: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
+            the other declaration is at line 64
     typedef F *T;
                ^
 
-"Test_name.c", line 63: warning: class member typedef may not be redeclared
+"Test_name.c", line 65: warning: class member typedef may not be redeclared
     typedef F *T;
                ^
 

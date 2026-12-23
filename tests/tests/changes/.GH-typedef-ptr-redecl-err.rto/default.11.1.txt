@@ -1,6 +1,6 @@
 fe_only -DTEST_NUMBER=11 --c++20 Test_name.c
-"Test_name.c", line 62: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
-            the other declaration is at line 61
+"Test_name.c", line 63: error: attribute "edg::r_tpre" does not match the attributes of an earlier declaration
+            the other declaration is at line 62
   typedef void T11(cb *f, cb *g);
                ^
 

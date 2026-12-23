@@ -4424,6 +4424,11 @@ be used as the implicit attribute namespace name for this attribute.
       an_attr_namespace_registration_ptr  nsp = NULL;
       an_attr_registration const          *rap = NULL;
       adp = get_attr_descr_for_attribute(ap);
+      /* A registration cannot name an attribute that the front end defines
+         (see check_registration): if one did, it would be ignored here. */
+      check_assertion(adp == NULL || af != af_std ||
+                      find_registered_attribute(ap->namespace_name, ap->name,
+                                                &nsp) == NULL);
       if (adp == NULL && af == af_std) {
         /* Not one of the attributes the front end defines: See whether the
            program embedding the front end registered it. */

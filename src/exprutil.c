@@ -28261,6 +28261,7 @@ Do one-time initialization of variables related to expression processing.
   register_trans_unit_variable(requires_ranges);
   register_trans_unit_variable(requires_expr_substs);
   register_trans_unit_variable(cached_lambdas);
+  register_trans_unit_variable(lambdas_scanned_with_errors);
 #if SEQUENCING_DIAGNOSTICS_ENABLED
   sequencing_diagnostics_enabled = is_effective_diagnostic(
                                                 ec_unsequenced_use_of_variable,
@@ -28294,6 +28295,8 @@ re-initialized for each translation unit.
   requires_ranges = new_fe<a_requires_range_map>(/*mask_width=*/10u);
   requires_expr_substs = new_fe<a_requires_subst_map>(/*mask_width=*/8u);
   cached_lambdas = new_fe<a_cached_lambdas_map>(/*mask_width=*/5u);
+  lambdas_scanned_with_errors = new_fe<Ptr_set<a_type_ptr>>(
+                                                            /*mask_width=*/3u);
   vars_being_deduced = new_fe<Ptr_map<a_variable_ptr, a_boolean>>(
                                                             /*mask_width=*/5u);
 }  /* exprutil_trans_unit_init */

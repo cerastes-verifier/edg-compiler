@@ -20948,6 +20948,15 @@ copy_template_param_expr for the parameter descriptions.
     subst_fail(*copy_error);
     goto done;
   }  /* if */
+  if (attribute_expr_substitution_active &&
+      lambdas_scanned_with_errors->contains(closure_class)) {
+    /* An error was issued when this lambda was declared (in the expression of
+       an attribute of a template): the substitution fails, and the lambda is
+       not scanned again, which would report the error a second time in the
+       terms of the instance. */
+    subst_fail(*copy_error);
+    goto done;
+  }  /* if */
 
   /* First, do a preliminary substitution on the lambda's routine type so that
      any SFINAE-able substitution failure is reported as a deduction failure

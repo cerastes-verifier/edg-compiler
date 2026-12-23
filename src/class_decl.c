@@ -36058,6 +36058,9 @@ For example:
   a_token_sequence_number
                        first_tsn = NO_TOKEN_SEQUENCE_NUMBER,
                        last_tsn = NO_TOKEN_SEQUENCE_NUMBER;
+  unsigned long        errors_at_start =
+                           reported_error_count() +
+                           diagnostic_counters.repeated.all_error_types();
 #if GENERATE_SOURCE_SEQUENCE_LISTS
   a_boolean            saved_source_sequence_entries_disallowed;
 #endif /* GENERATE_SOURCE_SEQUENCE_LISTS */
@@ -36201,6 +36204,13 @@ For example:
                              cache);
       terminate_token_cache(cache);
       cached_lambdas->map_or_replace(closure_class, cache);
+      /* (An error that is not issued because it was issued before, as in the
+         prototype instantiation, is an error of the lambda too.) */
+      if (reported_error_count() +
+              diagnostic_counters.repeated.all_error_types() >
+                                                           errors_at_start) {
+        lambdas_scanned_with_errors->add(closure_class);
+      }  /* if */
     }  /* if */
   }  /* if */
   return lambda;

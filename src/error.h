@@ -229,6 +229,19 @@ struct a_diag_count_snapshot {
 };  /* a_diag_count_snapshot */
 
 
+inline a_boolean is_error_since(const a_diag_count_snapshot &snapshot)
+/*
+Return TRUE if at least one new error has occurred since the original snapshot
+was taken.
+*/
+{
+  return (snapshot.captured_total_state.all_error_types() <
+                        diagnostic_counters.total.all_error_types()) ||
+         (snapshot.captured_repeated_state.all_error_types() <
+                        diagnostic_counters.repeated.all_error_types());
+}  /* is_error_since */
+
+
 inline void expect_error_since(const a_diag_count_snapshot &snapshot,
                                a_const_char                *err_msg)
 /*
@@ -236,12 +249,21 @@ Assert that at least one new error has occurred since the original snapshot was
 taken.
 */
 {
-  check_assertion_str(((snapshot.captured_total_state.all_error_types() <
-                        diagnostic_counters.total.all_error_types()) ||
-                       (snapshot.captured_repeated_state.all_error_types() <
-                        diagnostic_counters.repeated.all_error_types())),
-                      err_msg);
+  check_assertion_str(is_error_since(snapshot), err_msg);
 }  /* expect_error_since */
+
+
+inline unsigned long reported_error_count()
+/*
+Return the number of errors that have been issued.  Unlike is_error_since,
+this counts neither the errors that are suppressed nor the ones that are not
+issued because they were issued before (and an error that the command line or
+a pragma turns into a warning or a remark is not an error).
+*/
+{
+  return diagnostic_counters.total.all_error_types() -
+         diagnostic_counters.suppressed.all_error_types();
+}  /* reported_error_count */
 
 
 inline a_boolean is_at_least_one_error()

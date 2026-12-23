@@ -6932,6 +6932,10 @@ an error.
             (*p_aap)->kind = (an_attribute_arg_kind)aak_empty;
           }  /* if */
           while (any_more) {
+            /* For telling whether the substitution of this argument issues an
+               error of its own (a lambda in it is scanned again, and its body
+               is checked). */
+            unsigned long  errors_before = reported_error_count();
             /* Substitute template parameters in the attribute arguments. */
             switch (aap->kind) {
               case aak_empty:
@@ -7002,8 +7006,12 @@ an error.
                  if p_error is NULL (i.e., the caller cannot be notified
                  directly of the error). */
               if (p_error == NULL && !substitution_error_reported) {
-                pos_error(ec_bad_attribute_template_substitution,
-                          &aap->position);
+                /* A substitution that has already issued an error of its own
+                   needs no second one. */
+                if (reported_error_count() == errors_before) {
+                  pos_error(ec_bad_attribute_template_substitution,
+                            &aap->position);
+                }  /* if */
                 substitution_error_reported = TRUE;
               }  /* if */
               make_attr_unrecognized(*p_attr);

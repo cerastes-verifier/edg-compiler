@@ -1005,6 +1005,7 @@ check_abbreviation()
 --list
 --list_macros
 --list_object_files
+--list_preprocessing_events
 --long_lifetime_temps
 --long_long
 --long_preserving_rules
@@ -1249,6 +1250,7 @@ check_abbreviation()
 --rvalue_ctor_is_copy_ctor
 --rvalue_ctor_is_not_copy_ctor
 --rvalue_refs
+--separate_pp_tokens
 --set_flag
 --short_enums
 --short_lifetime_temps
@@ -1648,6 +1650,8 @@ process_option()
          --no_display_error_number | \
          --dollar | \
 	 --old_line_commands | \
+         --list_preprocessing_events | \
+         --separate_pp_tokens | \
 	 --microsoft | \
 	 --no_microsoft | \
 	 --microsoft_bugs | \

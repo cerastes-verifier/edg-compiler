@@ -176,7 +176,7 @@ typedef struct a_preprocessing_event {
      (standard, GNU, __declspec or alignment specifier), its namespace as
      written (NULL if none; the namespace of a "using" prefix of its list
      counts) and its name as written ("alignas" or "_Alignas" for an alignment
-     specifier). */
+     specifier; in C, "_Alignas" for both spellings). */
   an_attribute_family
 		attribute_family;
   a_const_char	*attribute_namespace;

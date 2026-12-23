@@ -5794,14 +5794,22 @@ and it has no chain (``n_invocations`` is 0).  ``attribute_family`` tells the
 syntax (``af_std``, ``af_gnu``, ``af_ms_declspec`` or ``af_alignas``),
 ``attribute_namespace`` is the namespace as written (``NULL`` if there is none;
 the namespace of a ``using`` prefix counts) and ``attribute_name`` the name as
-written (``"alignas"`` or ``"_Alignas"`` for an alignment specifier), so a GNU
-``__attribute__((constructor))`` is told apart from ``[[gnu::constructor]]``.
+written (``"alignas"`` or ``"_Alignas"`` for an alignment specifier; in C both
+spellings give ``"_Alignas"``), so a GNU ``__attribute__((constructor))`` is
+told apart from ``[[gnu::constructor]]``.
 
 The event is raised where the attribute's tokens become an attribute, so no
-position of the grammar, suppressed scan, ``#pragma diag_suppress`` or
-discarded declaration hides one.  An attribute that is scanned more than once
-(a template that is scanned again, a lambda that is scanned again) raises an
-event each time, at the same position.  Text that is never parsed raises none:
+suppressed scan, ``#pragma diag_suppress`` or discarded declaration hides one,
+and no position of the grammar does, apart from three of the Microsoft mode.
+There the front end skips the specifiers without scanning them, with a warning
+that they are ignored, and raises no event: a ``__declspec`` or an alignment
+specifier before a later declarator of a declaration
+(``int i, __declspec(thread) j;``), a ``__declspec`` after the ``*`` or ``&``
+of a declarator (``int * __declspec(noalias) p;``), and a ``__declspec`` on a
+template type parameter (``template <class __declspec(novtable) T>``).  An
+attribute that is scanned more than once (a template that is scanned again, a
+lambda that is scanned again) raises an event each time, at the same
+position.  Text that is never parsed raises none:
 the body of a function template that is not instantiated, where bodies are
 parsed only at instantiation (``--defer_parse_function_templates``).  The
 ``[...]`` attribute blocks of the Microsoft mode, the attributes of a module
@@ -5825,14 +5833,20 @@ other compiler's preprocessor does, without any event here:
   one has an event, with ``ANN`` in its chain), or the other way round, without
   an event here: ``OPT2(ANN(1))`` with ``#define FIRST(a, ...) a`` and
   ``#define OPT2(...) FIRST(__VA_OPT__(0,) __COUNTER__)``;
-- its expansion can be turned into a string: ``XSTR(ANN(1))``.
+- its expansion can be turned into a string: ``XSTR(ANN(1))``;
+- its expansion can end with the name of a function-like macro, which takes the
+  text after the invocation as its arguments: with ``#define M(e) e`` and
+  ``#define F(x)``, the initializer ``{ 7 M(F) (__COUNTER__), __COUNTER__ }``
+  is ``{ 7, 0 }`` with one event, without ``M`` in its chain, and
+  ``{ 7 (0), 1 }`` where ``M`` is empty.
 
 Such a difference arises only where the preprocessor looks at the macro's
 expansion again: when the invocation is expanded while the arguments of another
 invocation (or the operand of a built-in operator) are being expanded, also an
-invocation written in a replacement list, and in a directive.  An embedding
-program that needs both preprocessings to agree has to refuse such a macro in
-those places itself.
+invocation written in a replacement list, in a directive, or when its expansion
+ends with the name of a function-like macro, which takes the text after the
+invocation as its arguments.  An embedding program that needs both
+preprocessings to agree has to refuse such a macro in those places itself.
 
 The test builds (``INCLUDE_EDG_TEST_ATTRIBUTES``) have an option,
 ``--list_preprocessing_events``, that requests the events and lists them on the

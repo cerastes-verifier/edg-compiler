@@ -26691,6 +26691,14 @@ runs after it.  The last visit undoes the mapping.
         item->il_entry = callee;
         item->result_storage = result_storage;
       }  /* if */
+      if (routine_has_no_constant_evaluation_attribute(callee)) {
+        /* (The destructor that is run, now that it is known: the destructor
+           that the call named was checked above.) */
+        info_with_pos_sym(ec_constexpr_call_of_function_with_attribute,
+                          pos, symbol_for(callee), ips);
+        do_constexpr_fail(result);
+        goto done;
+      }  /* if */
     }  /* if */
     callee_scope = scope_for_routine(callee);
     /* Don't attempt to interpret a non-constexpr function.  The flag

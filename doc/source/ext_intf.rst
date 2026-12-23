@@ -5329,7 +5329,7 @@ template substitution that rebuilds a function type does not copy its
 attributes.  ``RAF_NO_CONSTANT_EVALUATION`` has no effect through a typedef.
 
 An attribute with the flag ``RAF_INCOMPLETE_PLACE_OPERANDS`` (in addition to
-``RAF_ENTITY_ATTACHED``) can name, in an argument, a place of a class,
+``RAF_ENTITY_ATTACHED``) can name, in an argument of a C program, a place of a
 structure or union type that is completed later (``attribute.h`` defines
 ``EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES``), for a condition that describes
 the place to the embedding program without reading it:
@@ -5341,21 +5341,36 @@ the place to the embedding program without reading it:
    typedef void visit(struct node *n) [[mine::pre(owns(*n))]];
    struct node { visit *f; };
 
-In the argument expression of such an attribute, an indirection (a unary ``*``,
-or the use of a reference) of an incomplete class type can be passed to an
-ellipsis, and its representation is the one that it has when the type is
-complete.  That applies only to unevaluated expression arguments and to the
-argument expression itself: not to a lambda or a requires-expression in it, to
-the operand of ``sizeof``, ``decltype``, ``typeof`` or a similar operator in
-it, or to the operands of a conditional or comma operator.  It does not apply
-in a template declaration or instance, nor to a class that is an instance of a
-class template or is nested in one.  Everything else that needs the complete
-type, such as a member access or subscripting, is still an error.  A type that
-is still incomplete at the end of the translation unit (a tag that the
-parameter list declares, say) is an error at the operand.  One difference
-remains: in C++, an operand such as ``*this`` of a class that turns out to be
-empty is represented as a constant when the class is complete, and not when it
-is not yet complete, so that the two forms do not match in a redeclaration.
+In the argument expression of such an attribute, an indirection (a unary ``*``)
+of an incomplete structure or union type can be passed to an ellipsis, and its
+representation is the one that it has when the type is complete.  That applies
+only to unevaluated expression arguments and to the argument expression itself,
+not to the operand of ``sizeof``, ``typeof`` or a similar operator in it.
+Everything else that needs the complete type, such as a member access or
+subscripting, is still an error.  A type that is still incomplete at the end of
+the translation unit (a tag that the parameter list of a declaration declares,
+say) is an error at the operand.
+
+The flag has no effect in C++: the operand is an error there, with or without
+it.  In C++ the completion of a class can change what the same text means, so
+that a condition written before the completion would not be the one written
+after it:
+
+.. code:: c++
+
+   struct B {};
+   bool pred(const B &);
+   bool pred(...);
+   struct D;
+   void f(D *d) [[mine::pre(pred(*d))]];   // Would call pred(...).
+   struct D : B {};
+   void g(D *d) [[mine::pre(pred(*d))]];   // Calls pred(const B &).
+
+A conversion function of the completed class, or a friend that argument-
+dependent lookup finds, changes the function in the same way, and a cast such
+as ``*(D *)bp`` is a different place once ``D`` is known to be derived from the
+class of ``*bp``.  A C++ program can pass a place of an incomplete class to a
+function template with a parameter of type ``const T &``.
 
 A signature that starts with ``R`` (``"(R,Xb)"``, for a postcondition) lets the
 attribute name the result of the function.  The name is optional: when the

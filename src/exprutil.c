@@ -11695,36 +11695,32 @@ in pre-C99 C.  A diagnostic is issued in strict mode.
 static a_boolean is_accepted_incomplete_place(an_operand  *operand)
 /*
 operand is passed to an ellipsis.  Return TRUE if it is a place of an
-incomplete class type that is accepted there (see
-RAF_INCOMPLETE_PLACE_OPERANDS in attribute.h): an indirection, written or
-through a reference, in the argument expression of an attribute with that flag,
-outside templates, of a class that no template instantiation can complete.
-Anything else keeps the error for an incomplete type.
+incomplete structure or union type that is accepted there (see
+RAF_INCOMPLETE_PLACE_OPERANDS in attribute.h): in C, an indirection in the
+argument expression of an attribute with that flag.  Anything else keeps the
+error for an incomplete type.
+
+C++ keeps the error, because there the completion can change what the
+argument means: which function "f(*p)" calls when "f" is overloaded (a
+conversion to a base class, a conversion function or a friend of the completed
+class can be a better match than the ellipsis), and which place "*(D *)bp" is
+when "D" is derived from the class of "*bp".  In C the text of such an
+argument means the same before and after the completion.
 */
 {
   a_boolean  result = FALSE;
 
-  if (expr_stack->accepts_incomplete_places &&
+  if (C_mode() &&
+      expr_stack->accepts_incomplete_places &&
       !curr_expr_is_potentially_evaluated() &&
       !expr_stack->suppress_diagnostics &&
-      depth_template_declaration_scope == NO_SCOPE_DEPTH &&
-      depth_innermost_instantiation_scope == NO_SCOPE_DEPTH &&
       is_expression_operand(operand) && is_an_lvalue(operand)) {
     a_type_ptr  tp = skip_typerefs(operand->type);
-    if (is_immediate_class_type(tp) && tp->incomplete &&
-        !tp->variant.class_struct_union.is_template_class &&
-#if USE_CCTOR_TO_PASS_CLASS_TO_ELLIPSIS
-        /* Passing a class object calls its copy constructor, which is not
-           known. */
-        C_mode() &&
-#endif /* USE_CCTOR_TO_PASS_CLASS_TO_ELLIPSIS */
-        !tp->variant.class_struct_union.is_nonreal_class) {
+    if (is_immediate_class_type(tp) && tp->incomplete) {
       an_expr_node_ptr  node = skip_parens(operand->variant.expression);
       result = node->kind == (an_expr_node_kind)enk_operation &&
-               (node->variant.operation.kind ==
-                                  (an_expr_operator_kind)eok_indirect ||
-                node->variant.operation.kind ==
-                                  (an_expr_operator_kind)eok_ref_indirect);
+               node->variant.operation.kind ==
+                                  (an_expr_operator_kind)eok_indirect;
     }  /* if */
   }  /* if */
   return result;
@@ -23408,14 +23404,9 @@ cases so we don't do it here.
       node = make_node_from_operand(operand, /*no_rewrite=*/TRUE);
       check_assertion(is_glvalue_node(node));
       if (!constant_case) {
-        /* Convert the expression to a prvalue.  An accepted place of an
-           incomplete type is not looked at for a constant value: it has
-           none that could be evaluated. */
-        node = conv_glvalue_expr_to_prvalue(
-                  node,
-                  unqual_operand_type == incomplete_place_type ?
-                                          (a_boolean*)NULL : &constant_case,
-                  &con_value, &operand->position);
+        /* Convert the expression to a prvalue. */
+        node = conv_glvalue_expr_to_prvalue(node, &constant_case, &con_value,
+                                            &operand->position);
       }  /* if */
       if (constant_case) {
         /* The value of the expression is a constant, e.g., a

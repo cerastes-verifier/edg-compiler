@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=50 --c++20 Test_name.c
+"Test_name.c", line 137: error: incomplete type "D" is not allowed
+  void f(B *bp) [[edg::r_place(owns(*(D *)bp))]];
+                                    ^
+
+1 error detected in the compilation of "Test_name.c".

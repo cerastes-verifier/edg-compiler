@@ -1,7 +1,6 @@
-fe_only -DTEST_NUMBER=16 --c++20 Test_name.c
-"Test_name.c", line 69: error: attribute "edg::r_place" does not match the attributes of an earlier declaration
-            the other declaration is at line 67
-  void E::m() [[edg::r_place(owns(*this))]] {}
-                ^
+fe_only -DTEST_NUMBER=16 --c++20 --clang_version=210108 Test_name.c
+"Test_name.c", line 86: error: incomplete type "w" is not allowed
+  void f(w *p) [[edg::r_place(ce(*p))]];
+                                 ^
 
 1 error detected in the compilation of "Test_name.c".

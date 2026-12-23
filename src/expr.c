@@ -35947,7 +35947,7 @@ is TRUE, the argument is a predicate (e.g., the operand of "[[assume(...)]]")
 and is contextually converted to bool.  incomplete_places is TRUE for a
 registered attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS: in the
 expression itself (not in an expression or a scope that it contains), a place
-of an incomplete class type can be passed to an ellipsis (see
+of an incomplete structure or union type can be passed to an ellipsis in C (see
 arg_default_promote_operand).
 */
 {

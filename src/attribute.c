@@ -1446,9 +1446,9 @@ STATIC_THREAD an_incomplete_place_ptr
 void note_incomplete_place_operand(a_type_ptr         type,
                                    a_source_position  *pos)
 /*
-The operand at *pos, of the incomplete class type "type", was accepted in the
-argument of an attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS: Record
-it for check_incomplete_place_operands.
+The operand at *pos, of the incomplete structure or union type "type", was
+accepted in the argument of an attribute with the flag
+RAF_INCOMPLETE_PLACE_OPERANDS: Record it for check_incomplete_place_operands.
 */
 {
   an_incomplete_place_ptr  ipp;
@@ -13627,6 +13627,11 @@ static constexpr an_attr_registration edg_test_attributes[] = {
     RAF_INCOMPLETE_PLACE_OPERANDS },
   { "r_place_post", "(R,Xb)", "r",
     RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_INCOMPLETE_PLACE_OPERANDS },
+  { "r_place_list", "(X+)", "r|s:+i!",
+    RAF_ENTITY_ATTACHED | RAF_MUST_MATCH | RAF_INCOMPLETE_PLACE_OPERANDS },
+  { "r_place_first", "(Xb)", "r",
+    RAF_ENTITY_ATTACHED | RAF_FIRST_DECLARATION |
+    RAF_INCOMPLETE_PLACE_OPERANDS },
   { NULL, NULL, NULL, RAF_NO_FLAGS }
 };
 

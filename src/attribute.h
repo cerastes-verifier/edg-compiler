@@ -427,8 +427,9 @@ lets a program test for this interface.
 #define EDG_FIRST_DECLARATION_ATTRIBUTES 1
 
 /*
-A registered attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS can have, in
-an argument, a place of a class type that is completed later.  The macro
+In C, a registered attribute with the flag RAF_INCOMPLETE_PLACE_OPERANDS can
+have, in an argument, a place of a structure or union type that is completed
+later.  The macro
 EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES lets a program test for this
 interface.
 */
@@ -518,18 +519,17 @@ Flag values that describe a registered attribute.
 #define RAF_INCOMPLETE_PLACE_OPERANDS  0x20
 	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
 	   is also required) whose unevaluated expression arguments describe
-	   places without reading them: an indirection (a unary "*" or the use
-	   of a reference) of a class, structure or union type that is not
-	   complete yet can be passed to an ellipsis there, as it can once the
-	   type is complete, and the representation of the argument is the
-	   same (except that C++ represents an operand such as "*this" of a
-	   class that turns out to be empty as a constant once the class is
-	   complete).  That applies to the argument expression itself, not to a
-	   lambda, a requires-expression or the operand of sizeof or a similar
-	   operator in it, not in a template declaration or instance, and not to
-	   a class that is an instance of a class template or nested in one.  A
-	   type that is still incomplete when the translation unit ends is an
-	   error at the operand. */
+	   places without reading them.  In C, an indirection (a unary "*") of
+	   a structure or union type that is not complete yet can be passed to
+	   an ellipsis there, as it can once the type is complete, and the
+	   representation of the argument is the same.  That applies to the
+	   argument expression itself, not to the operand of sizeof or a
+	   similar operator in it.  A type that is still incomplete when the
+	   translation unit ends is an error at the operand.  The flag has no
+	   effect in C++, where the completion can change what the argument
+	   means: with "bool f(const B &); bool f(...);", "f(*p)" calls
+	   "f(...)" while the class of "*p" is incomplete and "f(const B &)"
+	   once it is a class derived from B. */
 /* An attribute with a signature that starts with "R" (see attribute.c) also
    needs RAF_ENTITY_ATTACHED: it names the result of the function. */
 

@@ -1,6 +1,6 @@
-fe_only -DTEST_NUMBER=9 --c++20 Test_name.c
-"Test_name.c", line 44: error: incomplete type "w" is not allowed
-  void f(w *p) [[edg::r_place(requires { owns(*p); })]];
-                                              ^
+fe_only -DTEST_NUMBER=9 --c++20 --clang_version=210108 Test_name.c
+"Test_name.c", line 59: error: incomplete type "w" is not allowed
+  void f(w *p) [[edg::r_place(fp(*p))]];
+                                 ^
 
 1 error detected in the compilation of "Test_name.c".

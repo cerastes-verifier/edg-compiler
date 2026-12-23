@@ -1,12 +1,14 @@
 //allowed_words: INCOMPLETE OPERANDS PLACE tplace
 [GH #?]
-A registered attribute can name a place of a type that is completed later
+A registered attribute of a C program can name a place of a type that is
+completed later
 
 A program that registers attributes (see ext_intf.rst) can give an
-entity-attached attribute the new flag RAF_INCOMPLETE_PLACE_OPERANDS.  In an
-argument of such an attribute, an indirection of a class, structure or union
-type that is not complete yet can be passed to an ellipsis, so that a
-condition on a callback type can be written before the structure that uses it:
+entity-attached attribute the new flag RAF_INCOMPLETE_PLACE_OPERANDS.  In a C
+program, an indirection of a structure or union type that is not complete yet
+can then be passed to an ellipsis in an argument of such an attribute, so that
+a condition on a callback type can be written before the structure that uses
+it:
 
   _Bool owns(...);
   struct node;
@@ -15,7 +17,9 @@ condition on a callback type can be written before the structure that uses it:
 
 The representation is the one of the same attribute written after the
 completion.  A member access still needs the complete type, and a type that is
-never completed is an error at the operand.  The test attributes edg::r_place,
-edg::r_tplace and edg::r_place_post have the flag.  The macro
+never completed is an error at the operand.  The flag has no effect in C++,
+where the completion of a class can change which function such a condition
+calls.  The test attributes edg::r_place, edg::r_tplace, edg::r_place_post,
+edg::r_place_list and edg::r_place_first have the flag.  The macro
 EDG_INCOMPLETE_PLACE_OPERAND_ATTRIBUTES tells a program that the front end has
 these attributes.

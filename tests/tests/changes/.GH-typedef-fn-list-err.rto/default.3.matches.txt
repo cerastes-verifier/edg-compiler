@@ -1,0 +1,4 @@
+Matches for "(line 14: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 17: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 20: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 23: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 26: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here|line 29: error: attribute\s+"edg::r_tpre"\s+does\s+not\s+apply\s+here)":
+  <-----------------------------------------------------------------------------
+  line 20: error: attribute "edg::r_tpre" does not apply here
+  ----------------------------------------------------------------------------->

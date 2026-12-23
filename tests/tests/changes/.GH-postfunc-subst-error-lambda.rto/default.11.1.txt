@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=11 --c++20 --instantiate=used --no_il_lowering Test_name.c
+"Test_name.c", line 72: error: identifier "x" is undefined
+  template<class T> int f(T x, int n) Q(g([]() -> int (*)[sizeof(x)] { return nullptr; }));
+                                      ^
+          detected during instantiation of "f" based on template argument <int> at line 73
+
+1 error detected in the compilation of "Test_name.c".

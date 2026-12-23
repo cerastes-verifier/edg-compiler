@@ -1,0 +1,11 @@
+[GH #?]
+An error in a lambda of a registered attribute is never silent
+
+A lambda in the argument of a registered attribute of a template is scanned
+again for each instance.  An error anywhere in it now makes the substitution
+fail ("bad attribute argument substitution", or the error itself if it is one
+of the body), also when the lambda is not called and the error is suppressed,
+as that of a decltype in such a scan is.  Before, some of these were accepted
+with an error type in the instance, and some were internal errors.  A
+requires-expression in such a lambda cannot be evaluated (every requirement
+was taken as satisfied) and is the substitution error too.

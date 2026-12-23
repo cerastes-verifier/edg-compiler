@@ -2024,6 +2024,8 @@ extern a_boolean expr_contains_error(an_expr_node_ptr expr);
 
 extern a_boolean set_attribute_expr_substitution(a_boolean  active);
 extern a_boolean set_attribute_expr_lambda_deferral(a_boolean  deferred);
+extern a_boolean in_attribute_lambda_rescan(a_boolean  *in_body);
+extern void note_attribute_lambda_rescan_error(void);
 
 extern a_boolean constant_addresses_local_var(a_constant_ptr  con);
 

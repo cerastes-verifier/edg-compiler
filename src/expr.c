@@ -18442,6 +18442,8 @@ name.  We do not advance to the token after the decltype in this case.
   an_object_lifetime_ptr  saved_object_lifetime;
   a_boolean               saved_in_decltype_context;
   a_boolean               saved_suppress_diagnostics;
+  a_boolean               in_attribute_lambda = FALSE,
+                          in_attribute_lambda_body = FALSE;
 #if GENERATE_SOURCE_SEQUENCE_LISTS
   a_source_sequence_entry_ptr
                           ssep = NULL;
@@ -18504,13 +18506,23 @@ name.  We do not advance to the token after the decltype in this case.
   saved_in_decltype_context = scope_stack_top().in_decltype_context;
   saved_suppress_diagnostics = expr_stack->suppress_diagnostics;
   scope_stack_top().in_decltype_context = TRUE;
-  if (scope_stack_top().is_rescan) {
+  if (rcblock == NULL) {
+    /* Is this a decltype of the lambda that is being scanned again for the
+       expression of a registered attribute (and not one of a
+       substitution)? */
+    in_attribute_lambda =
+                      in_attribute_lambda_rescan(&in_attribute_lambda_body);
+  }  /* if */
+  if (scope_stack_top().is_rescan && !in_attribute_lambda_body) {
     /* Suppress diagnostics if we're in a rescan context.  This is usually not
        needed here because in most cases, rcblock will be non-NULL and this
        will be taken care of by make_rescan_operand below.  However, in
        Microsoft bugs mode default template arguments are sometimes rescanned
        from tokens with scope_stack_top().is_rescan set to TRUE (see
-       rescan_template_type_default_arg). */
+       rescan_template_type_default_arg).
+       An error in a decltype in the body of the lambda of a registered
+       attribute is reported, as any other error of the body: the statements
+       that follow expect that an error was issued. */
     expr_stack->suppress_diagnostics = TRUE;
   }  /* if */
   if (rcblock != NULL) {
@@ -18551,6 +18563,11 @@ name.  We do not advance to the token after the decltype in this case.
     expr_stack->unevaluated_expr_will_be_kept_in_il = FALSE;
     if (scope_stack_top().is_rescan) {
       scope_stack_top().error_detected = TRUE;
+    }  /* if */
+    if (in_attribute_lambda) {
+      /* The error may not have been reported (in the declaration of the
+         lambda), and it does not have to show in the value of the lambda. */
+      note_attribute_lambda_rescan_error();
     }  /* if */
   } else if (rcblock != NULL &&
              (rcblock->options & (CTWS_PRESERVE_DEDUCED_PACKS |
@@ -43909,6 +43926,18 @@ Record the representation or the requires-expression in *result.
   a_param_type_ptr         params = NULL;         
   a_token_sequence_number  requires_tsn = curr_token_sequence_number;
   a_requires_range_descr   rrd = requires_ranges->get(requires_tsn);
+  a_boolean                in_body, refused;
+
+  /* In a lambda that is scanned again for the expression of a registered
+     attribute the arguments of the template parameters are bound to their
+     names only: the substitution of a requires-expression finds no arguments
+     and takes every requirement as satisfied.  Such a requires-expression is
+     an error of the substitution of the attribute, never a value. */
+  refused = in_attribute_lambda_rescan(&in_body);
+  if (refused) {
+    note_attribute_lambda_rescan_error();
+    expr_pos_error(ec_bad_attribute_template_substitution, &start_pos);
+  }  /* if */
 
   (void)get_token();
   if (rrd.next_tsn == a_token_sequence_number()) {
@@ -44124,6 +44153,7 @@ done_with_requirements:
       result->variant.constant.type = result->type;
     }  /* if */
   }  /* if */
+  if (refused) make_error_operand(result);
 }  /* scan_requires_expr */
 
 

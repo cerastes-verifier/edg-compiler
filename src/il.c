@@ -20617,6 +20617,95 @@ see set_attribute_expr_substitution.)
 }  /* set_attribute_expr_lambda_deferral */
 
 
+/* The state of the rescan of a lambda in the expression of a registered
+   attribute: the rescan fails as soon as an error is found in any part of the
+   lambda, also an error that is not reported. */
+typedef struct an_attribute_lambda_rescan {
+  a_scope_depth  scope_depth;
+			/* The depth of the scope stack when the scan of the
+			   lambda started. */
+  a_boolean      error_found;
+			/* TRUE if an error was found in the lambda and not
+			   reported (see note_attribute_lambda_rescan_error). */
+} an_attribute_lambda_rescan;
+
+STATIC_THREAD an_attribute_lambda_rescan  *curr_attribute_lambda_rescan;
+			/* The innermost rescan of a lambda in the expression
+			   of a registered attribute, or NULL. */
+
+
+a_boolean in_attribute_lambda_rescan(a_boolean  *in_body)
+/*
+Return TRUE if the current scope belongs to a lambda that is being scanned
+again for the expression of a registered attribute, and set *in_body to TRUE
+if it is in the body of the lambda (or in a function body in it).  A
+substitution for another template, such as the deduction of a function
+template that is called in the lambda, is not part of the lambda: its scopes
+are template instantiation or instantiation context scopes.
+*/
+{
+  a_boolean      result = FALSE;
+  a_scope_depth  scope_depth;
+
+  *in_body = FALSE;
+  if (curr_attribute_lambda_rescan != NULL) {
+    result = TRUE;
+    for (scope_depth = depth_scope_stack;
+         scope_depth > curr_attribute_lambda_rescan->scope_depth;
+         scope_depth--) {
+      a_scope_stack_entry_ptr ssep = &scope_stack[scope_depth];
+      if (scope_is(ssep, sck_template_instantiation) ||
+          scope_is(ssep, sck_instantiation_context)) {
+        result = FALSE;
+        *in_body = FALSE;
+        break;
+      }  /* if */
+      if (scope_is(ssep, sck_function)) *in_body = TRUE;
+    }  /* for */
+  }  /* if */
+  return result;
+}  /* in_attribute_lambda_rescan */
+
+
+void note_attribute_lambda_rescan_error(void)
+/*
+Record that an error was found, and not reported, in the lambda that is being
+scanned again for the expression of a registered attribute (see
+in_attribute_lambda_rescan).
+*/
+{
+  check_assertion(curr_attribute_lambda_rescan != NULL);
+  curr_attribute_lambda_rescan->error_found = TRUE;
+}  /* note_attribute_lambda_rescan_error */
+
+
+static a_boolean lambda_declaration_contains_error(a_lambda_ptr lambda)
+/*
+Return TRUE if the return type or the type of a parameter of the call operator
+of the lambda, or the type of one of its captures, is or contains an error
+type.
+*/
+{
+  a_type_ptr            routine_type =
+                            skip_typerefs(lambda->lambda_routine->type);
+  a_param_type_ptr      ptp;
+  a_lambda_capture_ptr  lcp;
+  a_boolean             result;
+
+  result = is_or_contains_error_type(
+                               routine_type->variant.routine.return_type);
+  for (ptp = routine_type->variant.routine.extra_info->param_type_list;
+       ptp != NULL && !result; ptp = ptp->next) {
+    result = is_or_contains_error_type(ptp->type);
+  }  /* for */
+  for (lcp = lambda->capture_list; lcp != NULL && !result; lcp = lcp->next) {
+    result = lcp->closure_field != NULL &&
+             is_or_contains_error_type(lcp->closure_field->type);
+  }  /* for */
+  return result;
+}  /* lambda_declaration_contains_error */
+
+
 static a_boolean lambda_tokens_name_template_param(
                                   a_token_cache_ptr    tokens,
                                   a_template_param_ptr tpp)
@@ -20960,12 +21049,18 @@ copy_template_param_expr for the parameter descriptions.
 
   /* First, do a preliminary substitution on the lambda's routine type so that
      any SFINAE-able substitution failure is reported as a deduction failure
-     here rather than as a hard error during the re-scanning of the tokens. */
-  (void)copy_type_with_substitution(lambda->lambda_routine->type,
-                                    template_arg_list, template_param_list,
-                                    source_pos, options,
-                                    copy_error, ctws_state);
-  if (*copy_error) goto done;
+     here rather than as a hard error during the re-scanning of the tokens.
+     Not for the lambda of a registered attribute: the re-scan finds any error,
+     and the substitution of the type cannot copy a dependent array bound that
+     has no information for a rescan (as one that names a parameter of the
+     function: an internal error). */
+  if (!attribute_expr_substitution_active) {
+    (void)copy_type_with_substitution(lambda->lambda_routine->type,
+                                      template_arg_list, template_param_list,
+                                      source_pos, options,
+                                      copy_error, ctws_state);
+    if (*copy_error) goto done;
+  }  /* if */
   tokens = cached_lambdas->get(closure_class);
   if (tokens != NULL && !lambda->is_generic &&
       !lambda->has_template_param_list) {
@@ -21019,6 +21114,12 @@ copy_template_param_expr for the parameter descriptions.
     a_scope_ptr                 lambda_enclosing_scope = NULL;
     a_scope_depth               scope_depth_before_local_reactivation =
                                                                 NO_SCOPE_DEPTH;
+    an_attribute_lambda_rescan  rescan_state,
+                                *saved_rescan_state =
+                                             curr_attribute_lambda_rescan;
+    a_diag_count_snapshot       errors_before;
+    a_boolean                   of_attribute =
+                                            attribute_expr_substitution_active;
     /* Set up a fresh expression and lexical context so that the lambda tokens
        can be rescanned without interfering with the surrounding state, then
        re-parse the lambda as a full expression. */
@@ -21097,8 +21198,18 @@ copy_template_param_expr for the parameter descriptions.
         expr_stack = saved_curr_expr_stack;
       }  /* if */
     }  /* if */
+    rescan_state.scope_depth = depth_scope_stack;
+    rescan_state.error_found = FALSE;
+    if (of_attribute) {
+      curr_attribute_lambda_rescan = &rescan_state;
+      /* A lambda that is copied while this one is scanned, in a
+         substitution for another template, is not one of the attribute. */
+      (void)set_attribute_expr_substitution(FALSE);
+    }  /* if */
     rescan_persistent_reusable_cache(tokens);
     scan_lambda_expression(&result_operand);
+    if (of_attribute) (void)set_attribute_expr_substitution(TRUE);
+    curr_attribute_lambda_rescan = saved_rescan_state;
     if (is_immediate_class_type(result_operand.type) &&
         is_lambda_closure_type(result_operand.type)) {
       /* Pushing a template declaration scope above (to reactivate the
@@ -21131,6 +21242,23 @@ copy_template_param_expr for the parameter descriptions.
       expr_copy = expr_node_from_operand(&result_operand);
       if (expr_copy == NULL || !node_is(expr_copy, enk_lambda)) {
         /* The re-scanned lambda is malformed. */
+        subst_fail(*copy_error);
+      } else if (of_attribute &&
+                 (rescan_state.error_found ||
+                  expr_stack_entry.any_suppressed_error ||
+                  is_error_since(errors_before) ||
+                  lambda_declaration_contains_error(
+                                expr_copy->variant.init.source.lambda))) {
+        /* An error anywhere in the lambda of a registered attribute makes the
+           substitution fail, whether it was reported or not and whether or
+           not the value of the lambda depends on it: the errors of its body,
+           reported as those of any function body; the ones suppressed in the
+           parts that are scanned as part of the expression; those of a
+           decltype, which are suppressed in a rescan (see
+           scan_decltype_operator); a requires-expression, which cannot be
+           evaluated in such a lambda (see scan_requires_expr); and an error
+           type left in the declaration of the lambda.  A lambda that is passed
+           and not called has no other error in the expression. */
         subst_fail(*copy_error);
       }  /* if */
     }  /* if */

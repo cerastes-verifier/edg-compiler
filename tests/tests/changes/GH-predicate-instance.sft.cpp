@@ -2,12 +2,12 @@
 //options_all:--c++20 --il_display
 //remark:[GH #?] A predicate of a registered attribute that is dependent in a template is converted to bool in the instance
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
+//require:DO_IL_LOWERING 1
 //match_regex:operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_float
 //match_regex:operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_pointer
 //match_regex:operation\.kind:\s+eok_bool_cast\s+operation\.type_kind:\s+tk_integer
 //match_regex:is_conversion_call:\s+TRUE
 // 12/23/26  [GH #?]
-//
 // An argument of a registered attribute whose parameter is a predicate (the
 // "b" of the signature, as in the test attribute edg::r_pre) was scanned while
 // it was dependent and so not converted to bool.  In the instance it is, as at

@@ -108,6 +108,89 @@ EXTERN_THREAD a_boolean
 			/* When TRUE, the "defined" preprocessor operator is
 			   not allowed in the current context. */
 
+/*
+Preprocessing events.  The program that embeds the front end can ask to be
+told, in order, of every expansion of __COUNTER__ and every execution of a
+pragma operator (_Pragma and, where enabled, the Microsoft __pragma), each
+with its position and the macro invocations it stands in.  These operations
+change the state of the preprocessor for the rest of the translation unit.
+The macro EDG_PREPROCESSING_EVENTS lets a program test for this interface.
+
+The chain of an event holds every macro invocation whose expansion can have
+contributed, removed or enabled the token of the event, or a token of the
+text that led to it; it can hold more.  The invocations are in the order in
+which the front end began them, so the first one is the outermost.  See
+macro.c.
+
+A later change can add kinds of events: a program that reads the list must
+treat a kind that it does not know as an error.
+*/
+#define EDG_PREPROCESSING_EVENTS 1
+
+typedef enum a_preprocessing_event_kind {
+  ppek_counter_expansion,
+			/* __COUNTER__ was expanded. */
+  ppek_pragma_operator,
+			/* A _Pragma operator was executed. */
+  ppek_microsoft_pragma_operator
+			/* A Microsoft __pragma operator was executed. */
+} a_preprocessing_event_kind;
+
+/* A macro invocation in the chain of an event. */
+typedef struct a_preprocessing_macro_invocation {
+  a_const_char	*macro_name;
+  a_source_position
+		position;
+			/* The position of the macro name where the macro was
+			   invoked. */
+  a_source_position
+		definition_position;
+			/* The position of the macro's definition; the null
+			   position for a macro defined on the command line or
+			   by the front end. */
+} a_preprocessing_macro_invocation;
+
+typedef struct a_preprocessing_event *a_preprocessing_event_ptr;
+typedef struct a_preprocessing_event {
+  a_preprocessing_event_ptr
+		next;
+			/* The next event, or NULL.  The order of the list is
+			   the order in which the events happened. */
+  a_preprocessing_event_kind
+		kind;
+  a_source_position
+		position;
+			/* The position of __COUNTER__ or of the operator. */
+  sizeof_t	n_invocations;
+  a_preprocessing_macro_invocation
+		*invocations;
+			/* The chain, outermost first; NULL when
+			   n_invocations is 0. */
+} a_preprocessing_event;
+
+/* Ask for the events to be recorded.  Call this before the front end starts
+   (the request holds for every later compilation of the process). */
+extern void request_preprocessing_events(void);
+
+/* The first event of the current translation unit, or NULL if there was none.
+   It is an internal error to call this if the events were not requested. */
+extern a_preprocessing_event_ptr first_preprocessing_event(void);
+
+/* Append an event at the given position, with an empty chain, and return it
+   so that the caller can fill in the rest; NULL if events are not being
+   recorded.  For the front end, to report another kind of event. */
+extern a_preprocessing_event_ptr record_preprocessing_event(
+                                        a_preprocessing_event_kind kind,
+                                        a_source_position_ptr      position);
+
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+/* List the events on the error output (the option
+   --list_preprocessing_events). */
+extern void list_preprocessing_events(void);
+EXTERN_THREAD a_boolean
+		list_preprocessing_events_requested;
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
+
 #if MACRO_INVOCATION_TREE_IN_IL
 extern void copy_macro_invocation_tree_to_il(void);
 #endif /* MACRO_INVOCATION_TREE_IN_IL */

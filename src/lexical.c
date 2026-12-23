@@ -5346,6 +5346,7 @@ invocations.
   init_macro_text_map(/*num_entries=*/0, &slmp->text_map, /*resizable=*/FALSE);
   slmp->num_active_position_trackers = 0;
 #endif /* FULLY_RESOLVED_MACRO_POSITIONS */
+  slmp->preprocessing_invocation = 0;
 #if RECORD_MACRO_INVOCATIONS
   slmp->invocation_record   = NO_PARENT_MACRO_INVOCATION;
   slmp->invocation_depth    = 0;

@@ -5692,6 +5692,98 @@ When the front end is built with ``INCLUDE_EDG_TEST_ATTRIBUTES``, it registers
 the closed namespace ``edg`` for its own tests (``r_fn``, ``r_stmt``,
 ``r_expr`` and ``requires``).
 
+Preprocessing Events
+====================
+
+Some operations change the state of the preprocessor for the rest of the
+translation unit: an expansion of ``__COUNTER__`` and the execution of a pragma
+operator (``_Pragma``, and the Microsoft ``__pragma`` where it is enabled).  A
+program that embeds the front end can ask for a list of them: a program that
+reads the source with a macro defined differently than another compiler does
+must know where they happen.  The interface is declared in ``macro.h``, which
+defines the macro ``EDG_PREPROCESSING_EVENTS`` so that a program can test for
+it:
+
+.. code:: c++
+
+   request_preprocessing_events();                  /* before edg_main */
+   ...
+   /* in back_end() */
+   for (a_preprocessing_event_ptr event = first_preprocessing_event();
+        event != NULL; event = event->next) {
+     /* event->kind, event->position, event->invocations[0 .. n_invocations) */
+   }
+
+``first_preprocessing_event`` asserts that the events were requested, so that a
+program that did not ask for them cannot read an empty list as "nothing
+happened".  The list is in the order in which the events happened.  It holds
+the expansions made by ``#if`` and other directives, by a macro of the command
+line, in a system header and in a ``--preinclude`` file as any other; a skipped
+group and an argument that is never expanded raise none.  It is kept in the
+memory of the IL (no IL structure changes).  It is recorded when it was
+requested, and also whenever a precompiled header is created or used, so that a
+header's events are there when it is loaded.  ``back_end`` is not called after an
+error.  A module or header unit that is built separately has its events in its
+own compilation.
+
+``event->kind`` is one of ``ppek_counter_expansion``, ``ppek_pragma_operator``
+and ``ppek_microsoft_pragma_operator``; a later version can add kinds, and a
+program that does not know one must treat it as an error.  A ``_Pragma`` that
+stands in an argument of a macro is not executed there (the front end leaves it
+as an identifier); its event is raised where it is executed, when the text is
+scanned again.
+
+Each event has the chain of macro invocations it stands in, outermost first:
+for each, the name of the macro, the position of the name where it was invoked
+and the position of the macro's definition (the null position for a macro of
+the command line or predefined by the front end).  The rule of the chain:
+
+   *Every macro invocation whose expansion can have contributed, removed or
+   enabled the token of the event, or a token of the text that led to it, is in
+   the chain.  It can hold more.*
+
+So a macro is in the chain when the token is in its replacement list or in one
+of its arguments, when an argument of it produced the text that was scanned
+later (a ``_Pragma`` or the name of a function-like macro that was left in an
+argument), and when a name it left at its end was invoked with the text after
+it.  A reader that looks for one macro (an annotation, say) in a chain can thus
+report an event that the macro had no part in, but not miss one that it did.
+The chain is the same in every configuration (it does not come from the macro
+invocation records, which give a name in an argument that was written in a
+replacement list the parent of that list).  Positions are those of the source
+line: without ``FULLY_RESOLVED_MACRO_POSITIONS`` a position inside an expansion
+is that of the outermost invocation.
+
+What the events do not show
+---------------------------
+
+The events describe this preprocessing only.  A macro that an embedding program
+defines, but that another compiler defines as empty, can also change what that
+other compiler's preprocessor does, without any event here:
+
+- it can separate a function-like macro's name from its ``(``, so that the name
+  is not invoked here and is invoked by the other compiler:
+  ``ID(F ANN(1) (1))``;
+- it can make ``__VA_OPT__`` see tokens, or none: ``HAS(ANN(1))`` with
+  ``#define HAS(...) (0 __VA_OPT__(+1))``;
+- it can make an expansion happen here that the other compiler does not make
+  (``OPT(ANN(1))`` with ``#define OPT(...) __VA_OPT__(+ __COUNTER__)``; that
+  one has an event, with ``ANN`` in its chain), or the other way round, without
+  an event here: ``OPT2(ANN(1))`` with ``#define FIRST(a, ...) a`` and
+  ``#define OPT2(...) FIRST(__VA_OPT__(0,) __COUNTER__)``;
+- its expansion can be turned into a string: ``XSTR(ANN(1))``.
+
+Such a difference arises only where the preprocessor looks at the macro's
+expansion again: when the invocation is expanded while the arguments of another
+invocation (or the operand of a built-in operator) are being expanded, also an
+invocation written in a replacement list, and in a directive.  An embedding
+program that needs both preprocessings to agree has to refuse such a macro in
+those places itself.
+
+The test builds (``INCLUDE_EDG_TEST_ATTRIBUTES``) have an option,
+``--list_preprocessing_events``, that requests the events and lists them on the
+error output at the end of the translation unit.
+
 Pragmas
 =======
 

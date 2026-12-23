@@ -2863,6 +2863,11 @@ typedef struct a_source_line_modif {
 			   invocation (0 for modifications that are not the
 			   result of a macro expansion). */
 #endif /* RECORD_MACRO_INVOCATIONS */
+  unsigned long	preprocessing_invocation;
+			/* The node (see macro.c, "Preprocessing events") of
+			   the macro invocation whose expansion, argument text
+			   or inert name this modification holds, or 0.  Only
+			   set when preprocessing events are recorded. */
   a_concatenation_record_ptr
 		concatenations;
 			/* Head of a singly-linked list of concatenation

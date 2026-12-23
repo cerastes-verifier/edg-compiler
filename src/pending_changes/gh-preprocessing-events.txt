@@ -1,0 +1,17 @@
+[GH #?]
+The front end can report every expansion of __COUNTER__ and pragma operator
+
+A program that embeds the front end can call request_preprocessing_events()
+before edg_main and read, in back_end(), a list of every expansion of
+__COUNTER__ and every execution of a pragma operator (_Pragma, and the
+Microsoft __pragma), each with its position and the macro invocations it
+stands in (first_preprocessing_event(), declared in macro.h).  The macro
+EDG_PREPROCESSING_EVENTS tells a program that the front end has this interface.
+See "Preprocessing Events" in ext_intf.rst.
+
+  #define W(x) CHECK(__COUNTER__ >= 0)
+  W(1)    // one event, in W and in CHECK
+
+A precompiled header keeps the events of its text.  With
+INCLUDE_EDG_TEST_ATTRIBUTES, the option --list_preprocessing_events lists
+them.

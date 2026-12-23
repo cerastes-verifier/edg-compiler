@@ -1564,6 +1564,11 @@ Initialize the option information table.
                          /*value=*/TRUE, /*arg_required=*/FALSE, pchek_none);
   add_option_description(optk_top_templates, "top_templates", '\0',
                          /*value=*/TRUE, /*arg_required=*/TRUE, pchek_none);
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+  add_option_description(optk_list_preprocessing_events,
+                         "list_preprocessing_events", '\0',
+                         /*value=*/TRUE, /*arg_required=*/FALSE, pchek_none);
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
 #if DUMP_CONFIG_ENABLED
   add_option_description(optk_dump_configuration, "dump_configuration",
                          '\0', /*value=*/TRUE, /*arg_required=*/FALSE,
@@ -12074,6 +12079,15 @@ enable_microsoft_mode:
         generate_pp_output = FALSE;
         list_macro_definitions = TRUE;
         break;
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+      case optk_list_preprocessing_events:
+        /* Record the preprocessing events and list them at the end of the
+           translation unit. */
+        check_assertion(opt_value == TRUE);
+        request_preprocessing_events();
+        list_preprocessing_events_requested = TRUE;
+        break;
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
       case optk_top_templates:
         /* Request a report of the most-substituted templates.  The argument
            is the number of templates to report; zero means report every
@@ -13478,6 +13492,9 @@ variables declared in cmd_line.h.
   gen_c_file_name = NULL;
 #endif /* BACK_END_IS_C_GEN_BE || BACK_END_IS_CP_GEN_BE */
   precompiled_header_processing_required = FALSE;
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+  list_preprocessing_events_requested = FALSE;
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
   create_precompiled_header = FALSE;
   use_precompiled_header = FALSE;
   pch_input_file_name = NULL;

@@ -792,6 +792,11 @@ and before the back end (if any) is executed.
     /* Write definition lines for all macros. */
     gen_pp_output_for_macro_definitions();
   }  /* if */
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+  if (list_preprocessing_events_requested) {
+    list_preprocessing_events();
+  }  /* if */
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
     
 #if MACRO_INVOCATION_TREE_IN_IL
   /* Transform the macro invocation tree from its front-end (list) form into

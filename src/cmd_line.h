@@ -386,6 +386,9 @@ enum an_option_kind {
   optk_dump_command_options,
   optk_output_mode,
   optk_incognito,
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+  optk_list_preprocessing_events,
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
   optk_last		/* Must be last. */
 };
 

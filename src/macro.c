@@ -156,6 +156,102 @@ STATIC_THREAD unsigned long
 		ckpt_depth_of_curr_macro_invocation_record;
 			/* Shadow copy of preceding for checkpoint/revert. */
 #endif /* RECORD_MACRO_INVOCATIONS */
+/*
+Preprocessing events (see macro.h).
+
+To give the chain of an event, the front end keeps a node for every macro
+invocation while the events are recorded.  (The macro invocation records of
+RECORD_MACRO_INVOCATIONS cannot be used: a name in an argument whose text came
+from a replacement list is recorded there with the macro of that list as its
+parent, not the macro whose argument it is.)  A node has up to two parents:
+  - its lexical parent, the node of the source line modification that holds
+    the macro name, and
+  - its argument parent, the node of the invocation whose arguments were being
+    collected or expanded, or of the built-in pseudo-macro or operator whose
+    operand was being scanned.
+
+The rule, on which a program that reads the events relies: every macro
+invocation whose expansion can have contributed, removed or enabled the token
+of an event, or a token of the text that led to it, is in the chain of the
+event.  Where can a token that is scanned come from?
+  (1) The source file itself.  No invocation produced it.
+  (2) The replacement list of an invocation (as written there, or formed by
+      "#", "##" or __VA_OPT__).  It is in that invocation's modification.
+  (3) A raw argument of an invocation: put into the replacement by "#" or
+      "##" (case 2), or scanned again to be expanded.  Its text follows the
+      macro name: in the source file, or in the modification that holds the
+      name or one of its parents.
+  (4) An expanded argument, copied into a replacement.  It holds tokens of the
+      raw argument and tokens produced by the invocations made while that
+      argument was expanded, among them names and _Pragma operators left for a
+      later scan.  Those invocations are over when the text is scanned again,
+      and no modification refers to them; therefore a node holds the range of
+      the nodes made while its invocation was in progress, and whatever is
+      scanned in its modification has all of them in its chain.
+  (5) Text after an invocation, taken as the arguments of a name that the
+      invocation left at its end.  The name is in the modification of the
+      invocation; the arguments are case 1, 2 or 3 of the text around it.
+So the chain of an event is every node reachable through both parents from the
+node of the modification that holds the token and from the current argument
+node, plus, for each node reached through a lexical parent (or holding the
+token), its range.
+
+The nodes are not needed after the outermost invocation that made them: they
+are discarded when the next macro name is found in the source line itself and
+no invocation is in progress.  A modification that still refers to a discarded
+node must not be scanned again; if it is, that is an internal error.
+*/
+
+typedef unsigned long a_pp_invocation_id;
+			/* 0 means no node. */
+
+typedef struct a_pp_invocation {
+  a_const_char	*macro_name;
+  a_source_position
+		position;
+  a_source_position
+		definition_position;
+  a_pp_invocation_id
+		lexical_parent;
+  a_pp_invocation_id
+		argument_parent;
+  a_pp_invocation_id
+		last_nested;
+			/* The last node made while this invocation was in
+			   progress, or 0 while it still is. */
+  unsigned char	mark;
+			/* Used while a chain is collected. */
+} a_pp_invocation;
+
+/* The values of a_pp_invocation::mark. */
+#define PPM_NONE		0
+#define PPM_IN_CHAIN		1
+#define PPM_WITH_RANGE		2
+#define PPM_RANGE_ADDED		3
+
+STATIC_THREAD a_boolean
+		preprocessing_events_requested;
+			/* TRUE once request_preprocessing_events has been
+			   called (not reset for a new compilation). */
+STATIC_THREAD a_pp_invocation
+		*pp_invocations;
+			/* The nodes; the first has the ID
+			   pp_invocations_base. */
+STATIC_THREAD sizeof_t
+		pp_invocations_allocated;
+STATIC_THREAD sizeof_t
+		pp_invocations_count;
+STATIC_THREAD a_pp_invocation_id
+		pp_invocations_base;
+STATIC_THREAD a_pp_invocation_id
+		pp_argument_invocation;
+			/* The node of the invocation whose arguments or
+			   operand are being scanned, or 0. */
+STATIC_THREAD a_preprocessing_event_ptr
+		preprocessing_event_list_head;
+STATIC_THREAD a_preprocessing_event_ptr
+		preprocessing_event_list_tail;
+
 STATIC_THREAD char
 		*aux_buffer_for_pcc_macros;
 			/* Auxiliary buffer allocated in pcc mode only and
@@ -1351,6 +1447,330 @@ macro_invocation_records list, and set the appropriate fields in il_header.
 }  /* copy_macro_invocation_tree_to_il */
 #endif /* MACRO_INVOCATION_TREE_IN_IL */
 #endif /* RECORD_MACRO_INVOCATIONS */
+
+static a_boolean recording_preprocessing_events(void)
+/*
+Return TRUE if the preprocessing events are to be recorded: if the embedding
+program asked for them, or if a precompiled header is made or used (the header
+keeps the events of the text it stands for, and __COUNTER__ continues from
+it, so a later compilation that asks for the events has all of them).
+*/
+{
+  return preprocessing_events_requested ||
+         precompiled_header_processing_required;
+}  /* recording_preprocessing_events */
+
+
+static a_pp_invocation *pp_invocation_node(a_pp_invocation_id id)
+/*
+Return the node with the given ID, which must not have been discarded.
+*/
+{
+  check_assertion(id >= pp_invocations_base &&
+                  id - pp_invocations_base < pp_invocations_count);
+  return pp_invocations + (id - pp_invocations_base);
+}  /* pp_invocation_node */
+
+
+static void discard_pp_invocations(void)
+/*
+Discard the nodes.  Their IDs are not used again.
+*/
+{
+  pp_invocations_base += pp_invocations_count;
+  pp_invocations_count = 0;
+}  /* discard_pp_invocations */
+
+
+static a_pp_invocation_id pp_invocation_of_location(a_const_char *loc)
+/*
+Return the node of the innermost source line modification that holds loc and
+has one, or 0.
+*/
+{
+  a_source_line_modif_ptr slmp;
+
+  if (within_curr_source_line(loc)) return 0;
+  for (slmp = assoc_source_line_modif_full(loc, /*failure_allowed=*/TRUE);
+       slmp != NULL; slmp = parent_source_line_modif(slmp)) {
+    if (slmp->preprocessing_invocation != 0) {
+      return slmp->preprocessing_invocation;
+    }  /* if */
+  }  /* for */
+  return 0;
+}  /* pp_invocation_of_location */
+
+
+static a_pp_invocation_id new_pp_invocation(
+                                       a_symbol_ptr          macro_symbol,
+                                       a_source_position_ptr position,
+                                       a_pp_invocation_id    lexical_parent)
+/*
+Make a node for an invocation of macro_symbol whose name is at the position
+"position" and stands in the text of the invocation lexical_parent (0 for the
+source file).  Its argument parent is the current argument node.  Return the
+new ID.
+*/
+{
+  a_pp_invocation *node;
+
+  if (pp_invocations_count == pp_invocations_allocated) {
+    sizeof_t new_allocated = pp_invocations_allocated == 0
+                                            ? 64
+                                            : 2 * pp_invocations_allocated;
+    if (pp_invocations == NULL) {
+      pp_invocations = (a_pp_invocation *)alloc_resizable_buffer(
+                                new_allocated * sizeof(a_pp_invocation));
+    } else {
+      pp_invocations = (a_pp_invocation *)realloc_buffer(
+                     (char *)pp_invocations,
+                     pp_invocations_allocated * sizeof(a_pp_invocation),
+                     new_allocated * sizeof(a_pp_invocation));
+    }  /* if */
+    pp_invocations_allocated = new_allocated;
+  }  /* if */
+  node = pp_invocations + pp_invocations_count++;
+  node->macro_name = macro_symbol->header->identifier;
+  node->position = *position;
+  node->definition_position = macro_symbol->decl_position;
+  node->lexical_parent = lexical_parent;
+  node->argument_parent = pp_argument_invocation;
+  node->last_nested = 0;
+  node->mark = PPM_NONE;
+  return pp_invocations_base + pp_invocations_count - 1;
+}  /* new_pp_invocation */
+
+
+static void end_pp_invocation(a_pp_invocation_id id)
+/*
+The invocation with the node id is no longer in progress.
+*/
+{
+  pp_invocation_node(id)->last_nested =
+                          pp_invocations_base + pp_invocations_count - 1;
+}  /* end_pp_invocation */
+
+
+static void mark_pp_invocation(a_pp_invocation_id id,
+                               unsigned char      mark,
+                               a_boolean          *changed)
+/*
+Give the node id (if not 0) at least the given mark; set *changed if its mark
+was lower.
+*/
+{
+  if (id != 0) {
+    a_pp_invocation *node = pp_invocation_node(id);
+    if (node->mark < mark) {
+      node->mark = mark;
+      *changed = TRUE;
+    }  /* if */
+  }  /* if */
+}  /* mark_pp_invocation */
+
+
+static a_const_char *copy_to_il_string(a_const_char *string)
+/*
+Return a copy of string in the file-scope IL memory.
+*/
+{
+  sizeof_t size = strlen(string) + 1;
+  char     *copy = alloc_primary_file_scope_il(size);
+
+  (void)memcpy(copy, string, size);
+  return copy;
+}  /* copy_to_il_string */
+
+
+static void collect_event_chain(a_preprocessing_event_ptr event,
+                                a_pp_invocation_id        lexical_parent,
+                                a_pp_invocation_id        argument_parent)
+/*
+Give event its chain.  lexical_parent is the node of the text that holds the
+token of the event, and argument_parent the current argument node (see
+"Preprocessing events" above).
+*/
+{
+  sizeof_t  i, n_invocations = 0;
+  a_boolean changed = FALSE;
+
+  for (i = 0; i < pp_invocations_count; i++) {
+    pp_invocations[i].mark = PPM_NONE;
+  }  /* for */
+  mark_pp_invocation(lexical_parent, PPM_WITH_RANGE, &changed);
+  mark_pp_invocation(argument_parent, PPM_IN_CHAIN, &changed);
+  /* Parents have lower IDs than their nodes, so one descending pass finds
+     all the parents; adding a range can reach more. */
+  while (changed) {
+    changed = FALSE;
+    for (i = pp_invocations_count; i > 0; i--) {
+      a_pp_invocation *node = &pp_invocations[i - 1];
+      if (node->mark == PPM_NONE) continue;
+      mark_pp_invocation(node->lexical_parent, PPM_WITH_RANGE, &changed);
+      mark_pp_invocation(node->argument_parent, PPM_IN_CHAIN, &changed);
+      if (node->mark == PPM_WITH_RANGE) {
+        a_pp_invocation_id id = pp_invocations_base + (i - 1);
+        a_pp_invocation_id last = node->last_nested != 0
+                  ? node->last_nested
+                  : pp_invocations_base + pp_invocations_count - 1;
+        for (++id; id <= last; id++) {
+          mark_pp_invocation(id, PPM_IN_CHAIN, &changed);
+        }  /* for */
+        node->mark = PPM_RANGE_ADDED;
+      }  /* if */
+    }  /* for */
+  }  /* while */
+  for (i = 0; i < pp_invocations_count; i++) {
+    if (pp_invocations[i].mark != PPM_NONE) n_invocations++;
+  }  /* for */
+  if (n_invocations != 0) {
+    a_preprocessing_macro_invocation *entry;
+    entry = (a_preprocessing_macro_invocation *)alloc_primary_file_scope_il(
+                  n_invocations * sizeof(a_preprocessing_macro_invocation));
+    event->invocations = entry;
+    event->n_invocations = n_invocations;
+    for (i = 0; i < pp_invocations_count; i++) {
+      a_pp_invocation *node = &pp_invocations[i];
+      if (node->mark == PPM_NONE) continue;
+      entry->macro_name = copy_to_il_string(node->macro_name);
+      entry->position = node->position;
+      entry->definition_position = node->definition_position;
+      entry++;
+    }  /* for */
+  }  /* if */
+}  /* collect_event_chain */
+
+
+a_preprocessing_event_ptr record_preprocessing_event(
+                                        a_preprocessing_event_kind kind,
+                                        a_source_position_ptr      position)
+/*
+Append an event of the given kind, at the position "position" and with an
+empty chain, to the list and return it, so the caller can fill in the rest.
+Return NULL if the events are not being recorded.
+*/
+{
+  a_preprocessing_event_ptr event;
+
+  if (!recording_preprocessing_events()) return NULL;
+  event = (a_preprocessing_event_ptr)alloc_primary_file_scope_il(
+                                              sizeof(a_preprocessing_event));
+  event->next = NULL;
+  event->kind = kind;
+  event->position = *position;
+  event->n_invocations = 0;
+  event->invocations = NULL;
+  if (preprocessing_event_list_head == NULL) {
+    preprocessing_event_list_head = event;
+  } else {
+    preprocessing_event_list_tail->next = event;
+  }  /* if */
+  preprocessing_event_list_tail = event;
+  return event;
+}  /* record_preprocessing_event */
+
+
+static void record_operation_event(a_preprocessing_event_kind kind,
+                                   a_source_position_ptr      position,
+                                   a_pp_invocation_id         lexical_parent,
+                                   a_pp_invocation_id         argument_parent)
+/*
+Record the event of an operation that macro_invocation performs, with its
+chain (see collect_event_chain).  Call only when events are recorded.
+*/
+{
+  collect_event_chain(record_preprocessing_event(kind, position),
+                      lexical_parent, argument_parent);
+}  /* record_operation_event */
+
+
+void request_preprocessing_events(void)
+/*
+Ask for the preprocessing events to be recorded.  Call this before the front
+end starts.
+*/
+{
+  preprocessing_events_requested = TRUE;
+}  /* request_preprocessing_events */
+
+
+a_preprocessing_event_ptr first_preprocessing_event(void)
+/*
+Return the first preprocessing event of the current translation unit, or NULL.
+The events must have been requested: a program that did not ask for them would
+read an empty list as "nothing happened".
+*/
+{
+  check_assertion(preprocessing_events_requested);
+  return preprocessing_event_list_head;
+}  /* first_preprocessing_event */
+
+
+#if INCLUDE_EDG_TEST_ATTRIBUTES
+static void list_position(a_source_position_ptr position)
+/*
+Write the line and column of position, preceded by the file name if it is not
+the primary source file, to the error output.
+*/
+{
+  a_const_char  *file_name, *full_name;
+  a_line_number line_number;
+  a_boolean     at_end_of_source;
+
+  if (position->seq == 0) {
+    fprintf(f_error, "no position");
+    return;
+  }  /* if */
+  (void)conv_seq_to_file_and_line(position->seq, &file_name, &full_name,
+                                  &line_number, &at_end_of_source);
+  if (strcmp(file_name, il_header.primary_source_file->file_name) != 0) {
+    fprintf(f_error, "file %s ", start_of_file_name(file_name));
+  }  /* if */
+  fprintf(f_error, "line %lu column %lu", (unsigned long)line_number,
+          (unsigned long)position->column);
+}  /* list_position */
+
+
+void list_preprocessing_events(void)
+/*
+List the preprocessing events of the translation unit on the error output,
+one line each (the option --list_preprocessing_events).
+*/
+{
+  a_preprocessing_event_ptr event;
+
+  for (event = first_preprocessing_event(); event != NULL;
+       event = event->next) {
+    a_const_char *what = NULL;
+    sizeof_t     i;
+    switch (event->kind) {
+      case ppek_counter_expansion:
+        what = "__COUNTER__";
+        break;
+      case ppek_pragma_operator:
+        what = "_Pragma";
+        break;
+      case ppek_microsoft_pragma_operator:
+        what = "__pragma";
+        break;
+      default:
+        unexpected_condition();
+    }  /* switch */
+    fprintf(f_error, "preprocessing event: %s at ", what);
+    list_position(&event->position);
+    fprintf(f_error, " in [");
+    for (i = 0; i < event->n_invocations; i++) {
+      a_preprocessing_macro_invocation *entry = &event->invocations[i];
+      fprintf(f_error, "%s%s (", i == 0 ? "" : ", ", entry->macro_name);
+      list_position(&entry->position);
+      fprintf(f_error, "; defined at ");
+      list_position(&entry->definition_position);
+      fprintf(f_error, ")");
+    }  /* for */
+    fprintf(f_error, "]\n");
+  }  /* for */
+}  /* list_preprocessing_events */
+#endif /* INCLUDE_EDG_TEST_ATTRIBUTES */
 
 
 a_boolean adjust_curr_source_line_structure_after_realloc(
@@ -5875,6 +6295,10 @@ associated global variables will also have been set).
   char            *comma_from_arg_marker;
   a_boolean       invocation_lparen_from_argument = FALSE;
   a_boolean       macro_name_involved_arg_lparen = FALSE;
+  a_boolean       record_events = recording_preprocessing_events();
+  a_pp_invocation_id
+                  lexical_pp_invocation = 0, this_pp_invocation = 0,
+                  saved_pp_argument_invocation = pp_argument_invocation;
 
   /* WATCH OUT: Pointers into macro_buffer or the raw_text of a macro arg
      are dangerous, since those things can be reallocated.  Such pointers
@@ -5952,6 +6376,16 @@ associated global variables will also have been set).
   preserve_white_space_kind = FALSE;
   kind_of_white_space_skipped = 0;
   copy_source_position(pos_curr_token, start_pos);
+  if (record_events) {
+    /* A name in the source line itself, with no invocation in progress,
+       starts an outermost invocation: the nodes of earlier ones are not
+       needed any more. */
+    if (within_curr_source_line(start_of_curr_token) && macro_depth == 0 &&
+        pp_argument_invocation == 0) {
+      discard_pp_invocations();
+    }  /* if */
+    lexical_pp_invocation = pp_invocation_of_location(start_of_curr_token);
+  }  /* if */
   /* If possible, clear the macro buffer (a buffer where characters of
      expansions are put).  This is tricky in that we can't clear the
      macro buffer while there are expanded macro calls earlier in the
@@ -6212,6 +6646,19 @@ make_inert_macro:
        macro, which might have arguments. */
     macro_depth++;
     got_proper_closing_token = TRUE;
+    if (record_events && repl_text == NULL &&
+        macro_symbol != counter_macro_symbol &&
+        /* A pragma operator that is left as an identifier (see below) is
+           not an invocation. */
+        !((macro_symbol == Pragma_macro_symbol ||
+           macro_symbol == microsoft_pragma_macro_symbol) &&
+          macro_depth > 1)) {
+      /* The operand of a built-in pseudo-macro or operator (e.g., of
+         _Pragma or __has_include) is scanned on its behalf. */
+      this_pp_invocation = new_pp_invocation(macro_symbol, &start_pos,
+                                             lexical_pp_invocation);
+      pp_argument_invocation = this_pp_invocation;
+    }  /* if */
     /* A NULL replacement text pointer indicates one of the special predefined
        macros that must be handled by code. */
     if (repl_text == NULL) {
@@ -6314,6 +6761,11 @@ make_inert_macro:
           a_pragma_kind_description_ptr	pkdp;
           is_macro_call = FALSE;
           delete_source_from_loc = NULL;
+          if (record_events) {
+            record_operation_event(ppek_pragma_operator, &start_pos,
+                                   lexical_pp_invocation,
+                                   saved_pp_argument_invocation);
+          }  /* if */
           scan_pragma_operator(&got_proper_closing_token, &pkdp);
           pragma_operator_seen = TRUE;
           rescan_loc = curr_char_loc;
@@ -6333,6 +6785,11 @@ make_inert_macro:
           a_pragma_kind_description_ptr	pkdp;
           is_macro_call = FALSE;
           delete_source_from_loc = NULL;
+          if (record_events) {
+            record_operation_event(ppek_microsoft_pragma_operator,
+                                   &start_pos, lexical_pp_invocation,
+                                   saved_pp_argument_invocation);
+          }  /* if */
           scan_microsoft_pragma_operator(&got_proper_closing_token, &pkdp);
           pragma_operator_seen = TRUE;
           rescan_loc = curr_char_loc;
@@ -6345,6 +6802,11 @@ make_inert_macro:
         (void)unsigned_to_string_buf(
                       (a_host_large_unsigned)counter_macro_number, repl_text);
         counter_macro_number += 1;
+        if (record_events) {
+          record_operation_event(ppek_counter_expansion, &start_pos,
+                                 lexical_pp_invocation,
+                                 saved_pp_argument_invocation);
+        }  /* if */
       } else if (macro_symbol == timestamp_macro_symbol) {
         /* The Microsoft/GNU __TIMESTAMP__ macro.  This returns the
            modification time of the current input file. */
@@ -6548,6 +7010,12 @@ make_inert_macro:
                                   SP_COL_UNKNOWN, NO_PARENT_MACRO_INVOCATION);
 #endif /* FULLY_RESOLVED_MACRO_POSITIONS */
     }  /* if */
+    if (record_events && is_macro_call && this_pp_invocation == 0) {
+      /* The node of an object-like macro is made here, after the event of
+         __COUNTER__, so that it is not in its own chain. */
+      this_pp_invocation = new_pp_invocation(macro_symbol, &start_pos,
+                                             lexical_pp_invocation);
+    }  /* if */
 #if RECORD_MACRO_INVOCATIONS
     if (is_macro_call) {
       /* Only register real macro invocations. */
@@ -6607,6 +7075,11 @@ make_inert_macro:
       in_macro_arg_list = TRUE;
       fetch_pp_tokens = TRUE;
       expand_macros = FALSE;
+      if (record_events) {
+        this_pp_invocation = new_pp_invocation(macro_symbol, &start_pos,
+                                               lexical_pp_invocation);
+        pp_argument_invocation = this_pp_invocation;
+      }  /* if */
 #if RECORD_MACRO_INVOCATIONS
       /* Register this macro invocation.  We need to do this here so that we
          can put the index of the macro invocation record into the source
@@ -7022,6 +7495,7 @@ do_argument_again:
                                        map->raw_text+map->raw_len);
           slmp->is_isolated_text = TRUE;
           slmp->source_position = start_pos;
+          slmp->preprocessing_invocation = this_pp_invocation;
 #if FULLY_RESOLVED_MACRO_POSITIONS
           /* Use the raw_text_map as the source line modification's
              text_map. */
@@ -7472,6 +7946,7 @@ end_arg_expansion:;
           adjust_deletion_counts(delete_source_from_loc,
                                  slmp->num_chars_to_delete);
           slmp->source_position = start_pos;
+          slmp->preprocessing_invocation = this_pp_invocation;
 #if FULLY_RESOLVED_MACRO_POSITIONS
           /* Add a terminal entry to macro_text_map and point the source line
              modification's text_map at the appropriate subset of those
@@ -8378,6 +8853,7 @@ copy_done:
   slmp->invocation_record = this_macro_invocation_record;
   slmp->invocation_depth = macro_invocation_stack_depth;
 #endif /* RECORD_MACRO_INVOCATIONS */
+  slmp->preprocessing_invocation = this_pp_invocation;
   slmp->concatenations = concat_record_head;
   /* Can't set the parent modification here without looking it up.  In
      particular, the modification from which the macro identifier came may
@@ -8481,6 +8957,10 @@ return_point:
   pop_lexical_state_stack();
   kind_of_white_space_skipped = saved_white_space_kind;
   preserve_white_space_kind = saved_preserve_white_space_kind;
+  if (record_events) {
+    pp_argument_invocation = saved_pp_argument_invocation;
+    if (this_pp_invocation != 0) end_pp_invocation(this_pp_invocation);
+  }  /* if */
   if (pragma_operator_seen && !caching_tokens) {
     /* If the pragma was an immediate pragma, process it now. */
     process_immediate_pragmas();
@@ -12805,6 +13285,10 @@ Do one-time initialization of variables related to macro processing.
   macro_buffer_region_in_progress = NULL;
   f_predef_macros = NULL;
   file_name_text_buffer = NULL;
+  pp_invocations = NULL;
+  pp_invocations_allocated = 0;
+  pp_invocations_count = 0;
+  pp_invocations_base = 1;
   /* Save variables from macro.h and macro.c that are needed for
      precompiled headers */
   if (precompiled_header_processing_required) {
@@ -12817,6 +13301,8 @@ Do one-time initialization of variables related to macro processing.
       pch_saved_var_array_elem(timestamp_macro_symbol),
       pch_saved_var_array_elem(counter_macro_symbol),
       pch_saved_var_array_elem(counter_macro_number),
+      pch_saved_var_array_elem(preprocessing_event_list_head),
+      pch_saved_var_array_elem(preprocessing_event_list_tail),
       pch_saved_var_array_elem(date_macro_symbol),
       pch_saved_var_array_elem(time_macro_symbol),
       pch_saved_var_array_elem(base_file_macro_symbol),
@@ -12858,6 +13344,8 @@ Do one-time initialization of variables related to macro processing.
   register_trans_unit_variable(timestamp_macro_symbol);
   register_trans_unit_variable(counter_macro_symbol);
   register_trans_unit_variable(counter_macro_number);
+  register_trans_unit_variable(preprocessing_event_list_head);
+  register_trans_unit_variable(preprocessing_event_list_tail);
   register_trans_unit_variable(date_macro_symbol);
   register_trans_unit_variable(time_macro_symbol);
   register_trans_unit_variable(base_file_macro_symbol);
@@ -12899,6 +13387,10 @@ after this function.
   timestamp_macro_symbol = NULL;
   counter_macro_symbol = NULL;
   counter_macro_number = 0;
+  preprocessing_event_list_head = NULL;
+  preprocessing_event_list_tail = NULL;
+  discard_pp_invocations();
+  pp_argument_invocation = 0;
   date_macro_symbol = NULL;
   time_macro_symbol = NULL;
   base_file_macro_symbol = NULL;

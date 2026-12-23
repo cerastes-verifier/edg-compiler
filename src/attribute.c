@@ -5009,6 +5009,125 @@ an error does not count), or NULL.
 }  /* next_typedef_function_type_attribute */
 
 
+/*
+The first difference that typedef_function_types_differ found between the
+registered attributes of the function types (see the flag
+RAF_TYPEDEF_FUNCTION_TYPE) of the two types of a typedef.
+*/
+typedef struct a_typedef_function_type_mismatch {
+  a_type_ptr	new_rout;
+			/* The function type of the later declaration at which
+			   the difference was found. */
+  an_attribute_ptr
+		first_old;
+			/* The first such attribute of the earlier function
+			   type, or NULL if it has none. */
+  an_attribute_ptr
+		old_ap;
+			/* The attribute of the earlier function type that
+			   does not match, or NULL. */
+  an_attribute_ptr
+		new_ap;
+			/* The attribute of the later function type that does
+			   not match, or NULL. */
+} a_typedef_function_type_mismatch;
+
+
+static a_boolean typedef_function_types_differ(
+                                  a_type_ptr                        old_type,
+                                  a_type_ptr                        new_type,
+                                  a_typedef_function_type_mismatch  *mismatch)
+/*
+old_type and new_type are the two types of a typedef name that is declared
+twice, or two types found at the same place in them.  Walk them in parallel,
+through typedefs and the other typerefs, pointers, references, pointers to
+members, arrays, and the result and parameter types of function types, and
+return TRUE, with *mismatch describing the difference, at the first place where
+both are function types whose registered attributes with the flag
+RAF_TYPEDEF_FUNCTION_TYPE (in the order of their declarations) are not
+equivalent, element by element, a parameter being its position.  A function
+type without such attributes does not match one that has them.  The members of
+a class are not walked: a type is built from a finite number of these, so the
+walk ends.
+*/
+{
+  a_boolean  differ = FALSE;
+
+  old_type = skip_typerefs(old_type);
+  new_type = skip_typerefs(new_type);
+  if (old_type == new_type) {
+    /* One type entry: there is no difference below it. */
+  } else if (old_type->kind != new_type->kind) {
+    /* The types cannot be walked in parallel. */
+  } else {
+    switch (old_type->kind) {
+      case tk_pointer:
+        differ = typedef_function_types_differ(old_type->variant.pointer.type,
+                                               new_type->variant.pointer.type,
+                                               mismatch);
+        break;
+      case tk_array:
+        differ = typedef_function_types_differ(
+                                      old_type->variant.array.element_type,
+                                      new_type->variant.array.element_type,
+                                      mismatch);
+        break;
+      case tk_ptr_to_member:
+        differ = typedef_function_types_differ(pm_class_type(old_type),
+                                               pm_class_type(new_type),
+                                               mismatch) ||
+                 typedef_function_types_differ(pm_member_type(old_type),
+                                               pm_member_type(new_type),
+                                               mismatch);
+        break;
+      case tk_routine:
+        {
+          a_param_type_ptr  old_ptp, new_ptp;
+          an_attribute_ptr  old_ap, new_ap, first_old;
+          first_old = next_typedef_function_type_attribute(
+                                       old_type->source_corresp.attributes);
+          old_ap = first_old;
+          new_ap = next_typedef_function_type_attribute(
+                                       new_type->source_corresp.attributes);
+          while (old_ap != NULL && new_ap != NULL &&
+                 equivalent_attributes(new_ap, old_ap,
+                                       /*ignore_family=*/FALSE)) {
+            old_ap = next_typedef_function_type_attribute(old_ap->next);
+            new_ap = next_typedef_function_type_attribute(new_ap->next);
+          }  /* while */
+          if (old_ap != NULL || new_ap != NULL) {
+            mismatch->new_rout = new_type;
+            mismatch->first_old = first_old;
+            mismatch->old_ap = old_ap;
+            mismatch->new_ap = new_ap;
+            differ = TRUE;
+          } else {
+            differ = typedef_function_types_differ(
+                                       old_type->variant.routine.return_type,
+                                       new_type->variant.routine.return_type,
+                                       mismatch);
+            old_ptp = old_type->variant.routine.extra_info->param_type_list;
+            new_ptp = new_type->variant.routine.extra_info->param_type_list;
+            while (!differ && old_ptp != NULL && new_ptp != NULL) {
+              differ = typedef_function_types_differ(old_ptp->type,
+                                                     new_ptp->type,
+                                                     mismatch);
+              old_ptp = old_ptp->next;
+              new_ptp = new_ptp->next;
+            }  /* while */
+          }  /* if */
+        }
+        break;
+      default:
+        /* No function type can be reached through the other kinds of types
+           in parallel. */
+        break;
+    }  /* switch */
+  }  /* if */
+  return differ;
+}  /* typedef_function_types_differ */
+
+
 void check_typedef_function_type_attributes(a_type_ptr         old_type,
                                             a_type_ptr         new_type,
                                             a_source_position  *new_pos,
@@ -5017,39 +5136,33 @@ void check_typedef_function_type_attributes(a_type_ptr         old_type,
 A typedef name whose type is old_type, declared at *old_pos, is declared again
 with the type new_type, which is the same type, at *new_pos.  The typedef keeps
 old_type, so the registered attributes of a function type (see the flag
-RAF_TYPEDEF_FUNCTION_TYPE) of new_type would be lost: Issue an error unless
-those of the two function types (in the order of their declarations) are
-equivalent, element by element, a parameter being its position.  A declaration
-without such attributes does not match one that has them.
+RAF_TYPEDEF_FUNCTION_TYPE) anywhere in new_type would be lost: Issue an error
+unless those of the function types at the same places of the two types are
+equivalent (see typedef_function_types_differ).
+
+When the two types are themselves function types that differ, the error and the
+note that goes with it are at the attributes (at the declarations, for a type
+without any).  A difference further inside the types is one of attributes that
+are written elsewhere, on the declaration of another typedef, so the error is
+at the later declaration and the note names the earlier one.
 */
 {
-  a_type_ptr  old_rout = skip_typerefs(old_type),
-              new_rout = skip_typerefs(new_type);
+  a_typedef_function_type_mismatch  mismatch;
 
-  if (old_rout != new_rout && old_rout->kind == tk_routine &&
-      new_rout->kind == tk_routine) {
-    an_attribute_ptr  old_ap, new_ap, first_old;
-    first_old = next_typedef_function_type_attribute(
-                                       old_rout->source_corresp.attributes);
-    old_ap = first_old;
-    new_ap = next_typedef_function_type_attribute(
-                                       new_rout->source_corresp.attributes);
-    while (old_ap != NULL && new_ap != NULL &&
-           equivalent_attributes(new_ap, old_ap, /*ignore_family=*/FALSE)) {
-      old_ap = next_typedef_function_type_attribute(old_ap->next);
-      new_ap = next_typedef_function_type_attribute(new_ap->next);
-    }  /* while */
-    if (old_ap != NULL || new_ap != NULL) {
-      a_diagnostic_ptr  dp;
-      dp = pos_st_start_error(ec_attr_redeclaration_mismatch,
-                              new_ap != NULL ? &new_ap->position : new_pos,
-                              attribute_display_name(new_ap != NULL ? new_ap
-                                                                    : old_ap));
-      add_diag_info_with_pos_insert(dp, ec_corresp_decl_at,
-                                    first_old != NULL ? &first_old->position
-                                                      : old_pos);
-      end_diagnostic(dp);
-    }  /* if */
+  if (typedef_function_types_differ(old_type, new_type, &mismatch)) {
+    a_diagnostic_ptr  dp;
+    a_boolean         nested = mismatch.new_rout != skip_typerefs(new_type);
+    an_attribute_ptr  ap = mismatch.new_ap != NULL ? mismatch.new_ap
+                                                   : mismatch.old_ap;
+    dp = pos_st_start_error(ec_attr_redeclaration_mismatch,
+                            !nested && mismatch.new_ap != NULL
+                              ? &mismatch.new_ap->position : new_pos,
+                            attribute_display_name(ap));
+    add_diag_info_with_pos_insert(dp, ec_corresp_decl_at,
+                                  !nested && mismatch.first_old != NULL
+                                    ? &mismatch.first_old->position
+                                    : old_pos);
+    end_diagnostic(dp);
   }  /* if */
 }  /* check_typedef_function_type_attributes */
 

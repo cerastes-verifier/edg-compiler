@@ -1,0 +1,17 @@
+//allowed_words: TYPEDEF REDECLARATION
+[GH #?]
+A redeclared typedef must repeat the contracts inside its type
+
+A typedef keeps the type of its first declaration.  A later declaration whose
+type differs only in the registered attributes (with the flag
+RAF_TYPEDEF_FUNCTION_TYPE) of a function type behind a pointer, a reference, a
+pointer to member, an array, or a parameter or result of a function type was
+accepted, and those attributes were lost.  It is now the error that the same
+difference of a function type that the typedef names already was:
+
+  typedef int F(int x) [[mine::pre(x > 0)]];
+  typedef int (*P)(int x);
+  typedef F *P;            // Error: attribute "mine::pre" does not match
+
+The macro EDG_TYPEDEF_REDECLARATION_ATTRIBUTES tells a program that the front
+end checks this.

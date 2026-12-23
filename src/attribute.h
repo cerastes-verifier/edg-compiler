@@ -420,6 +420,16 @@ lets a program test for this interface.
 #define EDG_TYPEDEF_FUNCTION_TYPE_ATTRIBUTES 1
 
 /*
+A later declaration of a typedef must repeat the registered attributes (with
+the flag RAF_TYPEDEF_FUNCTION_TYPE) of every function type inside its type, not
+only of a function type that the typedef names: of a pointer or reference to
+function, an element of an array, a parameter or a result of a function type,
+and so on.  The macro EDG_TYPEDEF_REDECLARATION_ATTRIBUTES lets a program test
+for this.
+*/
+#define EDG_TYPEDEF_REDECLARATION_ATTRIBUTES 1
+
+/*
 A registered attribute with the flag RAF_FIRST_DECLARATION has to be on the
 first declaration of a function.  The macro EDG_FIRST_DECLARATION_ATTRIBUTES
 lets a program test for this interface.
@@ -485,11 +495,14 @@ Flag values that describe a registered attribute.
 	   alias-declaration, a block or member typedef, a template) the
 	   attribute is an error, as it is without the flag.  The target of the
 	   attribute cannot have a property switch for the code "r" (there is
-	   no function to check it against).  A later declaration of the typedef
+	   no function to check it against).  A later declaration of a typedef
 	   must have equivalent attributes of this kind (in the same order, with
-	   equivalent arguments, a parameter being its position), or it is an
-	   error, as is one without them after one with them: the typedef keeps
-	   the type of its first declaration, so they would be lost. */
+	   equivalent arguments, a parameter being its position) at the same
+	   places of its type (the function type that it names, and every
+	   function type inside it: see EDG_TYPEDEF_REDECLARATION_ATTRIBUTES),
+	   or it is an error, as is one without them after one with them: the
+	   typedef keeps the type of its first declaration, so they would be
+	   lost. */
 #define RAF_FIRST_DECLARATION  0x10
 	/* The attribute is an entity-attached attribute (RAF_ENTITY_ATTACHED
 	   is also required) that has to be on the first declaration of a

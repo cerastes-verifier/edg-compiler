@@ -5631,11 +5631,13 @@ refuse them itself:
 * a function, or a friend function of a local class, declared in a lambda in
   the argument of a registered attribute of a template (the argument is scanned
   again for each instance, where a failure is not an error);
-* a function or an ``extern`` variable declared in a generic lambda in the
-  argument of a registered attribute, of a template or not;
-* an attribute on an elaborated type specifier that names a class that has been
-  declared and not yet defined (``struct __attribute__((packed)) Y *p;``), in
-  spec-only code or in the argument of a registered attribute: the front end
+* a function, a friend function of a local class, or an ``extern`` variable
+  declared in a generic lambda in the argument of a registered attribute, of a
+  template or not;
+* an attribute on an elaborated type specifier that names a class, structure or
+  union that has been declared and not yet defined
+  (``struct __attribute__((packed)) Y *p;``, a friend class declaration too),
+  in spec-only code or in the argument of a registered attribute: the front end
   applies it to the class, as it does in any code;
 * the implicit declaration of a function by a call of an undeclared one (C).
 
@@ -5695,15 +5697,21 @@ ambiguous one, and is not an error there.  The body of a function template is
 scanned again for each instance, with the set: a spec-only function that is
 selected there is the error.
 
-Apart from those declarations, two differences from the program without the
-spec-only code are not seen.  A spec-only function can hide a class template
-from the lookup that decides whether ``<`` after a member name that depends on
-a template parameter opens a template argument list (``t.h < 3 > (0)``): the
-tokens are then read as two comparisons, where the program without the
-spec-only code can read a call of a member template.  And spec-only code that
-instantiates a class template that defines a friend declares that friend, which
-code can then find (argument-dependent lookup in a requires-expression, say),
-though the program without the spec-only code instantiates nothing there.
+Other differences from the program without the spec-only code are not seen
+either.  A spec-only function can hide a class template from the lookup that
+decides whether ``<`` after a member name that depends on a template parameter
+opens a template argument list (``t.h < 3 > (0)``): the tokens are then read as
+two comparisons, where the program without the spec-only code can read a call
+of a member template.  Spec-only code and the arguments of registered
+attributes instantiate templates as any code does, and an instantiation (or the
+value of a concept) is kept: where the program would have made it later, after
+a class is completed, a function is overloaded or a partial specialization is
+declared, code gets the earlier one, and a friend that an instantiation defines
+is there for argument-dependent lookup.  Nothing is diagnosed.  A pragma in
+spec-only code or in such an argument (``_Pragma``, or a ``#pragma`` line
+between the parentheses) takes effect for the code that follows, where another
+compiler can ignore it.  An embedding program that must rule these out has to
+do it itself.
 
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever

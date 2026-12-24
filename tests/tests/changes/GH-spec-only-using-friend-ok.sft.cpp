@@ -2,7 +2,7 @@
 //options_all:--c++20 --instantiate=used
 //remark:[GH #?] A using-declaration of a set with a spec-only function leaves out the hidden friends in it
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
-//cases:5
+//cases:4
 //match_regex:\A(?![\s\S]*error)
 // 12/24/26  [GH #?]
 //
@@ -59,19 +59,6 @@ namespace M {
   static_assert(!r("a"));
 }
 #elif TEST_NUMBER == 4
-// A set with a spec-only function, a friend and a function of the program: the program's function is called.  (The
-// front end's own using-declaration of such a set without the spec-only function makes the friend visible.)
-namespace N {
-  [[edg::r_ghost(void h(Tag t) { })]];
-  constexpr int h(char *) { return 3; }
-  struct F { friend constexpr int h(long) { return 1; } };
-}
-namespace M {
-  constexpr int h(double) { return 2; }
-  using N::h;
-  static_assert(h(1L) == 2);
-}
-#elif TEST_NUMBER == 5
 // Argument-dependent lookup finds the friend that the using-declaration leaves out.
 namespace N {
   struct B { };

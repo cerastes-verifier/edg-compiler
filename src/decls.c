@@ -21575,7 +21575,10 @@ is an error.
   if (entity != NULL && entity_kind == iek_routine) {
     ok = ((a_routine_ptr)entity)->defined;
   } else if (entity != NULL && entity_kind == iek_variable) {
-    ok = TRUE;
+    /* The bindings of a structured binding are names of their own, which the
+       copy of the attribute does not mark (a structured binding is not the
+       declaration of one variable, in a block neither). */
+    ok = !((a_variable_ptr)entity)->is_struct_binding_container;
   }  /* if */
   if (ok && dps->prev_type != NULL) {
     pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);

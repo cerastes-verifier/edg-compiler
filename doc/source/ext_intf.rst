@@ -5487,11 +5487,11 @@ the token).  The code must be the definition of one function or the declaration
 of one variable that was not declared before: anything else (a ``typedef``, a
 declaration of a type, with or without a variable, a using-directive, a
 namespace, a linkage specification, a template, ``static_assert``, ``asm``, a
-declaration of a function that is not defined, two declarators, an expression
-that is not a declaration, two declarations) is the error that spec-only code
-must be a declaration of variables, an expression or a function definition (or
-the error of the declaration or of the extra tokens), and so is the declaration
-of a name that was declared before.  In C that includes a name that an earlier
+declaration of a function that is not defined, two declarators, a structured
+binding, an expression that is not a declaration, two declarations) is the
+error that spec-only code must be a declaration of variables, an expression or
+a function definition (or the error of the declaration or of the extra
+tokens), and so is the declaration of a name that was declared before.  In C that includes a name that an earlier
 declaration holds although it can no longer be seen there: one that a call
 declared implicitly, where that is only a warning, or one of a block that has
 ended (the code would declare a second function or variable of the name, which

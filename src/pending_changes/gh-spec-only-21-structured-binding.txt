@@ -1,0 +1,18 @@
+[GH #?]
+Spec-only code cannot declare a structured binding
+
+The mark of spec-only code is attached to the one variable that the code
+declares.  A structured binding at file or namespace scope was accepted: the
+mark went to the variable that holds it, and the names of the bindings were
+not marked, so that real code could name them:
+
+  int c = 1;
+  int arr[2];
+  namespace N {
+    [[edg::r_ghost(auto [c, d] = arr)]];  // Now an error.
+    int g() { return c; }                 // Returned the spec-only c, and
+  }                                       // ::c without the spec-only code.
+
+It is now the error that spec-only code must be a declaration of variables, an
+expression or a function definition, as it already was in a block.  A
+structured binding in the body of a spec-only function is accepted, as before.

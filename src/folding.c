@@ -3100,6 +3100,10 @@ error of its own.
       if (is_signed && sign_of_integer_constant(constant_1) < 0) return TRUE;
       shift_left_integer_value(
               &value, (int)value_of_integer_constant(constant_2, &err), &err);
+      /* Where an_integer_value is no wider than the result type, a signed
+         value that is shifted into the sign bit loses no bit and reads as a
+         negative value, which is in range for the type. */
+      if (is_signed && sign_of(value)) return TRUE;
       break;
     default:
       return FALSE;

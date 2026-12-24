@@ -1,0 +1,8 @@
+Matches for "line 29: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 35: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 41: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 46: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 54: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 61: error:\s+function\s+"N::h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 74: error:\s+function\s+"(K::(I::)?)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 83: error:\s+function\s+"k(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code":
+  <-----------------------------------------------------------------------------
+  line 46: error: function "N::h(Tag)" is spec-only: its name can only be used in spec-only code
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

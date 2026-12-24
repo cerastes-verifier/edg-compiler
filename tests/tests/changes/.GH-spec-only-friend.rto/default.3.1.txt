@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=3 --c++20 --clang_version=210108 --instantiate=used Test_name.c
+"Test_name.c", line 26: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(void l(int q) { struct L { friend __attribute__((weak)) int S::m(int); }; })]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                                                                                ^
+
+1 error detected in the compilation of "Test_name.c".

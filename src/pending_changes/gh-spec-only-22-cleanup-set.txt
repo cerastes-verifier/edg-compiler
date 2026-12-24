@@ -1,0 +1,18 @@
+[GH #?]
+The cleanup attribute cannot name a set with a spec-only function
+
+The "cleanup" attribute looks up the name of its routine itself.  When lookup
+found a set of functions (a function of the program and a spec-only function of
+the same name), the set was not a cleanup routine: the front end warned
+("invalid cleanup routine") and dropped the attribute, while the program without
+the spec-only code, where the name is one function, calls it when the variable's
+scope ends:
+
+  void h(int *p) { }
+  [[edg::r_ghost(void h(Tag t) { })]];
+  void f() { int x __attribute__((cleanup(h))) = 1; }   // Was accepted with a
+                                                        // warning, without the
+                                                        // cleanup.
+
+A set that holds a spec-only function is now the error that its name can only be
+used in spec-only code.

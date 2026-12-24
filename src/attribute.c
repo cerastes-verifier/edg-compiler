@@ -9382,16 +9382,19 @@ attribute to it and return the entity.
   (void)find_symbol(aap->variant.token, (sizeof_t)strlen(aap->variant.token),
                     &loc);
   sym = normal_id_lookup(&loc, IDL_NO_OPTIONS);
+  if (sym != NULL && !in_spec_only_code() &&
+      spec_only_function_in_symbol(sym, (a_boolean *)NULL) != NULL) {
+    /* The name of a spec-only function (no expression names it here), alone
+       or in a set: the program without the spec-only code would find the
+       other functions of the set, and clean up. */
+    pos_sy_error(ec_spec_only_name_in_code, &aap->position,
+                 spec_only_function_in_symbol(sym, (a_boolean *)NULL));
+  }  /* if */
   if (sym == NULL || sym->kind != (a_symbol_kind)sk_routine) {
     pos_warning(ec_invalid_cleanup_routine, &aap->position);
     make_attr_unrecognized(ap);
   } else {
     a_type_ptr  rtp = skip_typerefs(sym->variant.routine.ptr->type);
-    if (!in_spec_only_code() &&
-        routine_is_spec_only(sym->variant.routine.ptr)) {
-      /* The name of a spec-only function (no expression names it here). */
-      pos_sy_error(ec_spec_only_name_in_code, &aap->position, sym);
-    }  /* if */
     a_routine_type_supplement_ptr
                 rtsp = rtp->variant.routine.extra_info;
     if (!rtsp->prototyped) {

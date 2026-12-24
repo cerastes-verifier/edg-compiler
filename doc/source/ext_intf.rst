@@ -5648,7 +5648,10 @@ names, and the ``operator new`` and ``operator delete`` that overload resolution
 selects for a new-expression (also the placement ``operator delete`` that is
 called when the constructor throws) or a delete-expression.  A spec-only function
 there, outside spec-only code, is the same error, in the front end proper
-(without the lowering of the IL).
+(without the lowering of the IL).  The name of the ``cleanup`` attribute is the
+error also where lookup finds a set of functions that holds a spec-only one:
+such a set is no cleanup routine, so that the attribute would be dropped, and
+the program without the spec-only code would clean up.
 
 Nothing is said about a spec-only variable or function that nothing in the
 code refers to (the warnings that a variable or function is declared but never

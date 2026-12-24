@@ -16,6 +16,9 @@ not see:
   static_assert(!r(1.0));       // Failed; holds without the spec-only code.
 
 A set of which only one function is not spec-only is now bound, in a template
-definition, as that function.  A call of it selects what it selects without the
-spec-only code, so that a call where a spec-only function would have been a
-better or an ambiguous match is not an error there.
+definition, as that function.  In a signature, a constraint or a
+requires-expression a call of it selects what it selects without the spec-only
+code, so that a call where a spec-only function would have been a better or an
+ambiguous match is not an error there.  The body of a function template is
+scanned again for each instance, where a spec-only function that is selected is
+the error.

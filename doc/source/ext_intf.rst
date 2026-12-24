@@ -5635,7 +5635,11 @@ a call: a spec-only function is never a template.  One case is refused that the
 program without the spec-only code would accept: a set of which no function is
 viable, neither a spec-only one nor one of the program, in a
 requires-expression or in SFINAE (``static_assert(!C<Z>)``, where ``C`` asks for
-a call that no function of the set takes) is the error too.
+a call that no function of the set takes) is the error too.  That includes a
+requires-expression of a library header that finds the set by
+argument-dependent lookup (a concept that calls ``begin`` or ``size``), when the
+namespace of the type has a spec-only function of that name and no function of
+the set is viable.
 
 Such a set can only be named as the callee of a call: where ``(`` follows the
 name, after the macros are expanded, or where the name has an explicit template
@@ -5654,9 +5658,22 @@ of the program is bound as that one function, which is what the program without
 the spec-only code finds.  A single function and a set differ when an expression
 of the template is scanned again for an instantiation (a requires-expression, a
 signature): a set shows the functions of the name that are declared after the
-template.  Such a call therefore selects what it selects without the spec-only
+template.  In a signature, a constraint or a requires-expression of the
+template such a call therefore selects what it selects without the spec-only
 code, also where a spec-only function would have been a better match or an
-ambiguous one, and is not an error there.
+ambiguous one, and is not an error there.  The body of a function template is
+scanned again for each instance, with the set: a spec-only function that is
+selected there is the error.
+
+Two differences from the program without the spec-only code are not seen.  A
+spec-only function can hide a class template from the lookup that decides
+whether ``<`` after a member name that depends on a template parameter opens a
+template argument list (``t.h < 3 > (0)``): the tokens are then read as two
+comparisons, where the program without the spec-only code can read a call of a
+member template.  And spec-only code that instantiates a class template that
+defines a friend declares that friend, which code can then find
+(argument-dependent lookup in a requires-expression, say), though the program
+without the spec-only code instantiates nothing there.
 
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever

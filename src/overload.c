@@ -5273,6 +5273,27 @@ end_of_function:
   return visible;
 }  /* candidate_function_is_visible */
 
+
+a_boolean function_is_visible_to_normal_lookup(a_symbol_ptr  sym)
+/*
+sym is a function or function template (possibly a projection symbol) on the
+list of an overloaded function that name lookup found.  Return FALSE if normal
+lookup at the current point does not see it, that is, if it would not be on the
+list without argument-dependent lookup: a friend that no other declaration makes
+visible, or (where the body of a template is scanned late) a function declared
+after the template.
+*/
+{
+  return candidate_function_is_visible(sym, /*is_template_id=*/FALSE,
+                                       /*effects_copy_initialization=*/FALSE,
+                                       /*arg_dep_lookup_done=*/FALSE,
+                                       /*from_arg_dep_lookup=*/FALSE,
+                                       /*dependent_call=*/FALSE,
+                                       /*is_overloaded_operator=*/FALSE,
+                                       /*allow_post_declared_functions=*/FALSE,
+                                       (a_boolean *)NULL, (a_boolean *)NULL);
+}  /* function_is_visible_to_normal_lookup */
+
 #if MICROSOFT_EXTENSIONS_ALLOWED
 
 static a_boolean arg_can_be_passed_as_param_array(

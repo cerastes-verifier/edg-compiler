@@ -1,0 +1,20 @@
+[GH #?]
+A friend that normal lookup does not see is no function of the program
+
+A set that name lookup finds can hold a function that normal lookup does not
+see: a friend that no other declaration makes visible, which only
+argument-dependent lookup finds, and, where the body of a template is scanned
+late, a function declared after the template.  Such a member counted as a
+function of the program in a set with a spec-only function, so that the set
+could be called, and hid a function of an enclosing scope from the call that the
+program without the spec-only code sends there:
+
+  constexpr int h(long *) { return 2; }
+  namespace N {
+    struct K { friend constexpr int h(K) { return 1; } };
+    [[edg::r_ghost(void h(int q) { })]];
+    constexpr int g() { return h(K()); }   // Selected the friend (1).
+  }
+
+A set of spec-only functions and such members is now refused at the name, as a
+set of spec-only functions is.

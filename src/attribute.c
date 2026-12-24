@@ -86,6 +86,7 @@ since attributes usually do not create new entries).
 #include "folding.h"
 #include "layout.h"
 #include "macro.h"
+#include "overload.h"
 #include "statements.h"
 
 #if GNU_EXTENSIONS_ALLOWED
@@ -3170,7 +3171,11 @@ sym is a symbol that name lookup found: a function, a set of overloaded
 functions, or a projection of one.  Return the symbol of the first spec-only
 routine that it denotes, or NULL if it denotes none.  If p_has_others is not
 NULL, set *p_has_others to TRUE if it also denotes something that is not a
-spec-only routine (else to FALSE).
+spec-only routine, and that the lookup in the program without the spec-only code
+would find (else to FALSE).  A member of a set that normal lookup does not see,
+such as a friend that is found by argument-dependent lookup only, is no such
+thing: the program without the spec-only code does not stop at this scope for
+it, so the set can hide a function of an enclosing scope.
 */
 {
   a_symbol_ptr  first = NULL, member = fundamental_symbol_of(sym);
@@ -3184,7 +3189,9 @@ spec-only routine (else to FALSE).
          symbol_is(fund_sym, sk_member_function)) &&
         routine_is_spec_only(fund_sym->variant.routine.ptr)) {
       if (first == NULL) first = fund_sym;
-    } else {
+    } else if (!is_set ||
+               !is_simple_function_or_template_symbol(fund_sym) ||
+               function_is_visible_to_normal_lookup(member)) {
       others = TRUE;
     }  /* if */
   }  /* for */

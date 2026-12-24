@@ -40665,8 +40665,10 @@ in the current memory region.
 static a_symbol_ptr only_program_function(a_symbol_ptr  sym)
 /*
 If sym is a set of functions with a spec-only function and exactly one other
-member, return that member (possibly a projection symbol), else NULL: the symbol
-that the name lookup of the program without the spec-only code finds.
+member, and normal lookup sees that member, return it (possibly a projection
+symbol), else NULL: the symbol that the name lookup of the program without the
+spec-only code finds.  A member that only argument-dependent lookup sees still
+counts as another member, since that program has a set there too.
 */
 {
   a_symbol_ptr  member, only = NULL;
@@ -40684,7 +40686,8 @@ that the name lookup of the program without the spec-only code finds.
       more = TRUE;
     }  /* if */
   }  /* for */
-  return spec_only && !more ? only : NULL;
+  return spec_only && !more && only != NULL &&
+         function_is_visible_to_normal_lookup(only) ? only : NULL;
 }  /* only_program_function */
 
 

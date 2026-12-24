@@ -5602,6 +5602,13 @@ lookup stops at the scope that has the set, so that a function of an enclosing
 scope that the program without the spec-only code would find is hidden, and when
 overload resolution finds no viable function in the set (a requires-expression,
 SFINAE) no spec-only function is selected and nothing else would be refused.
+A member of a set that the lookup of the program without the spec-only code
+would not find in it does not count as a function of the program there: a
+friend that only argument-dependent lookup finds, and, where the body of a
+template is scanned late, a function declared after the template.  A set of
+spec-only functions and such members is refused as a set of spec-only functions
+is (the friend would otherwise be selected, silently, where the program without
+the spec-only code goes on to an enclosing scope and selects a function there).
 
 A set that also has a function of the program (one scope with both, a
 using-directive or a using-declaration, argument-dependent lookup) can be

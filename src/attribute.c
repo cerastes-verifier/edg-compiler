@@ -3163,6 +3163,36 @@ Return TRUE if the routine was declared by spec-only code.
 }  /* routine_is_spec_only */
 
 
+a_symbol_ptr spec_only_function_in_symbol(a_symbol_ptr  sym,
+                                          a_boolean     *p_has_others)
+/*
+sym is a symbol that name lookup found: a function, a set of overloaded
+functions, or a projection of one.  Return the symbol of the first spec-only
+routine that it denotes, or NULL if it denotes none.  If p_has_others is not
+NULL, set *p_has_others to TRUE if it also denotes something that is not a
+spec-only routine (else to FALSE).
+*/
+{
+  a_symbol_ptr  first = NULL, member = fundamental_symbol_of(sym);
+  a_boolean     is_set = symbol_is(member, sk_overloaded_function);
+  a_boolean     others = FALSE;
+
+  if (is_set) member = member->variant.overloaded_function.symbols;
+  for (; member != NULL; member = is_set ? member->next : NULL) {
+    a_symbol_ptr  fund_sym = fundamental_symbol_of(member);
+    if ((symbol_is(fund_sym, sk_routine) ||
+         symbol_is(fund_sym, sk_member_function)) &&
+        routine_is_spec_only(fund_sym->variant.routine.ptr)) {
+      if (first == NULL) first = fund_sym;
+    } else {
+      others = TRUE;
+    }  /* if */
+  }  /* for */
+  if (p_has_others != NULL) *p_has_others = others;
+  return first;
+}  /* spec_only_function_in_symbol */
+
+
 a_boolean variable_is_spec_only(a_variable_ptr  vp)
 /*
 Return TRUE if the variable was declared by spec-only code.

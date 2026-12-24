@@ -1,0 +1,19 @@
+[GH #?]
+A call of a set with a spec-only function that selects no function is an error
+
+A set of functions that name lookup finds can have functions of the program and
+functions that spec-only code declares.  When overload resolution of a call of
+it selected no function (none viable, an ambiguity, or a deleted spec-only
+function), nothing was refused, so that a requires-expression or SFINAE gave
+another answer than the program without the spec-only code:
+
+  constexpr int h(long) { return 1; }
+  [[edg::r_ghost(void h(unsigned long x) { })]];
+  template <class T> constexpr bool r(T t) { return requires { h(t); }; }
+  static_assert(r(1));     // Was false (the call is ambiguous), true without
+                           // the spec-only code.
+
+Outside spec-only code, a call of such a set that does not select a function of
+the program is now the error that the name of the spec-only function can only be
+used in spec-only code, at the name (a hard error).  A call that selects a
+function of the program is as before.

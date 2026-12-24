@@ -652,6 +652,9 @@ extern void enter_spec_only_attribute_argument(void);
 
 extern void leave_spec_only_code(void);
 
+extern a_symbol_ptr spec_only_function_in_symbol(a_symbol_ptr  sym,
+                                                 a_boolean     *p_has_others);
+
 extern a_boolean in_spec_only_code(void);
 
 extern a_boolean in_spec_only_code_proper(void);

@@ -11422,6 +11422,7 @@ This routine is called only in C++ mode.
   a_boolean                dependent_call;
   a_boolean                known_to_be_visible;
   a_boolean                suppress_note_reporting_pass;
+  a_symbol_ptr             spec_only_sym;
   an_arg_list_elem_ptr     arg_list_elem;
   a_diagnostic_ptr         dp = NULL;
 
@@ -11461,6 +11462,7 @@ reprocess_with_notes:
   some_function_tried = FALSE;
   dependent_call = FALSE;
   known_to_be_visible = FALSE;
+  spec_only_sym = NULL;
   if (!have_selector) bound_function_selector = NULL;
   /* candidate_functions will contain the list of viable functions. */
   candidate_functions = NULL;
@@ -11683,6 +11685,8 @@ in_instantiation:
                                (conv_context & CCO_INITIALIZING_VARIABLE) &&
                                !(conv_context & CCO_DIRECT_INITIALIZATION) &&
                                init_list_ctor_arg_list == NULL;
+      spec_only_sym = spec_only_function_in_symbol(overloaded_function_symbol,
+                                                   (a_boolean *)NULL);
       try_overloaded_function_match(overloaded_function_symbol,
                                     is_template_id,
                                     is_template_id ? *template_arg_list : NULL,
@@ -11788,6 +11792,10 @@ in_instantiation:
       /* Try each function symbol on the symbol list. */
       for (slep = symbol_list; slep != NULL; slep = slep->next) {
         function_symbol = slep->symbol;
+        if (spec_only_sym == NULL) {
+          spec_only_sym = spec_only_function_in_symbol(function_symbol,
+                                                       (a_boolean *)NULL);
+        }  /* if */
         try_overloaded_function_match(function_symbol,
                                       is_template_id,
                                       is_template_id ?
@@ -11864,7 +11872,18 @@ in_instantiation:
                                   &undecidable_because_of_error, &ambiguous);
   function_symbol = NULL;
   *arg_match_list = NULL;
-  if (undecidable_because_of_error) {
+  if (spec_only_sym != NULL && !is_template_id &&
+      !undecidable_because_of_error && !in_spec_only_code() &&
+      (candidate_functions == NULL || ambiguous ||
+       (candidate_functions->function_symbol != NULL &&
+        spec_only_function_in_symbol(candidate_functions->function_symbol,
+                                     (a_boolean *)NULL) != NULL))) {
+    /* The set has a spec-only function and no function of the program is
+       selected: the program without the spec-only code could select one, or
+       be well-formed where this one fails silently (SFINAE, a
+       requires-expression).  A hard error, at the name. */
+    pos_sy_error(ec_spec_only_name_in_code, call_position, spec_only_sym);
+  } else if (undecidable_because_of_error) {
     /* There was some previous error, so do not put out an error message. */
   } else if (ovl_res_stack()->top()->emit_note_diagnostics) {
     /* We've just completed the note processing pass; no need to generate

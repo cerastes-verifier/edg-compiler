@@ -5601,8 +5601,21 @@ refused outside spec-only code at the name, as a single spec-only function is:
 lookup stops at the scope that has the set, so that a function of an enclosing
 scope that the program without the spec-only code would find is hidden, and when
 overload resolution finds no viable function in the set (a requires-expression,
-SFINAE) no spec-only function is selected and nothing else would be refused.  A
-set that has a function of the program too is not refused by this rule.
+SFINAE) no spec-only function is selected and nothing else would be refused.
+
+A set that also has a function of the program (one scope with both, a
+using-directive or a using-declaration, argument-dependent lookup) can be
+called.  When overload resolution selects a function of the program, it is the
+one that the program without the spec-only code selects.  Every other outcome of
+a call of such a set outside spec-only code (no viable function, an ambiguity, a
+spec-only function selected, a deleted one too) is the error at the name, a hard
+error also where the failure would be silent (a requires-expression, SFINAE, a
+noexcept-specifier).  A call with an explicit template argument list is not such
+a call: a spec-only function is never a template.  One case is refused that the
+program without the spec-only code would accept: a set of which no function is
+viable, neither a spec-only one nor one of the program, in a
+requires-expression or in SFINAE (``static_assert(!C<Z>)``, where ``C`` asks for
+a call that no function of the set takes) is the error too.
 
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever

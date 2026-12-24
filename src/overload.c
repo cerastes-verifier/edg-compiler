@@ -311,15 +311,6 @@ Pop the current overload resolution stack.
 }  /* pop_cur_ovl_res_stack */
 
 
-/*
-Return TRUE if the indicated symbol is invisible because it was
-declared in a friend declaration and not confirmed with an explicit
-declaration, when friend injection is turned off.
-*/
-#define symbol_is_invisible_friend(sym) \
-  ((sym)->is_invisible && !(sym)->is_class_member)
-
-
 static void clear_overload_set_traversal_block(
                           a_candidate_function_ptr        *candidate_functions,
                           ARG_UNUSED a_symbol_ptr         *inaccessible_match,

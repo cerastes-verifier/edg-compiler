@@ -17189,6 +17189,23 @@ namespaces that such directives nominate.
 }  /* namespace_set_has_using_directive */
 
 
+static a_symbol_ptr skip_using_left_out(a_symbol_ptr  sym,
+                                        a_boolean     leave_out_friends)
+/*
+sym is a member of the set of functions that a using-declaration names, or NULL.
+If leave_out_friends is TRUE (the set has a spec-only function), skip the
+members that are friends that only argument-dependent lookup finds: the
+using-declaration would make them visible to normal lookup, and the set of the
+scope would then be mixed again.  Return the first member that is kept, or NULL.
+*/
+{
+  if (leave_out_friends) {
+    while (sym != NULL && symbol_is_invisible_friend(sym)) sym = sym->next;
+  }  /* if */
+  return sym;
+}  /* skip_using_left_out */
+
+
 static void check_using_not_spec_only(a_symbol_ptr     sym,
                                       a_namespace_ptr  nsp)
 /*
@@ -17202,7 +17219,9 @@ there.  Where nsp (or an inline namespace of it) has a using-directive, that is
 the error that the name can only be used in spec-only code.  (Without a
 using-directive such a program does not compile, and nothing is refused.  A set
 that has a function of the program is not an error: the uses of the name are
-checked.  A tag of the same name is still there without the spec-only code.)
+checked.  The friends of such a set that only argument-dependent lookup finds are
+not named by the using-declaration, see skip_using_left_out.  A tag of the same
+name is still there without the spec-only code.)
 */
 {
   a_symbol_ptr      ghost = NULL, fund_sym = fundamental_symbol_of(sym);
@@ -17453,7 +17472,7 @@ there are attributes in that position.
             pos_warning(ec_useless_using_declaration, &error_position);
           }  /* if */
         } else {
-          a_boolean  is_list = FALSE;
+          a_boolean  is_list = FALSE, leave_out_friends = FALSE;
           check_assertion(nsp != NULL ||
                           class_type != NULL ||
                           locator_for_curr_id.is_global_qualified_name ||
@@ -17480,7 +17499,13 @@ there are attributes in that position.
             if (symbol_is(sym, sk_overloaded_function)) {
               /* Using an overload set. */
               is_list = TRUE;
-              sym = sym->variant.overloaded_function.symbols;
+              leave_out_friends =
+                    spec_only_function_in_symbol(sym, (a_boolean *)NULL) != NULL;
+              sym = skip_using_left_out(
+                                  sym->variant.overloaded_function.symbols,
+                                  leave_out_friends);
+              /* A spec-only function is not a friend, so one is kept. */
+              check_assertion(sym != NULL);
             }  /* if */
             if (other_decl != NULL) {
               if (is_function_symbol(fund_other_decl) ||
@@ -17552,16 +17577,20 @@ there are attributes in that position.
             }  /* if */
             dps->sym = sym;
             dps->declarator_pos = error_position;
-            for (; sym != NULL; sym = is_list ? sym->next : NULL) {
+            while (sym != NULL) {
+              a_symbol_ptr  next = is_list ?
+                             skip_using_left_out(sym->next, leave_out_friends) :
+                             NULL;
               (void)create_nonmember_using_declaration(sym, &overload_sym,
                     other_decl, nsp, class_type, &prev_udp, is_list,
                     suppress_redecl_error, dps->prefix_attributes,
-                    /*copy_attributes=*/(is_list ? sym->next != NULL : FALSE));
+                    /*copy_attributes=*/next != NULL);
               if (rep_udp == NULL && prev_udp != NULL) {
                 rep_udp = prev_udp;
                 rep_udp->is_representative = TRUE;
               }  /* if */
-            }  /* for */
+              sym = next;
+            }  /* while */
           }  /* if */
         }  /* if */
       }  /* if */

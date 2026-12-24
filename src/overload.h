@@ -955,6 +955,14 @@ extern a_symbol_ptr next_symbol_in_overload_set(
 
 extern a_boolean function_is_visible_to_normal_lookup(a_symbol_ptr  sym);
 
+/*
+Return TRUE if the indicated symbol is invisible because it was
+declared in a friend declaration and not confirmed with an explicit
+declaration, when friend injection is turned off.
+*/
+#define symbol_is_invisible_friend(sym) \
+  ((sym)->is_invisible && !(sym)->is_class_member)
+
 #if MICROSOFT_EXTENSIONS_ALLOWED
 extern a_boolean hide_by_sig_lookup_applies(a_symbol_ptr sym);
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */

@@ -12340,6 +12340,15 @@ possibility.
     set_to_named_error_locator(*locator);
     discard_curr_construct_pragmas();
   }  /* if */
+  if (declaration_is_in_spec_only_code_block() &&
+      (in_spec_only_code_proper() ||
+       (depth_innermost_instantiation_scope == NO_SCOPE_DEPTH &&
+        !is_template_dependent_context()))) {
+    /* A friend function declaration in a class of spec-only code declares, or
+       redeclares, a function of the program, as a function declaration in a
+       block does (see decl_routine). */
+    pos_error(ec_spec_only_bad_form, &locator->source_position);
+  }  /* if */
   if (!is_error_locator(*locator)) {
 #if MICROSOFT_EXTENSIONS_ALLOWED
     if (ms_extensions) {

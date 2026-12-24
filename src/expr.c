@@ -25881,35 +25881,6 @@ Create the resulting operand for the gcnew variant of "new".
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
 
-static a_symbol_ptr spec_only_overload_set(a_symbol_ptr  sym)
-/*
-If sym is an overloaded function symbol (a set of functions that name lookup
-found) whose routines are all spec-only, return the symbol of the first of them,
-else NULL.  Real code that names such a set meets only spec-only functions: in
-the program without them lookup would not have stopped at this scope, so the
-set can hide a function of an enclosing scope (when overload resolution finds no
-viable function in it, in an unevaluated or SFINAE context, nothing selects a
-spec-only function and no error would be issued).
-*/
-{
-  a_symbol_ptr  first = NULL, member;
-  a_boolean     all = TRUE;
-
-  if (!symbol_is(sym, sk_overloaded_function)) return NULL;
-  for (member = sym->variant.overloaded_function.symbols;
-       member != NULL && all; member = member->next) {
-    a_symbol_ptr  fund_sym = fundamental_symbol_of(member);
-    if (symbol_is(fund_sym, sk_routine) &&
-        routine_is_spec_only(fund_sym->variant.routine.ptr)) {
-      if (first == NULL) first = fund_sym;
-    } else {
-      all = FALSE;
-    }  /* if */
-  }  /* for */
-  return all ? first : NULL;
-}  /* spec_only_overload_set */
-
-
 static void check_routine_not_spec_only(a_routine_ptr       rp,
                                         a_source_position  *pos)
 /*
@@ -41633,14 +41604,30 @@ normal_function:
         case sk_overloaded_function:
 overloaded_function:
           /* Overloaded function. */
-          if (!in_spec_only_code() &&
-              spec_only_overload_set(sym_ptr) != NULL) {
+          if (!in_spec_only_code()) {
+            a_boolean     others;
+            a_symbol_ptr  ghost = spec_only_function_in_symbol(sym_ptr,
+                                                               &others);
             /* A set of spec-only functions can only be named in spec-only
-               code, as a single one can (see the case sk_routine). */
-            pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
-                         spec_only_overload_set(sym_ptr));
-            make_error_operand(result);
-          } else if (curr_expr_kind_is(ek_integral_constant) &&
+               code, as a single one can (see the case sk_routine).  A set
+               that also has a function of the program can be named as the
+               callee of a call (overload resolution refuses it if no function
+               of the program is selected), and by a template-id, which no
+               spec-only function matches.  Anything else (an argument, the
+               operand of "&", an initializer) takes the set as a value: the
+               number of its functions changes what deduction and a target
+               type do.  A callee is a name that "(" follows directly: a
+               parenthesized one, "(f)(x)", is refused too. */
+            if (ghost != NULL &&
+                (!others || (!locator.is_template_id &&
+                             !name_followed_by_left_paren))) {
+              pos_sy_error(ec_spec_only_name_in_code, &locator.source_position,
+                           ghost);
+              make_error_operand(result);
+              break;
+            }  /* if */
+          }  /* if */
+          if (curr_expr_kind_is(ek_integral_constant) &&
               curr_expr_kind_is_traditional_const()) {
             /* Not allowed in integral constant expressions. */
             error_and_make_error_operand(ec_expr_not_constant, result);

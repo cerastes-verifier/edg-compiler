@@ -5617,6 +5617,18 @@ viable, neither a spec-only one nor one of the program, in a
 requires-expression or in SFINAE (``static_assert(!C<Z>)``, where ``C`` asks for
 a call that no function of the set takes) is the error too.
 
+Such a set can only be named as the callee of a call: where ``(`` follows the
+name, after the macros are expanded, or where the name has an explicit template
+argument list.  Any other use takes the set as a value (an argument, the operand
+of ``&``, an initializer with a target type or a deduced type, a template
+argument, a default argument, an arm of a conditional, a returned value), and the
+number of its functions changes what template argument deduction and a target
+type do, silently in a requires-expression and in SFINAE, though no spec-only
+function is selected by anything: the name is the error there, also when a
+template that was defined before the spec-only function was declared is
+instantiated and its instantiation sees the set with it.  A parenthesized
+callee, ``(f)(x)``, is refused too (``(`` does not follow the name).
+
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever
 instantiates it first, and the call in it that overload resolution or

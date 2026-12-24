@@ -1,0 +1,23 @@
+[GH #?]
+A set with a spec-only function cannot be used other than as a callee
+
+A set of functions that lookup finds with functions of the program and a
+spec-only function was accepted wherever it was used as a value.  The spec-only
+function is selected by nothing there, but it makes a second match, so that a
+template parameter is not deduced or a target type has two candidates, and a
+requires-expression or SFINAE gave another answer than the program without the
+spec-only code:
+
+  void h(long *) { }
+  void h(double) { }
+  [[edg::r_ghost(void h(int *x) { })]];
+  template <class A, class T> int g(void (*)(A *), T);
+  template <class T> constexpr bool r(T t) { return requires { g(h, t); }; }
+  static_assert(r(1));     // Was false, true without the spec-only code.
+
+Outside spec-only code, the name of such a set is now the error that the name
+of the spec-only function can only be used in spec-only code, unless "("
+follows it (a callee) or it has an explicit template argument list (no
+spec-only function is a template).  A parenthesized callee, "(h)(x)", is refused
+too.  The check is made again when an instantiation scans the name, so that a
+spec-only function declared after the template is found.

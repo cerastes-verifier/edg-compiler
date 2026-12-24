@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=1 --gcc --c23 Test_name.c
+"Test_name.c", line 17: error: variable "v" is static, thread-local or extern: a spec-only variable in a block must have automatic storage duration
+    extern alignas(64) int v; //!re variable\s+"v"\s+is\s+static,\s+thread\-local\s+or\s+extern:\s+a\s+spec\-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration
+                           ^
+
+"Test_name.c", line 20: warning: the standard "alignof" operator does not accept an expression argument (use a type instead)
+  int a = alignof(v);
+                 ^
+
+1 error detected in the compilation of "Test_name.c".

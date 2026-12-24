@@ -1,0 +1,32 @@
+Matches for "line 21: error:\s+function\s+"b1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 21: error: function "b1" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 23: error:\s+function\s+"b2"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 23: error: function "b2" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 25: error:\s+function\s+"b3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 25: error: function "b3" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 27: error:\s+function\s+"b4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 27: error: function "b4" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 28: error:\s+function\s+"b5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 28: error: function "b5" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 30: error:\s+function\s+"b6"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 30: error: function "b6" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "line 31: error:\s+function\s+"b7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it":
+  <-----------------------------------------------------------------------------
+  line 31: error: function "b7" was declared before: spec-only code cannot redeclare it
+  ----------------------------------------------------------------------------->
+Matches for "^7 errors detected in the compilation":
+  <-----------------------------------------------------------------------------
+  7 errors detected in the compilation
+  ----------------------------------------------------------------------------->

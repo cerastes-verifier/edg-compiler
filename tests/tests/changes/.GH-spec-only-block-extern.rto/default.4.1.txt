@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=4 --g++ --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 30: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(void l(int q) { extern int real(int) __attribute__((weak)); })]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                                            ^
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,0 +1,6 @@
+fe_only -DTEST_NUMBER=1 --c23 --clang_version=210108 --list_preprocessing_events Test_name.c
+preprocessing event: GNU attribute noreturn at line 15 column 16
+preprocessing event: standard attribute noreturn at line 16 column 3
+preprocessing event: GNU attribute noreturn at line 18 column 16
+preprocessing event: GNU attribute noreturn at line 20 column 16
+preprocessing event: GNU attribute noreturn at line 21 column 16

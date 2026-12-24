@@ -1,0 +1,8 @@
+Matches for "line 17: error:\s+variable\s+"v"\s+is\s+static,\s+thread\-local\s+or\s+extern:\s+a\s+spec\-only\s+variable\s+in\s+a\s+block\s+must\s+have\s+automatic\s+storage\s+duration|line 22: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition|line 25: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 25: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "^1 error detected in the compilation":
+  <-----------------------------------------------------------------------------
+  1 error detected in the compilation
+  ----------------------------------------------------------------------------->

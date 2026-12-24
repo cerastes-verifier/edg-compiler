@@ -1,0 +1,7 @@
+fe_only -DTEST_NUMBER=10 --c++20 --instantiate=used Test_name.c
+"Test_name.c", line 96: error: function "h(unsigned long)" is spec-only: its name can only be used in spec-only code
+  template <class T> void f(T t) noexcept(noexcept(h(t))) { } //!re function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
+                                                   ^
+          detected during instantiation of "void f(T) [with T=int]" at line 97
+
+1 error detected in the compilation of "Test_name.c".

@@ -1,0 +1,90 @@
+fe_only -DTEST_NUMBER=4 --c23 --gcc --gnu_version=30300 Test_name.c
+"Test_name.c", line 20: warning: function "b1" declared implicitly
+  int g1(void) { return b1(1); }
+                        ^
+
+"Test_name.c", line 21: warning: declaration is incompatible with previous "b1" (declared implicitly)
+  [[edg::r_ghost(void b1(int x) { })]]; //!re function\s+"b1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 21: error: function "b1" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b1(int x) { })]]; //!re function\s+"b1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 22: warning: function "b2" declared implicitly
+  int g2(void) { return (int)sizeof(b2(1)); }
+                                    ^
+
+"Test_name.c", line 23: warning: declaration is incompatible with previous "b2" (declared implicitly)
+  [[edg::r_ghost(void b2(int x) { })]]; //!re function\s+"b2"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 23: error: function "b2" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b2(int x) { })]]; //!re function\s+"b2"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 24: warning: function "b3" declared implicitly
+  void g3(void) [[edg::r_pre(b3(1) == 0)]] { }
+                             ^
+
+"Test_name.c", line 25: warning: declaration is incompatible with previous "b3" (declared implicitly)
+  [[edg::r_ghost(void b3(int x) { })]]; //!re function\s+"b3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 25: error: function "b3" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b3(int x) { })]]; //!re function\s+"b3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 26: warning: function "b4" declared implicitly
+  [[edg::r_ghost(void a4(int x) { b4(x); })]];
+                                  ^
+
+"Test_name.c", line 27: warning: declaration is incompatible with previous "b4" (declared implicitly)
+  [[edg::r_ghost(void b4(int x) { })]]; //!re function\s+"b4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 27: error: function "b4" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b4(int x) { })]]; //!re function\s+"b4"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 28: warning: function "b5" declared implicitly
+  [[edg::r_ghost(void b5(int a[sizeof(b5(1))]) { })]]; //!re function\s+"b5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                                      ^
+
+"Test_name.c", line 28: warning: declaration is incompatible with previous "b5" (declared implicitly)
+  [[edg::r_ghost(void b5(int a[sizeof(b5(1))]) { })]]; //!re function\s+"b5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 28: error: function "b5" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b5(int a[sizeof(b5(1))]) { })]]; //!re function\s+"b5"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 29: warning: function "b6" declared implicitly
+  int g6(int c) { if (0) return b6(1); return _Generic(c, int: 0, default: b7(1)); }
+                                ^
+
+"Test_name.c", line 29: warning: function "b7" declared implicitly
+  int g6(int c) { if (0) return b6(1); return _Generic(c, int: 0, default: b7(1)); }
+                                                                           ^
+
+"Test_name.c", line 30: warning: declaration is incompatible with previous "b6" (declared implicitly)
+  [[edg::r_ghost(static void b6(int x) { })]]; //!re function\s+"b6"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                             ^
+
+"Test_name.c", line 30: error: function "b6" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(static void b6(int x) { })]]; //!re function\s+"b6"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 31: warning: declaration is incompatible with previous "b7" (declared implicitly)
+  [[edg::r_ghost(char b7(char x) { return x; })]]; //!re function\s+"b7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 31: error: function "b7" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(char b7(char x) { return x; })]]; //!re function\s+"b7"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 30: warning: function "b6" was declared but never referenced
+  [[edg::r_ghost(static void b6(int x) { })]]; //!re function\s+"b6"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                             ^
+
+7 errors detected in the compilation of "Test_name.c".

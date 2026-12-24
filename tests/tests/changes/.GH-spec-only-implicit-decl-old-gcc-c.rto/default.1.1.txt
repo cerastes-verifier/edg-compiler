@@ -1,0 +1,26 @@
+fe_only -DTEST_NUMBER=1 --c23 --gcc --gnu_version=30300 Test_name.c
+"Test_name.c", line 15: warning: declaration is incompatible with previous "b1" (declared at line 14)
+  [[edg::r_ghost(void b1(int x) { })]]; //!re function\s+"b1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 15: error: function "b1" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b1(int x) { })]]; //!re function\s+"b1"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 17: warning: declaration is incompatible with previous "b2" (declared at line 16)
+  [[edg::r_ghost(double b2 = 0)]]; //!re variable\s+"b2"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                        ^
+
+"Test_name.c", line 17: error: variable "b2" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(double b2 = 0)]]; //!re variable\s+"b2"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+"Test_name.c", line 19: warning: declaration is incompatible with previous "b3" (declared at line 18)
+  [[edg::r_ghost(void b3(int x) { })]]; //!re function\s+"b3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+                      ^
+
+"Test_name.c", line 19: error: function "b3" was declared before: spec-only code cannot redeclare it
+  [[edg::r_ghost(void b3(int x) { })]]; //!re function\s+"b3"\s+was\s+declared\s+before:\s+spec\-only\s+code\s+cannot\s+redeclare\s+it
+    ^
+
+3 errors detected in the compilation of "Test_name.c".

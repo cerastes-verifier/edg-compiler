@@ -1,0 +1,9 @@
+Matches for "\A(?:(?!preprocessing event:)[\s\S])*preprocessing event: GNU attribute noreturn at line 15 column 16\npreprocessing event: standard attribute noreturn at line 16 column 3\npreprocessing event: GNU attribute noreturn at line 18 column 16\npreprocessing event: GNU attribute noreturn at line 20 column 16\npreprocessing event: GNU attribute noreturn at line 21 column 16\n(?![\s\S]*preprocessing event:)":
+  <-----------------------------------------------------------------------------
+  preprocessing event: GNU attribute noreturn at line 15 column 16
+  preprocessing event: standard attribute noreturn at line 16 column 3
+  preprocessing event: GNU attribute noreturn at line 18 column 16
+  preprocessing event: GNU attribute noreturn at line 20 column 16
+  preprocessing event: GNU attribute noreturn at line 21 column 16
+  
+  ----------------------------------------------------------------------------->

@@ -1,0 +1,21 @@
+fe_only -DTEST_NUMBER=2 --c23 --gcc Test_name.c
+"Test_name.c", line 15: warning: function "other1" declared implicitly
+  int r1(int x) { return other1(x) + (int)sizeof(other1(x)); }
+                         ^
+
+"Test_name.c", line 16: warning: function "other2" declared implicitly
+  void r2(void) [[edg::r_pre(other2() == 0)]] { }
+                             ^
+
+"Test_name.c", line 17: warning: function "other3" declared implicitly
+  [[edg::r_ghost(void l4(int x) { other3(x); })]];
+                                  ^
+
+"Test_name.c", line 18: warning: function "other3" declared implicitly
+  int r3(void) { return other3(1); }
+                        ^
+
+"Test_name.c", line 33: warning: variable "l8" was set but never used
+  void r8(void) { static int l8; l8 = 0; }
+                             ^
+

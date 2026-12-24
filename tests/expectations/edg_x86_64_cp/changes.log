@@ -185,6 +185,8 @@ GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=7:REQUIREMENTS NOT MET:[GH #?] 
 GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=8:REQUIREMENTS NOT MET:[GH #?] A registered attribute whose argument cannot be substituted for an instance is an error
 GH-postfunc-subst-error.sft.cpp:fn:-DTEST_NUMBER=9:REQUIREMENTS NOT MET:[GH #?] A registered attribute whose argument cannot be substituted for an instance is an error
 GH-postfunc.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Registered attributes after the parameter list appertain to the function
+GH-pp-events-attributes-own-text-c.sft.c:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] An attribute in the front end's own text raises no event (C23)
+GH-pp-events-attributes-own-text.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] An attribute in the front end's own text raises no event (C++20)
 GH-pp-events-attributes-scan.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Attribute events: however the attribute is scanned
 GH-pp-events-ms.sft.cpp:fp:-DTEST_NUMBER=1 --microsoft --c++20:REQUIREMENTS NOT MET:[GH #?] Preprocessing events: the Microsoft __pragma operator
 GH-pp-events-preinclude/test.mft.cpp:fp:-DTEST_NUMBER=1 --c++20 --gnu_version=150000:REQUIREMENTS NOT MET:[GH #?] Preprocessing events: a file included by --preinclude

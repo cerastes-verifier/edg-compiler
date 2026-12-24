@@ -1,0 +1,54 @@
+fe_only -DTEST_NUMBER=2 --clang_version=210108 --c++17 Test_name.c
+"Test_name.c", line 23: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(auto [f1, f2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 24: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(const auto& [r1, r2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 25: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(auto&& [s1, s2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 26: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(auto [m1, m2] = P{1, 2})]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 28: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(auto [c, d] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 32: error: spec-only code must be a declaration of variables, an expression or a function definition
+  [[edg::r_ghost(auto [l1, l2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+    ^
+
+"Test_name.c", line 35: error: spec-only code must be a declaration of variables, an expression or a function definition
+  BIND(q1, q2)
+  ^
+
+"Test_name.c", line 23: warning: structured binding "f1" was declared but never referenced
+  [[edg::r_ghost(auto [f1, f2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                       ^
+
+"Test_name.c", line 24: warning: structured binding "r1" was declared but never referenced
+  [[edg::r_ghost(const auto& [r1, r2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                              ^
+
+"Test_name.c", line 25: warning: structured binding "s1" was declared but never referenced
+  [[edg::r_ghost(auto&& [s1, s2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                         ^
+
+"Test_name.c", line 26: warning: structured binding "m1" was declared but never referenced
+  [[edg::r_ghost(auto [m1, m2] = P{1, 2})]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                       ^
+
+"Test_name.c", line 32: warning: structured binding "l1" was declared but never referenced
+  [[edg::r_ghost(auto [l1, l2] = arr)]]; //!re spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition
+                       ^
+
+"Test_name.c", line 35: warning: structured binding "q1" was declared but never referenced
+  BIND(q1, q2)
+  ^
+
+7 errors detected in the compilation of "Test_name.c".

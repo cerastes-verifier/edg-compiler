@@ -1,0 +1,32 @@
+Matches for "line 23: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 23: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 24: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 24: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 25: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 25: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 26: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 26: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 28: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 28: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 32: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 32: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "line 35: error:\s+spec\-only\s+code\s+must\s+be\s+a\s+declaration\s+of\s+variables,\s+an\s+expression\s+or\s+a\s+function\s+definition":
+  <-----------------------------------------------------------------------------
+  line 35: error: spec-only code must be a declaration of variables, an expression or a function definition
+  ----------------------------------------------------------------------------->
+Matches for "^7 errors detected in the compilation":
+  <-----------------------------------------------------------------------------
+  7 errors detected in the compilation
+  ----------------------------------------------------------------------------->

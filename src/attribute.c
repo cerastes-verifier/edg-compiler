@@ -3348,6 +3348,23 @@ itself is never in a template, or in the instance of one.)
 }  /* in_spec_only_code */
 
 
+a_boolean declaration_is_in_spec_only_code_block(void)
+/*
+Return TRUE if the current scope is one that was pushed after spec-only code
+(or the argument of a registered attribute) was entered and in which the code
+there declares: a block of a function or lambda that the code defines, or of a
+statement expression.  (The declaration of the spec-only statement itself is in
+the scope where the code was entered, and is checked by the statement.)
+*/
+{
+  return in_spec_only_code() &&
+         depth_scope_stack >
+             spec_only_floors[spec_only_code_depth <= MAX_SPEC_ONLY_NESTING ?
+                                  spec_only_code_depth - 1 :
+                                  MAX_SPEC_ONLY_NESTING - 1];
+}  /* declaration_is_in_spec_only_code_block */
+
+
 a_boolean in_spec_only_code_proper(void)
 /*
 Return TRUE if what is being scanned is spec-only code (or in the argument of an

@@ -7990,6 +7990,12 @@ for use in generating cross-reference output describing this declaration.
   update_variable_decl_info(variable_ptr, dps, is_variable_def);
   dps->sym = sym;
   attach_decl_attributes(dps, is_variable_def);
+  if (idlb.is_block_extern_decl && declaration_is_in_spec_only_code_block()) {
+    /* "extern" in a block of spec-only code declares an entity of the program:
+       its attributes (alignment, weak) would change the declaration that
+       follows in code. */
+    pos_sy_error(ec_spec_only_static_local, &locator->source_position, sym);
+  }  /* if */
 #if GNU_EXTENSIONS_ALLOWED
   if (gnu_mode) {
     /* Record the assembly name. */
@@ -10814,6 +10820,17 @@ skip_overloading:;
   }  /* if */
 #endif /* GNU_FUNCTION_MULTIVERSIONING */
   attach_decl_attributes(dps, is_function_def);
+  if (idlb.is_block_extern_decl && !func_info->is_implicit_declaration &&
+      declaration_is_in_spec_only_code_block() &&
+      (in_spec_only_code_proper() ||
+       (depth_innermost_instantiation_scope == NO_SCOPE_DEPTH &&
+        !is_template_dependent_context()))) {
+    /* A function declared in a block of spec-only code declares an entity of
+       the program, as "extern" does for a variable (see decl_variable).  In
+       the argument of a registered attribute of a template it is let through:
+       the argument is scanned again, under SFINAE rules, for each instance. */
+    pos_error(ec_spec_only_bad_form, &locator->source_position);
+  }  /* if */
 #if MICROSOFT_EXTENSIONS_ALLOWED
   if (ms_extensions) {
     if (locator->is_qualified_name) {

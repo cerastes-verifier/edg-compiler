@@ -657,6 +657,8 @@ extern a_symbol_ptr spec_only_function_in_symbol(a_symbol_ptr  sym,
 
 extern a_boolean in_spec_only_code(void);
 
+extern a_boolean declaration_is_in_spec_only_code_block(void);
+
 extern a_boolean in_spec_only_code_proper(void);
 
 extern void note_spec_only_name_in_code_scope(a_scope_depth        level,

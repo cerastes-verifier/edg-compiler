@@ -5596,6 +5596,19 @@ used builds none (a using-declaration alone).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
 declaration of a lemma) is an error too.
 
+A block of spec-only code (the body of a lemma, of a lambda in spec-only code or
+in the argument of a registered attribute, of a statement expression there)
+cannot declare a function or an ``extern`` variable: such a declaration declares
+an entity of the program, and its alignment, ``weak`` or other attributes would
+change the declaration that follows in code, which another compiler does not
+see.  A variable is the error of a spec-only variable that is ``extern``, a
+function the error that the code must be a declaration of variables, an
+expression or a function definition.  Two declarations are not refused: a
+function declared in a lambda in the argument of a registered attribute of a
+template (the argument is scanned again for each instance, where a failure is
+not an error), and the implicit declaration of a function by a call of an
+undeclared one (C).
+
 A set of overloaded functions that name lookup finds, all of them spec-only, is
 refused outside spec-only code at the name, as a single spec-only function is:
 lookup stops at the scope that has the set, so that a function of an enclosing

@@ -1737,12 +1737,16 @@ void record_unregistered_attribute_event(
 /*
 Record the event of an attribute that the embedding program did not register
 (if the events are recorded), with its family, namespace (NULL if none) and
-name.
+name.  An attribute in text that the front end makes (the type of a builtin
+function, say, which holds "noreturn" and is scanned at the first use of the
+function, with the position of that use) is not an attribute of the program and
+raises no event.
 */
 {
-  a_preprocessing_event_ptr event =
-             record_preprocessing_event(ppek_unregistered_attribute, position);
+  a_preprocessing_event_ptr event;
 
+  if (scanning_generated_code) return;
+  event = record_preprocessing_event(ppek_unregistered_attribute, position);
   if (event != NULL) {
     event->attribute_family = family;
     if (namespace_name != NULL) {

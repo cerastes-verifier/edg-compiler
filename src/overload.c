@@ -11444,6 +11444,7 @@ This routine is called only in C++ mode.
   a_boolean                known_to_be_visible;
   a_boolean                suppress_note_reporting_pass;
   a_symbol_ptr             spec_only_sym;
+  a_boolean                spec_only_is_error;
   an_arg_list_elem_ptr     arg_list_elem;
   a_diagnostic_ptr         dp = NULL;
 
@@ -11893,16 +11894,32 @@ in_instantiation:
                                   &undecidable_because_of_error, &ambiguous);
   function_symbol = NULL;
   *arg_match_list = NULL;
+  /* The set has a spec-only function and no function of the program is
+     selected: the program without the spec-only code could select one, or be
+     well-formed where this one fails silently (SFINAE, a
+     requires-expression). */
+  spec_only_is_error = FALSE;
   if (spec_only_sym != NULL && !is_template_id &&
-      !undecidable_because_of_error && !in_spec_only_code() &&
-      (candidate_functions == NULL || ambiguous ||
-       (candidate_functions->function_symbol != NULL &&
-        spec_only_function_in_symbol(candidate_functions->function_symbol,
-                                     (a_boolean *)NULL) != NULL))) {
-    /* The set has a spec-only function and no function of the program is
-       selected: the program without the spec-only code could select one, or
-       be well-formed where this one fails silently (SFINAE, a
-       requires-expression).  A hard error, at the name. */
+      !undecidable_because_of_error && !in_spec_only_code()) {
+    if (candidate_functions == NULL || ambiguous) {
+      spec_only_is_error = TRUE;
+    } else if (candidate_functions->function_symbol != NULL) {
+      a_symbol_ptr  selected = spec_only_function_in_symbol(
+                                        candidate_functions->function_symbol,
+                                        (a_boolean *)NULL);
+      /* A spec-only function is selected.  Where errors are issued, the
+         expression node that names it is the error (il.c), and the rest of the
+         output is as for any such use.  The error is given here only where it
+         would be lost: a deleted function (the use of it fails before a node
+         names it) and suppressed errors (SFINAE).  The last is asked last,
+         since it records a suppressed error. */
+      spec_only_is_error = selected != NULL &&
+                           (selected->variant.routine.ptr->is_deleted ||
+                            !expr_error_should_be_issued());
+    }  /* if */
+  }  /* if */
+  if (spec_only_is_error) {
+    /* A hard error, at the name. */
     pos_sy_error(ec_spec_only_name_in_code, call_position, spec_only_sym);
   } else if (undecidable_because_of_error) {
     /* There was some previous error, so do not put out an error message. */

@@ -25916,6 +25916,11 @@ static void check_routine_not_spec_only(a_routine_ptr       rp,
 The routine rp, which overload resolution selected for an expression that no
 expression node names (the operator new or operator delete of a new or delete
 expression), cannot be spec-only unless the expression is in spec-only code.
+No program reaches the error: attach_spec_only_attribute refuses an operator
+function, the only other marking (of a spec-only declaration in a block) marks
+variables only, and the mark cannot be written without the code.  The check
+stays, since another route to a spec-only allocation function would otherwise
+be silent.
 */
 {
   if (rp != NULL && !in_spec_only_code() && routine_is_spec_only(rp)) {

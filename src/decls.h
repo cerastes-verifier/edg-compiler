@@ -1094,6 +1094,12 @@ typedef struct a_decl_parse_state {
 			   for it.  A declaration that does not set it is
 			   treated as a redeclaration (see
 			   RAF_FIRST_DECLARATION in attribute.h). */
+  a_bit_field	names_existing_external:1;
+			/* TRUE if, when this declaration was processed, an
+			   external name of the identifier existed already, from
+			   an earlier declaration with linkage: one in a scope
+			   that has ended perhaps, or an implicit one.  Set in C
+			   mode only.  See attach_spec_only_attribute. */
   a_bit_field	first_decl_of_predeclared_entity:1;
 			/* TRUE if this is the first declaration of a variable
 			   or function that was predeclared by the front

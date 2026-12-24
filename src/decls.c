@@ -317,6 +317,7 @@ be restored).
   dps->first_decl = FALSE;
   dps->declares_new_routine = FALSE;
   dps->unmatched_routine = NULL;
+  dps->names_existing_external = FALSE;
   dps->first_decl_of_predeclared_entity = FALSE;
   dps->inline_on_earlier_decl = FALSE;
   dps->override_okay = FALSE;
@@ -4950,6 +4951,7 @@ created; the caller must set it.
                                      idlbp->c_overload, &ext_locator);
     if (ext_sym != NULL) {
       /* There is an existing external symbol for the name. */
+      if (C_mode()) dps->names_existing_external = TRUE;
       esdp = ext_sym->variant.extern_symbol_descr;
       if (!C_mode() && (microsoft_bugs || (gpp_mode && !clang_mode)) &&
           depth_innermost_function_scope == NO_SCOPE_DEPTH &&
@@ -21588,6 +21590,17 @@ is an error.
     diagnosed = TRUE;
     ok = FALSE;
   }  /* if */
+  if (ok && !diagnosed && dps->names_existing_external) {
+    /* A function or variable of the name was declared before, although the
+       name was not visible here and no earlier declaration was reused: by a
+       call before any declaration, which declares a function implicitly where
+       that is only a warning, or by a declaration in a block that has ended,
+       of an incompatible type where that is only a warning.  The code that
+       used that declaration would not name the spec-only entity. */
+    pos_sy_error(ec_spec_only_redeclares, &spec_only_ap->position, dps->sym);
+    diagnosed = TRUE;
+    ok = FALSE;
+  }  /* if */
   if (ok && entity_kind == iek_routine &&
       (special_kind_is((a_routine_ptr)entity, sfk_operator) ||
        special_kind_is((a_routine_ptr)entity, sfk_udl_operator))) {
@@ -21603,7 +21616,11 @@ is an error.
     /* A second net: the declaration must have created the entity, so the
        position of its declaration is the position of the declarator (the
        tokens of one macro expansion have one position, so this alone does not
-       tell an entity that exists from one that the code declares). */
+       tell an entity that exists from one that the code declares).  No program
+       is known that reaches it: a declaration that finds an entity again sets
+       dps->prev_type (see decl_routine and decl_variable), which is checked
+       above, and the declarations that could reuse an entity otherwise (of a
+       specialization) are refused since they involve a template. */
     a_source_position  *entity_pos =
         entity_kind == iek_routine
             ? &((a_routine_ptr)entity)->source_corresp.decl_position

@@ -1,0 +1,15 @@
+[GH #?]
+Spec-only code cannot declare a name that a declaration out of sight holds
+
+In the C modes in which a call of a function before any declaration is only a
+warning, the call declares a real function implicitly, in the block that it is
+in.  A spec-only function or variable of the same name declared afterwards was
+accepted with a second warning (that the declaration is incompatible with the
+previous one), and the file then had two functions of one name: the earlier
+calls named the implicit real one.  The same held, when emulating gcc before
+3.4, for a declaration in a block that had ended.  It is now an error:
+
+  int g(void) { return b(1); }          // Warning: "b" declared implicitly.
+  [[edg::r_ghost(void b(int x) { })]];  // Error: function "b" was declared
+                                        // before: spec-only code cannot
+                                        // redeclare it

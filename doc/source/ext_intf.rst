@@ -5491,12 +5491,16 @@ declaration of a function that is not defined, two declarators, an expression
 that is not a declaration, two declarations) is the error that spec-only code
 must be a declaration of variables, an expression or a function definition (or
 the error of the declaration or of the extra tokens), and so is the declaration
-of a name that was declared before.  That includes a using-declaration, which
-declares nothing and names an entity that exists (the error that the entity was
-declared before and the code cannot declare it again or name it in a
-using-declaration): the code declares an entity of its own, created by the
-declaration itself, and an entity that exists is never marked, here or in a
-block.  An operator function (a literal operator function, ``operator new`` and
+of a name that was declared before.  In C that includes a name that an earlier
+declaration holds although it can no longer be seen there: one that a call
+declared implicitly, where that is only a warning, or one of a block that has
+ended (the code would declare a second function or variable of the name, which
+the earlier calls do not name).  A declaration of an existing name includes a
+using-declaration, which declares nothing and names an entity that exists (the
+error that the entity was declared before and the code cannot declare it again
+or name it in a using-declaration): the code declares an entity of its own,
+created by the declaration itself, and an entity that exists is never marked,
+here or in a block.  An operator function (a literal operator function, ``operator new`` and
 ``operator delete`` too) is the error that spec-only code cannot declare one: an
 operator is not looked up by a name, so the check of the names of spec-only
 functions does not apply to it, and one in a namespace would hide the operators

@@ -4,9 +4,12 @@ A block of spec-only code cannot declare a function or an extern variable
 A declaration with linkage in a block of a lemma's body (or of a lambda in the
 argument of a registered attribute) declares an entity of the program, so that
 its alignment, "weak" or other attributes changed the declaration that followed
-in code, which a compiler that reads the spec-only code as nothing does not see:
+in code, which a compiler that reads the spec-only code as nothing does not
+see:
 
-  [[edg::r_ghost(void l(int q) { extern __attribute__((aligned(64))) int v; })]];
+  [[edg::r_ghost(void l(int q) {
+    extern __attribute__((aligned(64))) int v;
+  })]];
   extern int v;
   int a = __alignof__(v);      // Was 64, 4 without the spec-only code.
 

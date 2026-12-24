@@ -5605,10 +5605,10 @@ are checked.  Where the namespace has no using-directive, the program without
 the spec-only code has no such member at all and does not compile, and nothing
 is refused.)
 
-A block of spec-only code (the body of a lemma, of a lambda in spec-only code or
-in the argument of a registered attribute, of a statement expression there)
-cannot declare a function or an ``extern`` variable: such a declaration declares
-an entity of the program, and its alignment, ``weak`` or other attributes would
+A block of spec-only code (the body of a lemma, of a lambda in spec-only code
+or in the argument of a registered attribute, of a statement expression there)
+cannot declare a function or an ``extern`` variable: such a declaration
+declares an entity of the program, and its alignment, ``weak`` or other attributes would
 change the declaration that follows in code, which another compiler does not
 see.  A variable is the error of a spec-only variable that is ``extern``, a
 function the error that the code must be a declaration of variables, an
@@ -5646,8 +5646,8 @@ viable, neither a spec-only one nor one of the program, in a
 requires-expression or in SFINAE (``static_assert(!C<Z>)``, where ``C`` asks for
 a call that no function of the set takes) is the error too.  That includes a
 requires-expression of a library header that finds the set by
-argument-dependent lookup (a concept that calls ``begin`` or ``size``), when the
-namespace of the type has a spec-only function of that name and no function of
+argument-dependent lookup (a concept that calls ``begin`` or ``size``), when
+the namespace of the type has a spec-only function of that name and no function of
 the set is viable.
 
 Such a set can only be named as the callee of a call: where ``(`` follows the

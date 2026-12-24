@@ -3171,8 +3171,8 @@ sym is a symbol that name lookup found: a function, a set of overloaded
 functions, or a projection of one.  Return the symbol of the first spec-only
 routine that it denotes, or NULL if it denotes none.  If p_has_others is not
 NULL, set *p_has_others to TRUE if it also denotes something that is not a
-spec-only routine, and that the lookup in the program without the spec-only code
-would find (else to FALSE).  A member of a set that normal lookup does not see,
+spec-only routine, and that the lookup in the program without the spec-only
+code would find (else to FALSE).  A member of a set that normal lookup does not see,
 such as a friend that is found by argument-dependent lookup only, is no such
 thing: the program without the spec-only code does not stop at this scope for
 it, so the set can hide a function of an enclosing scope.

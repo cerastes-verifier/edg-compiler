@@ -11,8 +11,8 @@ so that the two programs call different functions, with no diagnostic:
   namespace N { using namespace P; [[edg::r_ghost(void h(Tag) { })]]; }
   namespace M {
     constexpr int h(double) { return 2; }
-    using N::h;              // Named the spec-only N::h; names P::h without it.
-    constexpr int g() { return h(1); }     // Was 2, 1 without the code.
+    using N::h;            // Named the spec-only N::h; names P::h without it.
+    constexpr int g() { return h(1); }   // Was 2, 1 without the code.
   }
 
 It is now the error that the name can only be used in spec-only code, where the

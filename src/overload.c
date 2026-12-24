@@ -5279,8 +5279,8 @@ a_boolean function_is_visible_to_normal_lookup(a_symbol_ptr  sym)
 sym is a function or function template (possibly a projection symbol) on the
 list of an overloaded function that name lookup found.  Return FALSE if normal
 lookup at the current point does not see it, that is, if it would not be on the
-list without argument-dependent lookup: a friend that no other declaration makes
-visible, or (where the body of a template is scanned late) a function declared
+list without argument-dependent lookup: a friend that no other declaration
+makes visible, or (where the body of a template is scanned late) a function declared
 after the template.
 */
 {

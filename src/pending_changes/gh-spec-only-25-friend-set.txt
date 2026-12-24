@@ -6,8 +6,8 @@ see: a friend that no other declaration makes visible, which only
 argument-dependent lookup finds, and, where the body of a template is scanned
 late, a function declared after the template.  Such a member counted as a
 function of the program in a set with a spec-only function, so that the set
-could be called, and hid a function of an enclosing scope from the call that the
-program without the spec-only code sends there:
+could be called, and hid a function of an enclosing scope from the call that
+the program without the spec-only code sends there:
 
   constexpr int h(long *) { return 2; }
   namespace N {

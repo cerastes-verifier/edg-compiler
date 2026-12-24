@@ -17175,7 +17175,8 @@ namespaces that such directives nominate.
   a_using_decl_ptr  udp;
   a_boolean         result = FALSE;
 
-  for (udp = scope->using_directives; udp != NULL && !result; udp = udp->next) {
+  for (udp = scope->using_directives; udp != NULL && !result;
+       udp = udp->next) {
     if (udp->inline_namespace) {
       a_namespace_ptr  nsp = (a_namespace_ptr)udp->entity.ptr;
       result = namespace_set_has_using_directive(
@@ -17191,9 +17192,9 @@ namespaces that such directives nominate.
 static void check_using_not_spec_only(a_symbol_ptr     sym,
                                       a_namespace_ptr  nsp)
 /*
-A using-declaration that is not spec-only code names sym, which the lookup found
-in the namespace nsp (the global scope if NULL).  If everything that it names is
-spec-only (a variable, a function, or a set of functions, friends that only
+A using-declaration that is not spec-only code names sym, which the lookup
+found in the namespace nsp (the global scope if NULL).  If everything that it
+names is spec-only (a variable, a function, or a set of functions, friends that only
 argument-dependent lookup finds aside), the program without the spec-only code
 has no such member there: its lookup goes on to the namespaces that
 using-directives of nsp nominate, and can name another function or variable

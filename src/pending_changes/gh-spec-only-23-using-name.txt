@@ -1,0 +1,23 @@
+[GH #?]
+A using-declaration cannot name spec-only entities alone where lookup goes on
+
+A using-declaration builds no expression, so that one that named only spec-only
+entities was accepted.  The program without the spec-only code can still
+compile it: where the named namespace has a using-directive, the lookup of the
+name goes on to the nominated namespaces and can find another function there,
+so that the two programs call different functions, with no diagnostic:
+
+  namespace P { constexpr int h(int) { return 1; } }
+  namespace N { using namespace P; [[edg::r_ghost(void h(Tag) { })]]; }
+  namespace M {
+    constexpr int h(double) { return 2; }
+    using N::h;              // Named the spec-only N::h; names P::h without it.
+    constexpr int g() { return h(1); }     // Was 2, 1 without the code.
+  }
+
+It is now the error that the name can only be used in spec-only code, where the
+namespace (or the global scope) that the using-declaration names, or an inline
+namespace of it, has a using-directive.  Friends that only argument-dependent
+lookup finds do not count as members there.  A using-declaration of a set that
+also has a function of the program is not an error (the uses of the name are
+checked), and neither is one of a name that a class of the namespace has too.

@@ -17164,6 +17164,84 @@ and attach them to the udp IL entity (which may be NULL).
 }  /* scan_and_attach_using_declaration_attributes */
 
 
+static a_boolean namespace_set_has_using_directive(a_scope_ptr  scope)
+/*
+Return TRUE if the namespace (or global) scope, or an inline namespace of it,
+has a using-directive (the implicit one of an unnamed namespace included): the
+lookup of a qualified name that finds no member there goes on to the
+namespaces that such directives nominate.
+*/
+{
+  a_using_decl_ptr  udp;
+  a_boolean         result = FALSE;
+
+  for (udp = scope->using_directives; udp != NULL && !result; udp = udp->next) {
+    if (udp->inline_namespace) {
+      a_namespace_ptr  nsp = (a_namespace_ptr)udp->entity.ptr;
+      result = namespace_set_has_using_directive(
+                             skip_namespace_aliases(nsp)->variant.assoc_scope);
+    } else {
+      result = TRUE;
+    }  /* if */
+  }  /* for */
+  return result;
+}  /* namespace_set_has_using_directive */
+
+
+static void check_using_not_spec_only(a_symbol_ptr     sym,
+                                      a_namespace_ptr  nsp)
+/*
+A using-declaration that is not spec-only code names sym, which the lookup found
+in the namespace nsp (the global scope if NULL).  If everything that it names is
+spec-only (a variable, a function, or a set of functions, friends that only
+argument-dependent lookup finds aside), the program without the spec-only code
+has no such member there: its lookup goes on to the namespaces that
+using-directives of nsp nominate, and can name another function or variable
+there.  Where nsp (or an inline namespace of it) has a using-directive, that is
+the error that the name can only be used in spec-only code.  (Without a
+using-directive such a program does not compile, and nothing is refused.  A set
+that has a function of the program is not an error: the uses of the name are
+checked.  A tag of the same name is still there without the spec-only code.)
+*/
+{
+  a_symbol_ptr      ghost = NULL, fund_sym = fundamental_symbol_of(sym);
+  a_symbol_locator  locator;
+
+  if (in_spec_only_code()) {
+    /* Spec-only code cannot have a using-declaration. */
+  } else if (symbol_is(fund_sym, sk_variable)) {
+    if (variable_is_spec_only(fund_sym->variant.variable.ptr)) {
+      ghost = fund_sym;
+    }  /* if */
+  } else {
+    a_boolean  others;
+    ghost = spec_only_function_in_symbol(sym, &others);
+    if (others) ghost = NULL;
+  }  /* if */
+  if (ghost != NULL &&
+      namespace_set_has_using_directive(
+          nsp == NULL ? il_header.primary_scope :
+                        skip_namespace_aliases(nsp)->variant.assoc_scope)) {
+    a_symbol_ptr  tag_sym;
+    locator = locator_for_curr_id;
+    clear_specific_symbol(locator);
+    if (nsp == NULL) {
+      tag_sym = file_scope_id_lookup(il_header.primary_scope, &locator,
+                                     IDL_MUST_BE_TAG |
+                                       IDL_DIRECT_NAMESPACE_MEMBERS_ONLY);
+    } else {
+      tag_sym = namespace_qualified_id_lookup(
+                          &locator, nsp,
+                          IDL_MUST_BE_TAG | IDL_DIRECT_NAMESPACE_MEMBERS_ONLY);
+    }  /* if */
+    if (tag_sym == NULL || !is_tag_symbol(tag_sym)) {
+      pos_sy_error(ec_spec_only_name_in_code,
+                   &locator_for_curr_id.source_position, ghost);
+    }  /* if */
+  }  /* if */
+}  /* check_using_not_spec_only */
+
+
 static void nonmember_using_declaration(a_decl_parse_state  *dps,
                                         a_boolean           has_postfix_attr)
 /*
@@ -17348,6 +17426,7 @@ there are attributes in that position.
         a_type_ptr       class_type;
         nsp = qualifier_namespace_ptr(locator_for_curr_id);
         class_type = qualifier_class_type(locator_for_curr_id);
+        check_using_not_spec_only(sym, nsp);
         if (nsp != NULL &&
             ssep->il_scope != NULL &&
             ssep->il_scope->kind == (a_scope_kind)sck_namespace &&

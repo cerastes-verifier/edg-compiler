@@ -5591,10 +5591,19 @@ resolves to a spec-only function, a call found by argument-dependent lookup or
 through a using-declaration, and the body of a function template when it is
 instantiated): the error is where the front end builds the expression that
 names the entity (the primary expression, and the six routines of ``il.c`` that
-build the node of a variable or a function), and a name that is found and not
-used builds none (a using-declaration alone).  A declaration in code of an
+build the node of a variable or a function).  A declaration in code of an
 entity that is spec-only (``extern int g;`` after the ghost ``int g``, a second
-declaration of a lemma) is an error too.
+declaration of a lemma) is an error too.  So is a using-declaration that names
+only spec-only entities (friends that only argument-dependent lookup finds
+aside) of a namespace that has a using-directive (its inline namespaces and the
+implicit directive of an unnamed namespace included), though nothing uses the
+name: in the program without the spec-only code the lookup goes on to the
+nominated namespaces and can name another function or variable there.  (A
+using-declaration of a set that has a function of the program, or of a name
+that a class of the namespace has too, is not an error: the uses of the name
+are checked.  Where the namespace has no using-directive, the program without
+the spec-only code has no such member at all and does not compile, and nothing
+is refused.)
 
 A block of spec-only code (the body of a lemma, of a lambda in spec-only code or
 in the argument of a registered attribute, of a statement expression there)

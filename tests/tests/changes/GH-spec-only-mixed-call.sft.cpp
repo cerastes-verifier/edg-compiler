@@ -3,7 +3,7 @@
 //remark:[GH #?] A call of a set of functions with a spec-only one that selects no function of the program
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //cases:12
-//match_regex:line 24: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 32: error:\s+function\s+"(N::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 43: error:\s+function\s+"(N::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 50: error:\s+function\s+"(A::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 58: error:\s+function\s+"(A::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 64: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 70: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 80: error:\s+function\s+"(A::)?begin(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 86: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 93: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 100: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 110: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
+//match_regex:line 25: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 33: error:\s+function\s+"(N::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 45: error:\s+function\s+"(N::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 52: error:\s+function\s+"(A::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 60: error:\s+function\s+"(A::)?h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 67: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 73: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 83: error:\s+function\s+"(A::)?begin(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 89: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 96: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 104: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code|line 114: error:\s+function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
 //match_regex:^1 error detected in the compilation
 // 12/24/26  [GH #?]
 //
@@ -20,6 +20,7 @@ namespace A { struct S { }; }
 #if TEST_NUMBER == 1
 // An ambiguity with a spec-only function in a requires-expression.
 constexpr int h(long) { return 1; }
+constexpr int h(int *) { return 1; }
 [[edg::r_ghost(void h(unsigned long x) { })]];
 template <class T> constexpr bool r(T t) { return requires { h(t); }; } //!re function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
 bool b = r(1);
@@ -36,6 +37,7 @@ int b = p(1, 0);
 // Through a using-declaration in a block.
 namespace N {
   constexpr int h(long) { return 1; }
+  constexpr int h(int *) { return 1; }
   [[edg::r_ghost(void h(unsigned long x) { })]];
 }
 template <class T> constexpr bool r(T t) {
@@ -60,6 +62,7 @@ bool b = C<A::S>;
 #elif TEST_NUMBER == 6
 // A deleted spec-only function that is selected: the requires-expression fails before a node names it.
 constexpr int h(long) { return 1; }
+constexpr int h(int *) { return 1; }
 [[edg::r_ghost(void h(int x) = delete)]];
 template <class T> constexpr bool r(T t) { return requires { h(t); }; } //!re function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
 bool b = r(1);
@@ -96,6 +99,7 @@ void g() { f(1); }
 // The extension of g++ that chooses a function by its worst conversion: the spec-only function makes the sets of the
 // best matches of the arguments disjoint, and no function is selected.
 constexpr int h(int, long) { return 1; }
+constexpr int h(int *, int) { return 1; }
 [[edg::r_ghost(void h(long x, int y) { })]];
 template <class T> constexpr bool r(T t) { return requires { h(t, t); }; } //!re function\s+"h(\(.*\))?"\s+is\s+spec\-only:\s+its\s+name\s+can\s+only\s+be\s+used\s+in\s+spec\-only\s+code
 bool b = r(1);

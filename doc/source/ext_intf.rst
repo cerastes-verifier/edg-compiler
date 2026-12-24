@@ -5629,6 +5629,15 @@ template that was defined before the spec-only function was declared is
 instantiated and its instantiation sees the set with it.  A parenthesized
 callee, ``(f)(x)``, is refused too (``(`` does not follow the name).
 
+In the definition of a template, a set of which only one function is a function
+of the program is bound as that one function, which is what the program without
+the spec-only code finds.  A single function and a set differ when an expression
+of the template is scanned again for an instantiation (a requires-expression, a
+signature): a set shows the functions of the name that are declared after the
+template.  Such a call therefore selects what it selects without the spec-only
+code, also where a spec-only function would have been a better match or an
+ambiguous one, and is not an error there.
+
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever
 instantiates it first, and the call in it that overload resolution or

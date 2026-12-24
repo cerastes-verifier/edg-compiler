@@ -1,0 +1,21 @@
+[GH #?]
+A template binds a set with one function of the program as that function
+
+The front end binds the name of a callee in a template definition as it finds
+it, and shows the functions of a set that are declared after the template when
+an expression is scanned again for an instantiation (a requires-expression, a
+signature), but not when the name was bound to a single function.  A spec-only
+function made a set of a single function of the program, so that a real function
+declared later was selected, which the program without the spec-only code does
+not see:
+
+  constexpr int h(long *) { return 1; }
+  [[edg::r_ghost(void h(Tag) { })]];
+  template <class T> constexpr bool r(T t) { return requires { h(t); }; }
+  constexpr int h(double) { return 2; }
+  static_assert(!r(1.0));       // Failed; holds without the spec-only code.
+
+A set of which only one function is not spec-only is now bound, in a template
+definition, as that function.  A call of it selects what it selects without the
+spec-only code, so that a call where a spec-only function would have been a
+better or an ambiguous match is not an error there.

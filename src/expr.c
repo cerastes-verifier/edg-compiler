@@ -40662,6 +40662,32 @@ in the current memory region.
 }  /* in_current_memory_region */
 
 
+static a_symbol_ptr only_program_function(a_symbol_ptr  sym)
+/*
+If sym is a set of functions with a spec-only function and exactly one other
+member, return that member (possibly a projection symbol), else NULL: the symbol
+that the name lookup of the program without the spec-only code finds.
+*/
+{
+  a_symbol_ptr  member, only = NULL;
+  a_boolean     spec_only = FALSE, more = FALSE;
+
+  sym = fundamental_symbol_of(sym);
+  if (!symbol_is(sym, sk_overloaded_function)) return NULL;
+  for (member = sym->variant.overloaded_function.symbols;
+       member != NULL; member = member->next) {
+    if (spec_only_function_in_symbol(member, (a_boolean *)NULL) != NULL) {
+      spec_only = TRUE;
+    } else if (only == NULL) {
+      only = member;
+    } else if (fundamental_symbol_of(member) != fundamental_symbol_of(only)) {
+      more = TRUE;
+    }  /* if */
+  }  /* for */
+  return spec_only && !more ? only : NULL;
+}  /* only_program_function */
+
+
 static void scan_identifier(an_operand               *result,
                             a_local_expr_options_set local_options,
                             int                      prec_level,
@@ -40869,6 +40895,18 @@ if rescan_is_template_id is TRUE, and return the result in *operand
       sym_diagnostic(anachronism_error_severity, ec_nested_class_anachronism,
                      locator.specific_symbol);
     }  /* if */
+  }  /* if */
+  if (rcblock == NULL && sym_ptr != NULL && !in_spec_only_code() &&
+      is_template_dependent_context() &&
+      (name_followed_by_left_paren || locator.is_template_id) &&
+      only_program_function(sym_ptr) != NULL) {
+    /* In a template definition, bind the callee as the program without the
+       spec-only code binds it: a single function, not a set.  The difference is
+       seen when the expression is scanned again for an instantiation (a
+       requires-expression, a signature): a set shows the functions of the name
+       that are declared after the template, a single function does not. */
+    locator.specific_symbol = only_program_function(sym_ptr);
+    sym_ptr = fundamental_symbol_of(locator.specific_symbol);
   }  /* if */
   if (sym_ptr == NULL) {
     check_assertion(rcblock == NULL);

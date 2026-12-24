@@ -43723,6 +43723,12 @@ Scan a C++ lambda expression, e.g., something like
   expr_stack_entry.current_lambda_in_header = NULL;
   /* Scan the lambda. */
   lambda = scan_lambda();
+  if (lambda != NULL && lambda->is_generic && in_spec_only_code_proper()) {
+    /* The body of a generic lambda is scanned in a template scope, where it is
+       not checked as spec-only code (see in_spec_only_code): it could declare
+       an entity of the program.  Spec-only code cannot have one. */
+    pos_error(ec_spec_only_bad_form, &start_pos);
+  }  /* if */
   if (lambda == NULL || err) {
     /* Some serious error was previously detected. */
     make_error_operand(result);

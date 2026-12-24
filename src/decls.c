@@ -17228,7 +17228,9 @@ name is still there without the spec-only code.)
   a_symbol_locator  locator;
 
   if (in_spec_only_code()) {
-    /* Spec-only code cannot have a using-declaration. */
+    /* A using-declaration of spec-only code (in a block of a lemma) is not
+       checked: the name stays in the block, which the program without the
+       spec-only code does not have. */
   } else if (symbol_is(fund_sym, sk_variable)) {
     if (variable_is_spec_only(fund_sym->variant.variable.ptr)) {
       ghost = fund_sym;

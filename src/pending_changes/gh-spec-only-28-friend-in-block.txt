@@ -1,0 +1,16 @@
+[GH #?]
+A class of spec-only code cannot declare a friend function
+
+A friend function declaration in a local class of a block of spec-only code
+declares or redeclares a function of the program, so that its attributes changed
+the function that code names, which a compiler that reads the spec-only code as
+nothing does not see:
+
+  int f(int);
+  [[edg::r_ghost(void l(int q) {
+    struct L { friend __attribute__((weak)) int ::f(int); };
+  })]];
+
+It is now the error that the code must be a declaration of variables, an
+expression or a function definition.  In the argument of a registered attribute
+of a template it is not refused, as a function declaration there.

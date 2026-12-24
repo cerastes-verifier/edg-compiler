@@ -1,0 +1,24 @@
+[GH #?]
+A using-declaration does not name the hidden friends of a set with a spec-only function
+
+A using-declaration made a friend that only argument-dependent lookup finds
+visible to normal lookup in the scope that had it, so that a set of a spec-only
+function and such a friend, with a class of the same name, was a mixed set
+there.  A call could then select the friend where the program without the
+spec-only code has no function, with no diagnostic:
+
+  namespace N {
+    struct h { char a[7]; constexpr h() : a() { } };
+    struct B { };
+    struct F : B { friend constexpr int h(const F &) { return 1; } };
+    [[edg::r_ghost(void h(Tag t) { })]];
+  }
+  namespace M {
+    using N::h;
+    constexpr int g() { N::F f; return sizeof(h(f)) == 7 ? 2 : 1; }   // Was 1.
+  }
+
+The using-declaration of a set with a spec-only function now names no hidden
+friend, so that the scope has the spec-only function alone (and the functions
+of the program that normal lookup sees): the call above is the error that the
+name can only be used in spec-only code.  Other sets are as before.

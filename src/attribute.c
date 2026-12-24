@@ -3340,7 +3340,9 @@ was entered, and is checked as code that is not spec-only: it is the same code
 whoever instantiates it first, so it cannot be allowed to name spec-only entities
 (by a call that argument-dependent lookup resolves, say) when ghost code happens
 to instantiate it, nor to be counted as statements of the code.  (Spec-only code
-itself is never in a template, or in the instance of one.)
+itself is never in a template, or in the instance of one: a generic lambda,
+whose body is, is refused in it.  An argument of a registered attribute can
+have one.)
 */
 {
   return spec_only_code_depth != 0 &&
@@ -3353,8 +3355,9 @@ a_boolean declaration_is_in_spec_only_code_block(void)
 Return TRUE if the current scope is one that was pushed after spec-only code
 (or the argument of a registered attribute) was entered and in which the code
 there declares: a block of a function or lambda that the code defines, or of a
-statement expression.  (The declaration of the spec-only statement itself is in
-the scope where the code was entered, and is checked by the statement.)
+statement expression, or a class that the code declares.  (The declaration of
+the spec-only statement itself is in the scope where the code was entered, and
+is checked by the statement.)
 */
 {
   return in_spec_only_code() &&

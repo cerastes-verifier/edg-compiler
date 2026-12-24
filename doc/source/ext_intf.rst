@@ -5603,7 +5603,14 @@ using-declaration of a set that has a function of the program, or of a name
 that a class of the namespace has too, is not an error: the uses of the name
 are checked.  Where the namespace has no using-directive, the program without
 the spec-only code has no such member at all and does not compile, and nothing
-is refused.)
+is refused.)  A using-declaration of a set that has a spec-only function does
+not name the friends in it that only argument-dependent lookup finds, which the
+front end would otherwise make visible to normal lookup: the scope that has the
+using-declaration then has the spec-only functions and the functions of the
+program that normal lookup sees, as the scope that it names does.  (Where the
+set has a function of the program as well, the friend is so left out also
+though the front end makes it visible in the program without the spec-only
+code, which GCC and Clang do not.)
 
 A block of spec-only code (the body of a lemma, of a lambda in spec-only code
 or in the argument of a registered attribute, of a statement expression there)
@@ -5611,12 +5618,26 @@ cannot declare a function or an ``extern`` variable: such a declaration
 declares an entity of the program, and its alignment, ``weak`` or other attributes would
 change the declaration that follows in code, which another compiler does not
 see.  A variable is the error of a spec-only variable that is ``extern``, a
-function the error that the code must be a declaration of variables, an
-expression or a function definition.  Two declarations are not refused: a
-function declared in a lambda in the argument of a registered attribute of a
-template (the argument is scanned again for each instance, where a failure is
-not an error), and the implicit declaration of a function by a call of an
-undeclared one (C).
+function (a friend function declared in a local class too) the error that the
+code must be a declaration of variables, an expression or a function
+definition.  A generic lambda cannot be in spec-only code proper (its body is
+scanned in a template, where these rules are not applied): it is the same
+error.
+
+These declarations are not refused, and the first three change the code that
+follows, silently; a program that embeds the front end and reads the code must
+refuse them itself:
+
+* a function, or a friend function of a local class, declared in a lambda in
+  the argument of a registered attribute of a template (the argument is scanned
+  again for each instance, where a failure is not an error);
+* a function or an ``extern`` variable declared in a generic lambda in the
+  argument of a registered attribute, of a template or not;
+* an attribute on an elaborated type specifier that names a class that has been
+  declared and not yet defined (``struct __attribute__((packed)) Y *p;``), in
+  spec-only code or in the argument of a registered attribute: the front end
+  applies it to the class, as it does in any code;
+* the implicit declaration of a function by a call of an undeclared one (C).
 
 A set of overloaded functions that name lookup finds, all of them spec-only, is
 refused outside spec-only code at the name, as a single spec-only function is:
@@ -5674,15 +5695,15 @@ ambiguous one, and is not an error there.  The body of a function template is
 scanned again for each instance, with the set: a spec-only function that is
 selected there is the error.
 
-Two differences from the program without the spec-only code are not seen.  A
-spec-only function can hide a class template from the lookup that decides
-whether ``<`` after a member name that depends on a template parameter opens a
-template argument list (``t.h < 3 > (0)``): the tokens are then read as two
-comparisons, where the program without the spec-only code can read a call of a
-member template.  And spec-only code that instantiates a class template that
-defines a friend declares that friend, which code can then find
-(argument-dependent lookup in a requires-expression, say), though the program
-without the spec-only code instantiates nothing there.
+Apart from those declarations, two differences from the program without the
+spec-only code are not seen.  A spec-only function can hide a class template
+from the lookup that decides whether ``<`` after a member name that depends on
+a template parameter opens a template argument list (``t.h < 3 > (0)``): the
+tokens are then read as two comparisons, where the program without the
+spec-only code can read a call of a member template.  And spec-only code that
+instantiates a class template that defines a friend declares that friend, which
+code can then find (argument-dependent lookup in a requires-expression, say),
+though the program without the spec-only code instantiates nothing there.
 
 A template that spec-only code instantiates (a function, a variable, a member of
 a class) is checked as code that is not spec-only: it is the same code whoever

@@ -1,0 +1,20 @@
+[GH #?]
+Spec-only code cannot have a generic lambda
+
+The body of a generic lambda is scanned in a template scope, above the one where
+spec-only code was entered, so that the rules of spec-only code were not applied
+to it: an "extern" declaration there changed the variable that the code declared
+next, with no diagnostic:
+
+  [[edg::r_ghost(void l(int q) {
+    auto z = [](auto x) { extern __attribute__((aligned(64))) int v; };
+  })]];
+  extern int v;
+  int a = __alignof__(v);      // Was 64, 4 without the spec-only code.
+
+A generic lambda in spec-only code proper (a lemma, a spec-only variable's
+initializer or statement, and the arguments of attributes in them) is now the
+error that the code must be a declaration of variables, an expression or a
+function definition.  In the argument of a registered attribute of code that is
+not spec-only a generic lambda stays accepted, and a declaration in it is not
+refused.

@@ -1,0 +1,37 @@
+fe_only -DTEST_NUMBER=1 --no_wrap_diagnostics --c23 --gnu_version=150000 Test_name.c
+"Test_name.c", line 20: warning: incompatible redefinition of macro "PLAIN" (declared at line 18)
+  #define PLAIN 2
+          ^
+
+"Test_name.c", line 25: warning: incompatible redefinition of macro "PLAIN" (declared at line 18)
+  #define PLAIN 3
+          ^
+
+"Test_name.c", line 30: warning: incompatible redefinition of macro "GONE" (declared at line 28)
+  #define GONE 2
+          ^
+
+"Test_name.c", line 36: warning: incompatible redefinition of macro "GONE" (declared at line 28)
+  #define GONE 3
+          ^
+
+"Test_name.c", line 47: warning: incompatible redefinition of macro "FRESH" (declared at line 39)
+  #define FRESH 3
+          ^
+
+"Test_name.c", line 52: warning: incompatible redefinition of macro "NESTED" (declared at line 50)
+  #define NESTED 2
+          ^
+
+"Test_name.c", line 54: warning: incompatible redefinition of macro "NESTED" (declared at line 52)
+  #define NESTED 3
+          ^
+
+"Test_name.c", line 59: warning: incompatible redefinition of macro "NESTED" (declared at line 52)
+  #define NESTED 4
+          ^
+
+"Test_name.c", line 64: warning: incompatible redefinition of macro "NESTED" (declared at line 50)
+  #define NESTED 5
+          ^
+

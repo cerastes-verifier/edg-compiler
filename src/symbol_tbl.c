@@ -18529,6 +18529,7 @@ preprocessing only.
          entry.  This is needed if the symbol is redefined without being
          undefined. */
       smsp->macro_def = *symbol->variant.macro_def;
+      smsp->decl_position = symbol->decl_position;
     }  /* if */
     /* Put this entry on the front of the stack of saved macros. */
     smsp->next = sym_hdr->saved_macro_stack;
@@ -18569,11 +18570,7 @@ preprocessing only.
       /* Find the symbol for a currently defined macro of the specified name.
          If there is no such macro, NULL will be returned. */
       curr_macro_sym = find_macro_symbol(sym_hdr);
-      if (curr_macro_sym != NULL && curr_macro_sym == smsp->symbol) {
-        /* The correct macro symbol is present.  Reset its macro definition
-           to the original value. */
-        *curr_macro_sym->variant.macro_def = smsp->macro_def;
-      } else {
+      if (curr_macro_sym == NULL || curr_macro_sym != smsp->symbol) {
         /* The macro symbol currently entered is not the desired one.
            Remove it. */
         if (curr_macro_sym != NULL) remove_symbol(curr_macro_sym);
@@ -18582,6 +18579,13 @@ preprocessing only.
           reenter_symbol(smsp->symbol, (a_scope_depth)DEPTH_OF_FILE_SCOPE,
                          /*suppress_error=*/TRUE);
         }  /* if */
+      }  /* if */
+      if (smsp->symbol != NULL) {
+        /* Reset the macro definition and the position of its declaration to
+           the original values: a redefinition without an #undef, before or
+           after the push, changes both in place. */
+        *smsp->symbol->variant.macro_def = smsp->macro_def;
+        smsp->symbol->decl_position = smsp->decl_position;
       }  /* if */
       free_saved_macro_state(smsp);
     }  /* if */

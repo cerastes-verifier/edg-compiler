@@ -673,6 +673,12 @@ typedef struct a_saved_macro_state {
 			   macro was undefined at that point.  This is
 			   needed if the macro is redefined without first
 			   being undefined. */
+  a_source_position
+		decl_position;
+			/* The position of the symbol's declaration at the
+			   point at which the push_macro appeared.  Like
+			   macro_def, this is not set if the macro was
+			   undefined at that point. */
 } a_saved_macro_state;
 
 extern void push_macro_pragma(a_pending_pragma_ptr	ppp);

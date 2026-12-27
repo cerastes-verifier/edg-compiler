@@ -1,0 +1,25 @@
+fe_only -DTEST_NUMBER=2 --g++ --c++20 Test_name.c
+"Test_name.c", line 19: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  int k([[gnu::noreturn]] int a);                        // warning
+          ^
+
+"Test_name.c", line 20: warning: attribute "gnu::noreturn" does not apply to non-function type "int *"
+  unsigned long n = sizeof(int * [[gnu::noreturn]]);     // warning
+                                   ^
+
+"Test_name.c", line 21: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  [[gnu::noreturn]] int v;                               // warning
+    ^
+
+"Test_name.c", line 22: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  struct S0 { [[gnu::noreturn]] int m; };                // warning
+                ^
+
+"Test_name.c", line 23: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  [[gnu::noreturn]] typedef int T;                       // warning
+    ^
+
+"Test_name.c", line 25: warning: missing return statement at end of non-void function "plain"
+  int plain(void (*cb)(void)) { cb(); }                 // warning: control
+                                      ^
+

@@ -26352,18 +26352,20 @@ cost more than the repeated visits it saves.
 #define MAX_SHARED_EXPRS_WITHOUT_RECORDING  1000
 
 
-static a_boolean expr_tree_has_matching_node(
+static a_boolean tree_has_matching_node(
                    an_expr_node_ptr                       expr,
+                   a_constant_ptr                         constant,
                    a_traversal_expr_process_function_ptr  check_node,
                    a_boolean                              follow_folded_exprs)
 /*
 Return TRUE if check_node reports a match for one of the nodes of the
-expression tree rooted in expr, which may be NULL.  check_node is called for
-each node in turn and reports a match by setting the result and terminate
-flags of the traversal block passed to it; its verdict must not depend on how
-often it is offered a given node, as a node may be reached more than once.
-follow_folded_exprs asks the walk to follow the expressions recorded for
-folded constants.
+expression tree rooted in expr or, if expr is NULL, of the expression trees
+that the constant "constant" (which may be NULL) refers to.  check_node is
+called for each node in turn and reports a match by setting the result and
+terminate flags of the traversal block passed to it; its verdict must not
+depend on how often it is offered a given node, as a node may be reached more
+than once.  follow_folded_exprs asks the walk to follow the expressions
+recorded for folded constants.
 
 Following those recorded expressions means walking a graph, because they are
 shared, and the repeated visits that come of covering such a graph as though
@@ -26377,23 +26379,46 @@ not use that bound.
   an_expr_or_stmt_traversal_block tblock;
   a_boolean                       result = FALSE;
 
-  if (expr != NULL) {
+  if (expr != NULL || constant != NULL) {
     set_up_matching_node_walk(&tblock, check_node, follow_folded_exprs);
     if (follow_folded_exprs) {
       tblock.shared_expr_budget = MAX_SHARED_EXPRS_WITHOUT_RECORDING;
     }  /* if */
-    traverse_expr(expr, &tblock);
+    if (expr != NULL) {
+      traverse_expr(expr, &tblock);
+    } else {
+      traverse_constant(constant, &tblock);
+    }  /* if */
     if (follow_folded_exprs &&
         !tblock.result && tblock.shared_expr_budget == 0) {
       Ptr_set<a_void_ptr>  visited_shared_exprs(/*mask_width=*/6u);
 
       set_up_matching_node_walk(&tblock, check_node, follow_folded_exprs);
       tblock.visited_shared_exprs = &visited_shared_exprs;
-      traverse_expr(expr, &tblock);
+      if (expr != NULL) {
+        traverse_expr(expr, &tblock);
+      } else {
+        traverse_constant(constant, &tblock);
+      }  /* if */
     }  /* if */
     result = tblock.result;
   }  /* if */
   return result;
+}  /* tree_has_matching_node */
+
+
+static a_boolean expr_tree_has_matching_node(
+                   an_expr_node_ptr                       expr,
+                   a_traversal_expr_process_function_ptr  check_node,
+                   a_boolean                              follow_folded_exprs)
+/*
+Return TRUE if check_node reports a match for one of the nodes of the
+expression tree rooted in expr, which may be NULL.  See
+tree_has_matching_node.
+*/
+{
+  return tree_has_matching_node(expr, (a_constant_ptr)NULL, check_node,
+                                follow_folded_exprs);
 }  /* expr_tree_has_matching_node */
 
 
@@ -26463,6 +26488,52 @@ with no value to use, so the folding must be suppressed.
 }  /* expr_has_reused_value_init */
 
 
+static void check_for_routine_scope_variable(
+                                    an_expr_node_ptr                    expr,
+                                    an_expr_or_stmt_traversal_block_ptr tblock);
+
+
+static void check_node_for_local_memory(
+                                    an_expr_node_ptr                    expr,
+                                    an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called via traverse_constant from constant_tree_is_in_file_scope; sets
+tblock->result to TRUE and terminates the traversal if expr is allocated in
+function-scope memory or refers to a variable in a local scope, also by way of
+the captures of a lambda.
+*/
+{
+  if (expr != NULL &&
+      (!in_file_scope(expr) ||
+       (is_variable_node(expr) &&
+        node_variable(expr)->source_corresp.enclosing_routine != NULL))) {
+    tblock->result = TRUE;
+    tblock->terminate = TRUE;
+  } else {
+    /* The captures of a lambda name variables too, but they are recorded in
+       the lambda entry and are not nodes of the tree. */
+    check_for_routine_scope_variable(expr, tblock);
+  }  /* if */
+}  /* check_node_for_local_memory */
+
+
+static a_boolean constant_tree_is_in_file_scope(a_constant_ptr constant)
+/*
+Return TRUE if the constant "constant" is allocated in file-scope memory and
+so is everything that the expression trees it refers to hold, at any depth,
+and none of those trees refers to a variable in a local scope.  Such a
+constant is an entry of its own: a tree that refers to it does not own the
+expressions recorded for it, any more than it owns the declaration of a
+variable it refers to.
+*/
+{
+  return in_file_scope(constant) &&
+         !tree_has_matching_node((an_expr_node_ptr)NULL, constant,
+                                 check_node_for_local_memory,
+                                 /*follow_folded_exprs=*/TRUE);
+}  /* constant_tree_is_in_file_scope */
+
+
 /*
 Variables used for detecting mixed memory regions in an expression tree.
 They are set to FALSE by mixed_regions_in_expr_tree and updated by
@@ -26478,10 +26549,27 @@ static void check_node_for_mixed_memory_regions(
 Called via traverse_expr from mixed_regions_in_expr_tree; sets
 tblock->result to TRUE and terminates the traversal if expr is allocated in
 file-scope memory and a local node or reference to a local variable has
-been seen or vice versa.
+been seen or vice versa.  The walk does not go below a reference to a
+constant for which constant_tree_is_in_file_scope is TRUE: the expressions
+such a constant records are not part of this tree.
 */
 {
   if (expr != NULL) {
+    a_constant_ptr  referenced_constant = NULL;
+
+    /* Only a reference in function-scope memory is looked at: below a node in
+       file scope nothing changes the verdict (that node is already counted),
+       and such a node may be a temporary one whose constant is not an IL
+       entry (see constant_conv_function_result). */
+    if (!in_file_scope(expr)) {
+      if (node_is(expr, enk_constant)) {
+        referenced_constant = node_constant(expr);
+      } else if (node_is(expr, enk_temp_init) &&
+                 expr->variant.init.dynamic_init->kind == dik_constant) {
+        referenced_constant =
+                        expr->variant.init.dynamic_init->variant.constant.ptr;
+      }  /* if */
+    }  /* if */
     if (in_file_scope(expr)) {
       tree_has_file_scope_node = TRUE;
       if (is_variable_node(expr) &&
@@ -26494,6 +26582,9 @@ been seen or vice versa.
     if (tree_has_file_scope_node && tree_has_local_node) {
       tblock->result = TRUE;
       tblock->terminate = TRUE;
+    } else if (referenced_constant != NULL &&
+               constant_tree_is_in_file_scope(referenced_constant)) {
+      tblock->suppress_subtree_walk = TRUE;
     }  /* if */
   }  /* if */
 }  /* check_node_for_mixed_memory_regions */
@@ -26503,7 +26594,9 @@ a_boolean mixed_regions_in_expr_tree(an_expr_node_ptr expr)
 /*
 Return TRUE if the tree rooted in expr contains both nodes allocated in the
 file-scope memory region and nodes that are allocated in a local memory
-region or designate a block-scope variable; otherwise, return FALSE.
+region or designate a block-scope variable; otherwise, return FALSE.  The
+expressions recorded for a constant that the tree only refers to, and that
+lies wholly in file scope, are not nodes of the tree.
 */
 {
   tree_has_file_scope_node = FALSE;

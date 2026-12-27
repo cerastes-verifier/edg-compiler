@@ -10,4 +10,5 @@ EDGcpfe24520.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[6.3] Microsoft compatibility: __re
 EDGcpfe25760.sft.cpp:fp:-DTEST_NUMBER=1:ABORT:[6.8] Instantiation of friend function template noexcept specifier
 EDGcpfe25938.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[6.5] C23: Implement typeof and typeof_unqual operators
 EDGcpfe27177.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[6.7] GNU C++ compatibility: Variable templates in alias template definitions
+GH-kept-expressions-stmt-expr.sft.cpp:fp:-DTEST_NUMBER=1:ABORT:[GH #?] The bound of a cast's type that holds a statement expression is kept
 gh-368-gnu-cppbe.sft.cpp:cppbe:-DTEST_NUMBER=1:PASS:

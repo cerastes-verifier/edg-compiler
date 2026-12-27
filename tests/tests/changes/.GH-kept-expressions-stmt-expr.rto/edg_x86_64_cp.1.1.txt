@@ -1,0 +1,9 @@
+fe_only -DTEST_NUMBER=1 --c++20 --g++ --il_display Test_name.c
+Expected:    nothing
+Got instead: nothing
+"Test_name.c", line 17 (col. 27): internal error: check_for_and_take_source_seq_entry: wrong entry
+
+1 catastrophic error detected in the compilation of "Test_name.c".
+Compilation aborted.
+Aborted
+eccp: front end returned an exit status of 134

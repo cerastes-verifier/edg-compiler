@@ -1,0 +1,92 @@
+Matches for "expr:\s+func-scope expr-node@\w+(\s+\w+:\s+TRUE)*\s+kind:\s+ck_integer\s+integer_value:\s+17\b":
+  <-----------------------------------------------------------------------------
+  expr:                    func-scope expr-node@XXXXXXXX
+  null_pointer_constant_ruled_out:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           17
+  ----------------------------------------------------------------------------->
+Matches for "expr:\s+func-scope expr-node@\w+(\s+\w+:\s+TRUE)*\s+kind:\s+ck_integer\s+integer_value:\s+22\b":
+  <-----------------------------------------------------------------------------
+  expr:                    func-scope expr-node@XXXXXXXX
+  null_pointer_constant_ruled_out:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           22
+  ----------------------------------------------------------------------------->
+Matches for "constant-expr referrer:\s+file-scope constant@\w+: 3(UL)?\s":
+  <-----------------------------------------------------------------------------
+  constant-expr referrer:               file-scope constant@XXXXXXXX: 3UL
+  
+  ----------------------------------------------------------------------------->
+Matches for "expr:\s+func-scope expr-node@\w+(\s+\w+:\s+TRUE)*\s+kind:\s+ck_integer\s+integer_value:\s+40\b":
+  <-----------------------------------------------------------------------------
+  expr:                    func-scope expr-node@XXXXXXXX
+  null_pointer_constant_ruled_out:
+                           TRUE
+  is_result_of_constexpr_call:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           40
+  ----------------------------------------------------------------------------->
+Matches for "constant-expr referrer:\s+file-scope constant@\w+: 50(UL)?\s":
+  <-----------------------------------------------------------------------------
+  constant-expr referrer:               file-scope constant@XXXXXXXX: 50UL
+  
+  ----------------------------------------------------------------------------->
+Matches for "expr:\s+func-scope expr-node@\w+(\s+\w+:\s+TRUE)*\s+kind:\s+ck_integer\s+integer_value:\s+62\b":
+  <-----------------------------------------------------------------------------
+  expr:                    func-scope expr-node@XXXXXXXX
+  null_pointer_constant_ruled_out:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           62
+  ----------------------------------------------------------------------------->
+Matches for "expr:\s+func-scope expr-node@\w+(\s+\w+:\s+TRUE)*\s+kind:\s+ck_integer\s+integer_value:\s+404\b":
+  <-----------------------------------------------------------------------------
+  expr:                    func-scope expr-node@XXXXXXXX
+  null_pointer_constant_ruled_out:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           404
+  ----------------------------------------------------------------------------->
+Matches for "constant@\w+\n(?:[^\n]+\n)*?\s*unmangled_name_or_mangled_encoding:[^\n]*(?:\n[^\n]*)?"Untouched"\n(?:[^\n]+\n)*?integer_value:\s+24\n":
+  <-----------------------------------------------------------------------------
+  constant@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "_ZZ15mixed_otherwisevE9Untouched__74_"
+    unmangled_name_or_mangled_encoding:
+                           file-scope id-name@XXXXXXXX: "Untouched"
+    decl_position.seq:     89
+    decl_position.column:  10
+    identifier_range
+      start.seq:           89
+      start.column:        10
+      end.seq:             89
+      end.column:          18
+    enum_value_range
+      start.seq:           89
+      start.column:        22
+      end.seq:             89
+      end.column:          26
+    extra_positions:       NULL
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    name_linkage:          no
+    attributes:            NULL
+  next:                    NULL
+  type:                    file-scope type@XXXXXXXX: enum <unnamed@XXXXXXXX>
+  null_pointer_constant_ruled_out:
+                           TRUE
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           24
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?constant@\w+\n(?:[^\n]+\n)*?\s*unmangled_name_or_mangled_encoding:[^\n]*(?:\n[^\n]*)?"Untouched"\n(?:[^\n]+\n)*?expr:)":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

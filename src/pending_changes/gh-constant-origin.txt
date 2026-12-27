@@ -16,8 +16,11 @@ has it):
 
 Nothing is recorded for a value that the front end computed, converted in a way
 that changes it, or copied through a construct that selects it, and a constant
-with an expression never has an origin.  Identical strings are still one
-object: a shared string that stands for strings of different origins has none.
+with an expression never has an origin.  The elements of an aggregate that is
+selected may still record theirs, so a reader that takes an element from an
+aggregate has to judge every container around it.  Identical strings are still
+one object: a shared string that stands for strings of different origins has
+none.
 The message of a static_assert and the strings of an attribute are not shared
 with the strings of the program.
 --il_display prints the field.

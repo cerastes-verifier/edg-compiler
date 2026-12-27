@@ -6086,8 +6086,16 @@ The rules that go with the values:
   returns an argument, a statement expression, ``__extension__``,
   ``__builtin_addressof``, a read of a constant, of an element or of a member,
   the value of a named constant, an enumerator made by incrementing or
-  truncating) has nothing recorded, and neither have the elements of an
-  aggregate that such a construct copies.
+  truncating) has nothing recorded.  The elements of an aggregate that such a
+  construct copies or hands on are not necessarily cleared with it: they may,
+  at every depth, still record their origins.
+* An element's origin says that the element was written, not that the list that
+  holds it is the one that the program uses:
+  ``__builtin_choose_expr(1, (struct R){{8, 9}, 1}, (struct R){{10, 11}, 1})``
+  records nothing on the list that it picks, but the list ``{8, 9}`` inside it
+  and the two numbers are still ``cno_literal``.  So a reader that takes an
+  element from the value of an aggregate has to judge every container around
+  it, out to the constant that it started from.
 * ``__generic`` (C) leaves no node and no other trace of its selection.  A
   constant that it picks records no origin, but an argument that is not a
   constant operand (a string, which decays, a compound literal or a variable)

@@ -4600,7 +4600,11 @@ enum a_constant_origin : a_byte {
   /* What the source wrote for the value of a constant.  A value other than
      cno_unknown says that the front end did not compute the value, so it can
      be taken at its word; the constants of the IL never hold both an
-     expression (or a reference to one) and such a value. */
+     expression (or a reference to one) and such a value.  It speaks of its own
+     constant only.  An element of an aggregate may have such a value although
+     the aggregate, which the front end may have selected, has none: a reader
+     that takes an element from an aggregate has to judge every container
+     around it, out to the constant that it started from. */
   cno_unknown,		/* Nothing is recorded: the value may have been
 			   computed. */
   cno_literal,		/* The value of one literal token (an integer,

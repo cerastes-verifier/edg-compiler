@@ -6333,7 +6333,8 @@ void forget_constant_origin(a_constant *cp)
 /*
 cp is the result of an operation or a selection that can hand on a constant of
 its operands unchanged: the value is not as written, so leave nothing recorded
-about the origin of it (see a_constant_origin).
+about the origin of it (see a_constant_origin).  The elements of an aggregate
+keep theirs: a reader of an element judges the containers around it.
 */
 {
   cp->origin = cno_unknown;

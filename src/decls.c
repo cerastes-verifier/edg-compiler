@@ -21995,7 +21995,10 @@ processing should proceed after the call.
         using_directive(state, &using_pos);
         state->decl_okay_in_constexpr_body = TRUE;
       } else if (curr_token == tok_enum && using_enum_enabled) {
-        /* A C++20 "using enum" declaration. */
+        /* A C++20 "using enum" declaration.  No attribute appertains to it
+           (clang warns about one before it). */
+        disallow_attributes(&state->prefix_attributes,
+                            clang_mode ? es_warning : es_error);
         using_enum_declaration();
       } else {
         a_boolean  has_postfix_attr;

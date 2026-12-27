@@ -34224,8 +34224,14 @@ classes.
           /* Check for a using declaration or an alias declaration. */
           if (curr_token == tok_using) {
             if (next_token() == tok_enum) {
-              /* A C++20 "using enum" declaration.  Advance to the enum
-                 token. */
+              /* A C++20 "using enum" declaration.  Take up any attributes
+                 unscanned above: none appertains to it (clang, the only mode
+                 in which they get here, accepts them with a warning). */
+              if (attributes_on_using_declarations) {
+                an_attribute_ptr  attributes = scan_attributes(al_prefix);
+                disallow_attributes(&attributes, es_warning);
+              }  /* if */
+              /* Advance to the enum token. */
               (void)get_token();
               using_enum_declaration(class_type, class_state.access);
               cannot_bind_to_curr_construct();

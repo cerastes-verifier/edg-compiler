@@ -79,9 +79,21 @@ fe_only -DTEST_NUMBER=1 --c++20 --clang_version=210108 --list_preprocessing_even
   enum class E20 { a20 }; [[omp::directive(parallel)]] using enum E20;
                             ^
 
+"Test_name.c", line 51: warning: attributes are not allowed here
+  enum class E20 { a20 }; [[omp::directive(parallel)]] using enum E20;
+                          ^
+
+"Test_name.c", line 53: warning: attributes are not allowed here
+  enum class E21 { a21 }; [[gnu::constructor]] using enum E21;
+                          ^
+
 "Test_name.c", line 55: warning: attribute namespace "nosuch" is unrecognized
   enum class E22 { a22 }; [[nosuch::attr(1)]] using enum E22;
                             ^
+
+"Test_name.c", line 55: warning: attributes are not allowed here
+  enum class E22 { a22 }; [[nosuch::attr(1)]] using enum E22;
+                          ^
 
 "Test_name.c", line 57: warning: attribute namespace "omp" is unrecognized
   namespace U23 { int y; } [[omp::directive(parallel)]] using namespace U23;

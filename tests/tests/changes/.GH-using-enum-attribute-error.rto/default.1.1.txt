@@ -1,0 +1,10 @@
+fe_only -DTEST_NUMBER=1 --c++20 Test_name.c
+"Test_name.c", line 13: error: attributes are not allowed here
+  [[maybe_unused]] using enum E;                         // error
+  ^
+
+"Test_name.c", line 15: error: attributes are not allowed here
+  void f() { [[maybe_unused]] using enum F; }            // error
+             ^
+
+2 errors detected in the compilation of "Test_name.c".

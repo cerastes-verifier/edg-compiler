@@ -1,0 +1,11 @@
+[GH #?]
+__builtin_memcmp in a constant expression yields -1, 0 or 1
+
+The value of __builtin_memcmp on void* operands was the one that the host's
+memcmp returned, so it was a byte difference on many hosts: it depended on the
+machine that compiled, and differed from that of __builtin_strcmp and from
+that of GCC and Clang:
+
+  static_assert(__builtin_memcmp("a", "z", 1) == -1);  // Was -25.
+
+It is now -1, 0 or 1.

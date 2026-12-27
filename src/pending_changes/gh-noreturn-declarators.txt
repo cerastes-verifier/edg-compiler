@@ -1,0 +1,11 @@
+[GH #?]
+_Noreturn with several declarators crashed the front end
+
+A C declaration with _Noreturn that had more than one declarator caused a
+segmentation fault at the second one:
+
+  _Noreturn void f(void), g(void);
+
+Every function declarator of such a declaration now does not return, and a
+declarator that does not declare a function is an error, issued once for the
+declaration.

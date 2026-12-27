@@ -1,0 +1,14 @@
+[GH #?]
+[[gnu::noreturn]] on an entity that is not a function
+
+The GNU noreturn attribute written in the standard syntax, on an entity other
+than a function, was handled as the standard [[noreturn]] attribute, which
+read the entity as a routine.  On a parameter the front end crashed, for
+example
+
+  int k([[gnu::noreturn]] int a);
+
+including a valid use on a parameter of pointer-to-function type, and in a
+type-id the memory of the type was read.  It is now handled as the
+__attribute__ form of the attribute: the function type, if there is one, does
+not return, and otherwise the attribute does not apply.

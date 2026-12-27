@@ -1,0 +1,28 @@
+Matches for "line 19: warning: attribute "gnu::noreturn" does not apply to non-function type "int"":
+  <-----------------------------------------------------------------------------
+  line 19: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  ----------------------------------------------------------------------------->
+Matches for "line 20: warning: attribute "gnu::noreturn" does not apply to non-function type "int \*"":
+  <-----------------------------------------------------------------------------
+  line 20: warning: attribute "gnu::noreturn" does not apply to non-function type "int *"
+  ----------------------------------------------------------------------------->
+Matches for "line 21: warning: attribute "gnu::noreturn" does not apply to non-function type "int"":
+  <-----------------------------------------------------------------------------
+  line 21: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  ----------------------------------------------------------------------------->
+Matches for "line 22: warning: attribute "gnu::noreturn" does not apply to non-function type "int"":
+  <-----------------------------------------------------------------------------
+  line 22: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  ----------------------------------------------------------------------------->
+Matches for "line 23: warning: attribute "gnu::noreturn" does not apply to non-function type "int"":
+  <-----------------------------------------------------------------------------
+  line 23: warning: attribute "gnu::noreturn" does not apply to non-function type "int"
+  ----------------------------------------------------------------------------->
+Matches for "line 25: warning: missing return statement at end of non-void function "plain"":
+  <-----------------------------------------------------------------------------
+  line 25: warning: missing return statement at end of non-void function "plain"
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*line (?!(?:19|20|21|22|23|25)\b)\d+: (?:warning|error))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

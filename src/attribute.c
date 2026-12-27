@@ -8518,10 +8518,12 @@ entity.
     an_error_severity  sev;
     sev = (microsoft_mode && microsoft_version < 1400) ? es_warning : es_error;
     report_bad_attribute_target(sev, ap);
-  } else if (ap->family == af_std) {
+  } else if (ap->family == af_std && entity_kind == iek_routine) {
     /* The standard attribute has more constraints than the corresponding GNU
        attribute: It can appear on a routine only, and it must appear on the
-       first declaration of that routine. */
+       first declaration of that routine.  (A GNU attribute in the standard
+       syntax, like [[gnu::noreturn]], can also appear on something that is
+       not a routine; it is then handled like its __attribute__ form below.) */
     a_routine_ptr       rp = (a_routine_ptr)entity;
     a_decl_parse_state  *dps = (a_decl_parse_state*)ap->assoc_info;
     if (ap->syntactic_location != al_lambda_expression &&

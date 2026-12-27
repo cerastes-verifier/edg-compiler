@@ -9849,8 +9849,14 @@ alloc_shareable_constant would return a shareable constant.
                cp->kind != (a_constant_repr_kind)ck_template_param) {
       /* A named constant (enumerator or non-standard member constant)
          should only be shared if it is the definition, not simply a
-         reference to it. */
-      shareable = cp->is_named_constant_definition;
+         reference to it.  A copy that has been given a backing expression
+         (or a local expression reference) of its own is such a reference,
+         even if it is still flagged as the definition: sharing it would
+         drop the expression. */
+      shareable = cp->is_named_constant_definition &&
+                  (cp == shared_cp ||
+                   (!cp->local_expr_ref &&
+                    (cp->expr == NULL || cp->expr == shared_cp->expr)));
     } else {
       /* The constant from the symbol can be reused. */
       shareable = TRUE;

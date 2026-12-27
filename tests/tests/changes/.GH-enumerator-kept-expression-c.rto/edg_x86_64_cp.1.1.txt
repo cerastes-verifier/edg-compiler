@@ -1,0 +1,36 @@
+cpfe -DTEST_NUMBER=1 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 26: warning: expression has no effect
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                                                            ^
+
+"Test_name.c", line 26: warning: variable "a1" was declared but never referenced
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                          ^
+
+"Test_name.c", line 26: warning: variable "a2" was declared but never referenced
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                   ^
+
+"Test_name.c", line 26: warning: variable "a3" was declared but never referenced
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                               ^
+
+"Test_name.c", line 26: warning: variable "a4" was declared but never referenced
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                                                        ^
+
+Generated file content for "Test_name.c":
+  # 1 "Test_name.c"
+  # 18
+  enum E { A = 1, B}; 
+  int g(int); 
+  int f_generic(int n) { return n + (_Generic(n, int: B, default: A)); } 
+  int f_choose(int n) { return n + (__builtin_choose_expr(1, B, A)); } 
+  int f_extension(int n) { return n + (__extension__ B); } 
+  int f_plus(int n) { return n + +B; } 
+  int f_subscript(int *p) { return p[_Generic(*p, int: B, default: A)] + p[+B]; } 
+  int f_argument(int n) { return g(__extension__ B) + g(+B); } 
+  void bounds(void) { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; } 
+  int fsize(void) { return sizeof(int [_Generic(0, int: B, default: A)]); } 
+  struct S { unsigned b1: _Generic(0, int: B, default: A); unsigned b2: +B; unsigned b3: __extension__ B; }; 
+  typedef int T[__extension__ B]; 

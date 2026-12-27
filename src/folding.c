@@ -3564,6 +3564,10 @@ for any diagnostics issued.
     }  /* if */
   }  /* if */
 
+  /* A folded value is never the definition of a named constant, also where it
+     is a copy of an operand's constant (e.g., unary plus or the comma). */
+  result->is_named_constant_definition = FALSE;
+
   db_exit();
 }  /* unary_operation */
 
@@ -6585,6 +6589,10 @@ error.  *err_pos is used as the position for any diagnostics issued.
       *did_not_fold = TRUE;
     }  /* if */
   }  /* if */
+
+  /* A folded value is never the definition of a named constant, also where it
+     is a copy of an operand's constant (e.g., unary plus or the comma). */
+  result->is_named_constant_definition = FALSE;
 
   db_exit();
 }  /* binary_operation */

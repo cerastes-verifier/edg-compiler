@@ -31,40 +31,12 @@ fe_only -DTEST_NUMBER=2 --clang -tused -e 200 --no_wrap_diagnostics --clang_vers
     static_assert(__builtin_strncmp(kFoobar, kFoobazfoobar + 6, 7) == 0); // expected-error {{not an integral constant}} expected-note {{dereferenced one-past-the-end}}
                                     ^
 
-"SemaCXX/constexpr-string.cpp", line 101: error: static assertion failed
-    static_assert(__builtin_memcmp("a\203", "a", 2) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 101: note: the final comparison was 131 == 1
-    static_assert(__builtin_memcmp("a\203", "a", 2) == 1);
-                                                    ^
-
-"SemaCXX/constexpr-string.cpp", line 102: error: static assertion failed
-    static_assert(__builtin_memcmp("a\203", "a\003", 2) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 102: note: the final comparison was 128 == 1
-    static_assert(__builtin_memcmp("a\203", "a\003", 2) == 1);
-                                                        ^
-
 "SemaCXX/constexpr-string.cpp", line 104: error: expression must have a constant value
     static_assert(__builtin_memcmp("abab\0banana", "abab\0banana", 100) == 0); // expected-error {{not an integral constant}} expected-note {{dereferenced one-past-the-end}}
                   ^
 "SemaCXX/constexpr-string.cpp", line 104: note: attempt to read past the end of the object
     static_assert(__builtin_memcmp("abab\0banana", "abab\0banana", 100) == 0); // expected-error {{not an integral constant}} expected-note {{dereferenced one-past-the-end}}
                                    ^
-
-"SemaCXX/constexpr-string.cpp", line 112: error: static assertion failed
-    static_assert(__builtin_memcmp(u8"a\203", u8"a", 2) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 112: note: the final comparison was 131 == 1
-    static_assert(__builtin_memcmp(u8"a\203", u8"a", 2) == 1);
-                                                        ^
-
-"SemaCXX/constexpr-string.cpp", line 113: error: static assertion failed
-    static_assert(__builtin_memcmp(u8"a\203", u8"a\003", 2) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 113: note: the final comparison was 128 == 1
-    static_assert(__builtin_memcmp(u8"a\203", u8"a\003", 2) == 1);
-                                                            ^
 
 "SemaCXX/constexpr-string.cpp", line 115: error: expression must have a constant value
     static_assert(__builtin_memcmp(u8"abab\0banana", u8"abab\0banana", 100) == 0); // expected-error {{not an integral constant}} expected-note {{dereferenced one-past-the-end}}
@@ -185,48 +157,6 @@ fe_only -DTEST_NUMBER=2 --clang -tused -e 200 --no_wrap_diagnostics --clang_vers
     static_assert(__builtin_bcmp("", &incomplete, 1u) == 42); // expected-error {{not an integral constant}} expected-note {{not supported}}
                   ^
 
-"SemaCXX/constexpr-string.cpp", line 151: error: static assertion failed
-    static_assert(__builtin_memcmp(ku00feff, ks00fe00, 99) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 151: note: the final comparison was 255 == 1
-    static_assert(__builtin_memcmp(ku00feff, ks00fe00, 99) == 1);
-                                                           ^
-
-"SemaCXX/constexpr-string.cpp", line 152: error: static assertion failed
-    static_assert(__builtin_memcmp(ku00fe00, ks00feff, 99) == -1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 152: note: the final comparison was -255 == -1
-    static_assert(__builtin_memcmp(ku00fe00, ks00feff, 99) == -1);
-                                                           ^
-
-"SemaCXX/constexpr-string.cpp", line 154: error: static assertion failed
-    static_assert(__builtin_memcmp(ks00feff, ku00fe00, 99) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 154: note: the final comparison was 255 == 1
-    static_assert(__builtin_memcmp(ks00feff, ku00fe00, 99) == 1);
-                                                           ^
-
-"SemaCXX/constexpr-string.cpp", line 155: error: static assertion failed
-    static_assert(__builtin_memcmp(ks00fe00, ku00feff, 99) == -1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 155: note: the final comparison was -255 == -1
-    static_assert(__builtin_memcmp(ks00fe00, ku00feff, 99) == -1);
-                                                           ^
-
-"SemaCXX/constexpr-string.cpp", line 157: error: static assertion failed
-    static_assert(__builtin_memcmp(ks00feff, ks00fe00, 99) == 1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 157: note: the final comparison was 255 == 1
-    static_assert(__builtin_memcmp(ks00feff, ks00fe00, 99) == 1);
-                                                           ^
-
-"SemaCXX/constexpr-string.cpp", line 158: error: static assertion failed
-    static_assert(__builtin_memcmp(ks00fe00, ks00feff, 99) == -1);
-    ^
-"SemaCXX/constexpr-string.cpp", line 158: note: the final comparison was -255 == -1
-    static_assert(__builtin_memcmp(ks00fe00, ks00feff, 99) == -1);
-                                                           ^
-
 "SemaCXX/constexpr-string.cpp", line 160: error: expression must have a constant value
     static_assert(__builtin_bcmp(ku00feff, ks00fe00, 2) == 0);
                   ^
@@ -289,10 +219,6 @@ fe_only -DTEST_NUMBER=2 --clang -tused -e 200 --no_wrap_diagnostics --clang_vers
 "SemaCXX/constexpr-string.cpp", line 168: note: cannot call non-constexpr function "__builtin_bcmp" (declared implicitly)
     static_assert(__builtin_bcmp(ks00fe00, ks00feff, 99) != 0);
                   ^
-
-"SemaCXX/constexpr-string.cpp", line 173: error: static assertion failed
-    static_assert(sizeof(bool) != 1u || __builtin_memcmp(ks00fe00, kb000100.bb, 2) == 1); // expected-error {{constant}} expected-note {{not supported}}
-    ^
 
 "SemaCXX/constexpr-string.cpp", line 175: error: expression must have a constant value
     static_assert(sizeof(bool) != 1u || __builtin_bcmp(ks00fe00, kb000100.bb, 1) == 0); // expected-error {{constant}} expected-note {{not supported}}

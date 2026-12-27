@@ -13022,6 +13022,10 @@ expression node and interpreter state.
         equal_not_okay = TRUE;
       }  /* if */
       ret_val = memcmp(targ_repr1, targ_repr2, size_t_arg(length_val));
+      /* The host's memcmp may return any value of the right sign (a byte
+         difference, for instance).  The builtin, like the element loop above,
+         yields -1, 0 or 1, as GCC and Clang do. */
+      ret_val = (ret_val > 0) - (ret_val < 0);
       if (equal_not_okay && ret_val == 0) {
         /* An attempt to read uninitialized memory. */
         an_expr_node_ptr  arg = call_node->variant.operation.operands;

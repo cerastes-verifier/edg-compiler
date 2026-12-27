@@ -1,0 +1,5 @@
+Matches for "constant-expr referrer:\s+file-scope constant@\w+: 3(UL)?\s":
+  <-----------------------------------------------------------------------------
+  constant-expr referrer:               file-scope constant@XXXXXXXX: 3
+  
+  ----------------------------------------------------------------------------->

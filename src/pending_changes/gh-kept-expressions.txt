@@ -1,0 +1,21 @@
+[GH #?]
+A written constant expression is not dropped because it names a constant
+
+The IL records the expression that was written behind a constant the front end
+computed.  Such an expression was discarded when the expression tree was
+thought to lie in two memory regions: when the tree, in a function, referred to
+a file-scope constant whose own recorded expression is in file scope, the
+nodes of that expression were counted as nodes of the tree.  A common case is a
+constant expression that names a constant expression of the same kind:
+
+  enum { W = 2 * 8 };
+  void f() {
+    constexpr int x = W + 1;    // x was recorded as the constant 17.
+  }
+
+Another is a call that uses a default argument that had to be converted to the
+type of its parameter.  The expression such a constant records belongs to the
+constant, not to the trees that refer to it, so the expression is now kept: it
+appears in the IL, in the output of the C++-generating back end, and in
+diagnostics that print it.  An expression that also refers to memory of a
+function through such a constant is treated as before.

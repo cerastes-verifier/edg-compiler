@@ -1,0 +1,360 @@
+Matches for "\A(?:[\s\S]*?does_not_return:\s+TRUE){4}":
+  <-----------------------------------------------------------------------------
+  Display of IL produced by the compilation of "Test_name.c"
+  
+  
+  Intermediate language for memory region 1 (file scope):
+  
+  il_header:
+  primary_source_file:     file-scope source-file@XXXXXXXX: "Test_name.c"
+  primary_scope:           file-scope scope@XXXXXXXX
+  file_scope_statements:   NULL
+  main_routine:            NULL
+  compiler_version:        IL COMPILER VERSION
+  time_of_compilation:     IL BUILD TIME
+  plain_chars_are_signed:  TRUE
+  source_language:         sl_C
+  std_version:             202311
+  pcc_compatibility_mode:  FALSE
+  enum_type_is_integral:   TRUE
+  microsoft_mode:          FALSE
+  cppcli_enabled:          FALSE
+  cppcx_enabled:           FALSE
+  microsoft_version:       1926
+  gcc_mode:                FALSE
+  gpp_mode:                FALSE
+  gnu_version:             80100
+  short_enums:             FALSE
+  default_nocommon:        FALSE
+  near_and_far_are_enabled:
+                           FALSE
+  far_data_pointers:       FALSE
+  far_code_pointers:       FALSE
+  UCN_identifiers_used:    FALSE
+  vla_used:                FALSE
+  any_templates_seen:      FALSE
+  prototype_instantiations_in_il:
+                           TRUE
+  il_has_all_prototype_instantiations:
+                           FALSE
+  il_has_C_semantics:      TRUE
+  nontag_types_used_in_exception_or_rtti:
+                           NULL
+  seq_number_lookup_entries:
+                           file-scope seq-number-lookup-entry@XXXXXXXX
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    16
+  alignment:               16
+  kind:                    tk_float
+  float_kind:              long double
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "__float80"
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            FALSE
+    needed:                FALSE
+    name_linkage:          no
+    attributes:            NULL
+  next:                    file-scope type@XXXXXXXX: __float128
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_typeref
+  typeref_type:            file-scope type@XXXXXXXX: long double
+  kind:                    none
+  predeclared:             TRUE
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    16
+  alignment:               16
+  kind:                    tk_float
+  float_kind:              __float128
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "__float128"
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            FALSE
+    needed:                FALSE
+    name_linkage:          no
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_typeref
+  typeref_type:            file-scope type@XXXXXXXX: __float128
+  kind:                    none
+  predeclared:             TRUE
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    8
+  alignment:               8
+  kind:                    tk_pointer
+  type_pointed_to:         file-scope type@XXXXXXXX: void
+  is_reference:            FALSE
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             
+    pointer:               file-scope type@XXXXXXXX: void *
+  size:                    0
+  alignment:               1
+  incomplete:              TRUE
+  kind:                    tk_void
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  return_type:             file-scope type@XXXXXXXX: void
+  param_type_list:         NULL
+  assoc_routine:           NULL
+  prototyped:              TRUE
+  routine_name_linkage:    C
+  does_not_return:         TRUE
+  fmt_arg:                 0
+  format_first_subst_arg:  0
+  calling_convention:      <default>
+  
+  file-scope routine@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "f"
+    decl_position.seq:     13
+    decl_position.column:  16
+    identifier_range
+      start.seq:           13
+      start.column:        16
+      end.seq:             13
+      end.column:          16
+    specifiers_range
+      start.seq:           13
+      start.column:        1
+      end.seq:             13
+      end.column:          14
+    declarator_range
+      start.seq:           13
+      start.column:        16
+      end.seq:             13
+      end.column:          22
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            FALSE
+    needed:                FALSE
+    name_linkage:          C
+    attributes:            NULL
+  next:                    file-scope routine@XXXXXXXX: g
+  type:                    file-scope type@XXXXXXXX: void (void)
+  function_def_number:     0
+  memory_region:           0
+  storage_class:           sc_extern
+  defined:                 FALSE
+  called:                  FALSE
+  fp_contract:             none
+  fenv_access:             none
+  cx_limited_range:        none
+  fx_full_precision:       none
+  fx_fract_overflow:       none
+  fx_accum_overflow:       none
+  definition_needed:       FALSE
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  return_type:             file-scope type@XXXXXXXX: void
+  param_type_list:         NULL
+  assoc_routine:           NULL
+  prototyped:              TRUE
+  routine_name_linkage:    C
+  does_not_return:         TRUE
+  fmt_arg:                 0
+  format_first_subst_arg:  0
+  calling_convention:      <default>
+  
+  file-scope routine@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "g"
+    decl_position.seq:     13
+    decl_position.column:  25
+    identifier_range
+      start.seq:           13
+      start.column:        25
+      end.seq:             13
+      end.column:          25
+    specifiers_range
+      start.seq:           13
+      start.column:        1
+      end.seq:             13
+      end.column:          14
+    declarator_range
+      start.seq:           13
+      start.column:        25
+      end.seq:             13
+      end.column:          31
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            FALSE
+    needed:                FALSE
+    name_linkage:          C
+    attributes:            NULL
+  next:                    file-scope routine@XXXXXXXX: h
+  type:                    file-scope type@XXXXXXXX: void (void)
+  function_def_number:     0
+  memory_region:           0
+  storage_class:           sc_extern
+  defined:                 FALSE
+  called:                  FALSE
+  fp_contract:             none
+  fenv_access:             none
+  cx_limited_range:        none
+  fx_full_precision:       none
+  fx_fract_overflow:       none
+  fx_accum_overflow:       none
+  definition_needed:       FALSE
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                FALSE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  return_type:             file-scope type@XXXXXXXX: void
+  param_type_list:         NULL
+  assoc_routine:           NULL
+  prototyped:              TRUE
+  routine_name_linkage:    C
+  does_not_return:         TRUE
+  fmt_arg:                 0
+  format_first_subst_arg:  0
+  calling_convention:      <default>
+  
+  file-scope routine@XXXXXXXX
+  source_corresp:
+    name:                  file-scope id-name@XXXXXXXX: "h"
+    decl_position.seq:     13
+    decl_position.column:  34
+    identifier_range
+      start.seq:           13
+      start.column:        34
+      end.seq:             13
+      end.column:          34
+    specifiers_range
+      start.seq:           13
+      start.column:        1
+      end.seq:             13
+      end.column:          14
+    declarator_range
+      start.seq:           13
+      start.column:        34
+      end.seq:             13
+      end.column:          40
+    extra_positions:       NULL
+    parent_scope:          file-scope scope@XXXXXXXX
+    enclosing_routine:     NULL
+    referenced:            FALSE
+    needed:                FALSE
+    name_linkage:          C
+    attributes:            NULL
+  next:                    file-scope routine@XXXXXXXX: d
+  type:                    file-scope type@XXXXXXXX: void (void)
+  function_def_number:     0
+  memory_region:           0
+  storage_class:           sc_extern
+  defined:                 FALSE
+  called:                  FALSE
+  fp_contract:             none
+  fenv_access:             none
+  cx_limited_range:        none
+  fx_full_precision:       none
+  fx_fract_overflow:       none
+  fx_accum_overflow:       none
+  definition_needed:       FALSE
+  
+  file-scope element-position@XXXXXXXX
+  kind:                    noreturn
+  position.seq:            14
+  position.column:         1
+  next:                    NULL
+  
+  file-scope type@XXXXXXXX
+  source_corresp:
+    parent_scope:          NULL
+    enclosing_routine:     NULL
+    referenced:            TRUE
+    needed:                TRUE
+    attributes:            NULL
+  next:                    NULL
+  based_types:             NULL
+  size:                    0
+  alignment:               1
+  kind:                    tk_routine
+  return_type:             file-scope type@XXXXXXXX: void
+  param_type_list:         NULL
+  assoc_routine:           file-scope routine@XXXXXXXX: d
+  prototyped:              TRUE
+  routine_name_linkage:    C
+  does_not_return:         TRUE
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+noreturn":
+  <-----------------------------------------------------------------------------
+  kind:                    noreturn
+  ----------------------------------------------------------------------------->

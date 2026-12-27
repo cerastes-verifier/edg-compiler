@@ -10818,16 +10818,25 @@ static void apply_c11_noreturn(a_decl_parse_state  *dps)
 /*
 Callback routine called at the end of processing for a declaration containing
 the C11 _Noreturn specifier.  Record the _Noreturn property if needed.
+
+The routine is called once for each declarator of the declaration.  The entry
+for the specifier's position therefore stays on dps->extra_positions, and each
+declarator that records the position gets a copy of it.  The entry is removed
+only after an error, so that the error is issued once for the declaration.
 */
 {
   an_element_position_ptr  *eppp = &dps->extra_positions, epp;
   a_boolean                err = FALSE;
 
-  while ((*eppp)->kind != (an_element_position_kind)epk_noreturn) {
+  while (*eppp != NULL &&
+         (*eppp)->kind != (an_element_position_kind)epk_noreturn) {
     eppp = &(*eppp)->next;
+  }  /* while */
+  if (*eppp == NULL) {
+    /* An earlier declarator of this declaration was diagnosed. */
+    return;
   }  /* if */
   epp = *eppp;
-  *eppp = epp->next;
   if (dps->sym == NULL || !symbol_is(dps->sym, sk_routine)) {
     pos_error(ec_bad_c11_noreturn, &epp->position);
     err = TRUE;
@@ -10840,16 +10849,22 @@ the C11 _Noreturn specifier.  Record the _Noreturn property if needed.
       err = TRUE;
     }  /* if */
   }  /* if */
-  if (!err) {
+  if (err) {
+    *eppp = epp->next;
+  } else {
     a_routine_ptr  rp = dps->sym->variant.routine.ptr;
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+    an_element_position_ptr  il_epp = NULL;
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
     if (rp->type->kind == (a_type_kind)tk_routine) {
       rp->type->variant.routine.extra_info->does_not_return = TRUE;
     }  /* if */
 #if EXTRA_SOURCE_POSITIONS_IN_IL
     /* If appropriate, record the _Noreturn position in the IL. */
+    add_element_position(epk_noreturn, &epp->position, &il_epp);
     if (dps->is_definition) {
-      prepend_element_positions(epp, &rp->source_corresp.decl_pos_info
-                                        ->extra_positions);
+      prepend_element_positions(il_epp, &rp->source_corresp.decl_pos_info
+                                           ->extra_positions);
 #if GENERATE_SOURCE_SEQUENCE_LISTS
     } else if (!source_sequence_entries_disallowed) {
       /* If a source sequence entry was recorded (which would necessarily be a
@@ -10861,7 +10876,8 @@ the C11 _Noreturn specifier.  Record the _Noreturn property if needed.
         a_src_seq_secondary_decl_ptr  sssdp;
         check_assertion(ss_entry_kind(ssep) == iek_src_seq_secondary_decl);
         sssdp = ss_entry_ptr(ssep, a_src_seq_secondary_decl_ptr);
-        prepend_element_positions(epp, &sssdp->decl_pos_info->extra_positions);
+        prepend_element_positions(il_epp,
+                                  &sssdp->decl_pos_info->extra_positions);
       }  /* if */
 #endif /* GENERATE_SOURCE_SEQUENCE_LISTS */
     }  /* if */

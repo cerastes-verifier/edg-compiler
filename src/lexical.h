@@ -2962,6 +2962,22 @@ EXTERN_THREAD a_source_position
 			   token. */
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
 
+/* The positions of the tokens that get_token scans while a program asks for
+   them: the first, and the last two (tokens that are taken from a token cache
+   are not scanned).  For the preprocessing events (see macro.h). */
+typedef struct a_token_position_tracker {
+  a_source_position
+		first;
+  a_source_position
+		previous;
+  a_source_position
+		last;
+} a_token_position_tracker;
+
+EXTERN_THREAD a_token_position_tracker
+		*tracked_token_positions;
+			/* NULL when no positions are asked for. */
+
 EXTERN_THREAD int
 		kind_of_white_space_skipped;
 			/* Kind of white space skipped by the most recent

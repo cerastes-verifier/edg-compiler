@@ -114,7 +114,8 @@ told, in order, of every expansion of __COUNTER__ and every execution of a
 pragma operator (_Pragma and, where enabled, the Microsoft __pragma), each
 with its position and the macro invocations it stands in.  These operations
 change the state of the preprocessor for the rest of the translation unit.
-The macro EDG_PREPROCESSING_EVENTS lets a program test for this interface.
+The macro EDG_PREPROCESSING_EVENTS lets a program test for this interface; it
+is at least 2 where the events have the positions of a pragma operand.
 
 The chain of an event holds every macro invocation whose expansion can have
 contributed, removed or enabled the token of the event, or a token of the
@@ -124,10 +125,15 @@ and is not in its chain (see "What the events do not show" in ext_intf.rst).
 The invocations are in the order in which the front end began them, so the
 first one is the outermost.  See macro.c.
 
+The chain of a pragma operator also holds every macro invocation made while
+its operand was scanned, so it covers the macros that the tokens of the
+operand came through, and the event carries the positions of the "(", of the
+operand and of the ")".
+
 A later change can add kinds of events: a program that reads the list must
 treat a kind that it does not know as an error.
 */
-#define EDG_PREPROCESSING_EVENTS 1
+#define EDG_PREPROCESSING_EVENTS 2
 
 typedef enum a_preprocessing_event_kind {
   ppek_counter_expansion,
@@ -166,6 +172,27 @@ typedef struct a_preprocessing_event {
   a_source_position
 		position;
 			/* The position of __COUNTER__ or of the operator. */
+  /* For ppek_pragma_operator and ppek_microsoft_pragma_operator only: the
+     positions of the tokens of the operand.  A position is the null position
+     for the other kinds, and where the front end did not scan the token (a
+     badly formed operator).  Where FULLY_RESOLVED_MACRO_POSITIONS is TRUE,
+     seq and column of the position of a token out of a macro expansion are
+     those of the outermost invocation, and orig_seq and orig_column those of
+     the token's own text. */
+  a_source_position
+		lparen_position;
+			/* The "(". */
+  a_source_position
+		operand_position;
+			/* The first token of the operand: the string literal
+			   of _Pragma. */
+  a_source_position
+		operand_end_position;
+			/* The last token of the operand: the same as
+			   operand_position for _Pragma. */
+  a_source_position
+		rparen_position;
+			/* The ")". */
   sizeof_t	n_invocations;
   a_preprocessing_macro_invocation
 		*invocations;

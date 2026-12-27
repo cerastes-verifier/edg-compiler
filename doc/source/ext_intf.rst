@@ -5861,7 +5861,8 @@ program that embeds the front end can ask for a list of them: a program that
 reads the source with a macro defined differently than another compiler does
 must know where they happen.  The interface is declared in ``macro.h``, which
 defines the macro ``EDG_PREPROCESSING_EVENTS`` so that a program can test for
-it:
+it (its value is at least 2 where the events have the positions of a pragma
+operand):
 
 .. code:: c++
 
@@ -5900,11 +5901,32 @@ scanned again.
 Each event has the chain of macro invocations it stands in, outermost first:
 for each, the name of the macro, the position of the name where it was invoked
 and the position of the macro's definition (the null position for a macro of
-the command line or predefined by the front end).  The rule of the chain:
+the command line or predefined by the front end).  An entry has the position
+of the macro's name only: where a file ends inside the arguments of an
+invocation and another file goes on with them, nothing in the event shows the
+second file.  The rule of the chain:
 
    *Every macro invocation whose expansion can have contributed, removed or
    enabled the token of the event, or a token of the text that led to it, is in
    the chain.  It can hold more.*
+
+A pragma operator is recognized before its operand is read, so its chain is
+collected after the operand and also holds every invocation made while the
+operand was scanned: one that supplies the ``(``, the string literal or the
+``)``, one that removes or adds tokens of the operand, and one that is
+expanded while the pragma itself is read (a pragma whose arguments are macro
+expanded).  The operator is not in its own chain.
+
+The event of a pragma operator also has the positions of the tokens of its
+operand: ``lparen_position``, ``operand_position`` and
+``operand_end_position`` (the first and last tokens of the operand, both the
+string literal for ``_Pragma``) and ``rparen_position``.  A position is the null
+position where the front end did not scan the token.  With
+``FULLY_RESOLVED_MACRO_POSITIONS`` the ``seq`` and ``column`` of the position of
+a token out of a macro expansion are those of the outermost invocation and
+``orig_seq`` and ``orig_column`` those of the token's own text.  The tokens of a
+``__pragma`` operand between the first and the last have no position in the
+event.
 
 The rule has one exception: a macro whose expansion separates the name of a
 function-like macro from its ``(`` can decide whether an event happens and is
@@ -5996,7 +6018,11 @@ preprocessings to agree has to refuse such a macro in those places itself.
 
 The test builds (``INCLUDE_EDG_TEST_ATTRIBUTES``) have an option,
 ``--list_preprocessing_events``, that requests the events and lists them on the
-error output at the end of the translation unit.
+error output at the end of the translation unit.  For a pragma operator it
+lists the positions of the operand's tokens too.  Where the front end is built
+with ``FULLY_RESOLVED_MACRO_POSITIONS``, the position of a token out of a macro
+expansion is followed by ``written at`` and that of its own text; without it
+the text's own position is not known and ``written at`` never appears.
 
 Constant Origins
 ================

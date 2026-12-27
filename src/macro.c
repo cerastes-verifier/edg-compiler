@@ -200,6 +200,12 @@ node of the modification that holds the token and from the current argument
 node, plus, for each node reached through a lexical parent (or holding the
 token), its range.
 
+The operand of a pragma operator is scanned after the operator is recognized,
+so the chain of its event is collected after the operand, and every node made
+while the operand was scanned is in it (the operator's own node is not): an
+invocation that supplies the "(", the string or the ")", or that removes or
+adds tokens of the operand, or that is expanded while the pragma is read.
+
 The nodes are not needed after the outermost invocation that made them: they
 are discarded when the next macro name is found in the source line itself and
 no invocation is in progress.  A modification that still refers to a discarded
@@ -1608,11 +1614,16 @@ Return a copy of string in the file-scope IL memory.
 
 static void collect_event_chain(a_preprocessing_event_ptr event,
                                 a_pp_invocation_id        lexical_parent,
-                                a_pp_invocation_id        argument_parent)
+                                a_pp_invocation_id        argument_parent,
+                                a_pp_invocation_id        first_operand_node,
+                                a_pp_invocation_id        operator_node)
 /*
 Give event its chain.  lexical_parent is the node of the text that holds the
 token of the event, and argument_parent the current argument node (see
-"Preprocessing events" above).
+"Preprocessing events" above).  For a pragma operator, first_operand_node is
+the ID that the first node made while its operand was scanned has, if one was
+made, and operator_node is the operator's own node, which is left out of the
+chain; both are 0 for other events.
 */
 {
   sizeof_t  i, n_invocations = 0;
@@ -1623,6 +1634,13 @@ token of the event, and argument_parent the current argument node (see
   }  /* for */
   mark_pp_invocation(lexical_parent, PPM_WITH_RANGE, &changed);
   mark_pp_invocation(argument_parent, PPM_IN_CHAIN, &changed);
+  if (first_operand_node != 0) {
+    a_pp_invocation_id id;
+    for (id = first_operand_node;
+         id < pp_invocations_base + pp_invocations_count; id++) {
+      mark_pp_invocation(id, PPM_IN_CHAIN, &changed);
+    }  /* for */
+  }  /* if */
   /* Parents have lower IDs than their nodes, so one descending pass finds
      all the parents; adding a range can reach more. */
   while (changed) {
@@ -1644,6 +1662,9 @@ token of the event, and argument_parent the current argument node (see
       }  /* if */
     }  /* for */
   }  /* while */
+  /* The nodes of the operand have the operator's node as an argument
+     parent. */
+  if (operator_node != 0) pp_invocation_node(operator_node)->mark = PPM_NONE;
   /* The entries are in the order of the nodes.  If the last chain is the
      beginning of this one (no node of it is left out, and no other node
      before its end is in this one), the two can share storage: an event has
@@ -1714,6 +1735,10 @@ Return NULL if the events are not being recorded.
   event->next = NULL;
   event->kind = kind;
   event->position = *position;
+  event->lparen_position = null_source_position;
+  event->operand_position = null_source_position;
+  event->operand_end_position = null_source_position;
+  event->rparen_position = null_source_position;
   event->n_invocations = 0;
   event->invocations = NULL;
   event->attribute_family = (an_attribute_family)af_std;
@@ -1767,7 +1792,8 @@ chain (see collect_event_chain).  Call only when events are recorded.
 */
 {
   collect_event_chain(record_preprocessing_event(kind, position),
-                      lexical_parent, argument_parent);
+                      lexical_parent, argument_parent,
+                      /*first_operand_node=*/0, /*operator_node=*/0);
 }  /* record_operation_event */
 
 
@@ -1821,6 +1847,27 @@ the primary source file, to the error output.
 }  /* list_position */
 
 
+static void list_token_position(a_source_position_ptr position)
+/*
+List the position of a token of the operand of a pragma operator: the position
+and, for a token out of a macro expansion, that of the token's own text.
+*/
+{
+  list_position(position);
+#if FULLY_RESOLVED_MACRO_POSITIONS
+  if (position->seq != 0 &&
+      (position->orig_seq != position->seq ||
+       position->orig_column != position->column)) {
+    a_source_position origin = *position;
+    origin.seq = position->orig_seq;
+    origin.column = position->orig_column;
+    fprintf(f_error, " written at ");
+    list_position(&origin);
+  }  /* if */
+#endif /* FULLY_RESOLVED_MACRO_POSITIONS */
+}  /* list_token_position */
+
+
 void list_preprocessing_events(void)
 /*
 List the preprocessing events of the translation unit on the error output,
@@ -1864,6 +1911,21 @@ one line each (the option --list_preprocessing_events).
     }  /* switch */
     fprintf(f_error, "preprocessing event: %s at ", what);
     list_position(&event->position);
+    if (event->kind != ppek_counter_expansion) {
+      fprintf(f_error, ", lparen ");
+      list_token_position(&event->lparen_position);
+      if (event->kind == ppek_pragma_operator) {
+        fprintf(f_error, ", string ");
+        list_token_position(&event->operand_position);
+      } else {
+        fprintf(f_error, ", tokens ");
+        list_token_position(&event->operand_position);
+        fprintf(f_error, " to ");
+        list_token_position(&event->operand_end_position);
+      }  /* if */
+      fprintf(f_error, ", rparen ");
+      list_token_position(&event->rparen_position);
+    }  /* if */
     fprintf(f_error, " in [");
     for (i = 0; i < event->n_invocations; i++) {
       a_preprocessing_macro_invocation *entry = &event->invocations[i];
@@ -3352,7 +3414,8 @@ through *pragma_descr can be NULL.
 
 static void scan_pragma_operator(
 		a_boolean			*got_proper_closing_token,
-		a_pragma_kind_description_ptr	*pragma_descr)
+		a_pragma_kind_description_ptr	*pragma_descr,
+		a_preprocessing_event_ptr	event)
 /*
 Process a C99-style _Pragma operator.  The current token is the _Pragma
 identifier token.  The form of a _Pragma invocation is:
@@ -3365,7 +3428,8 @@ by pragma arguments.
 If the pragma operator is badly formed and we don't successfully find its
 end, got_proper_closing_token is set to FALSE, otherwise it is unchanged.
 Information about the pragma that was found is returned in *pragma_descr.
-Note that the value returned through *pragma_descr can be NULL.
+Note that the value returned through *pragma_descr can be NULL.  If event is
+not NULL, it is given the positions of the tokens of the operand.
 */
 {
   a_boolean		save_fetch_pp_tokens = fetch_pp_tokens;
@@ -3384,11 +3448,19 @@ Note that the value returned through *pragma_descr can be NULL.
   if (curr_token != tok_lparen) {
     pos_error(ec_exp_lparen, &error_position);
     err = TRUE;
-  } else if (get_token() != tok_string_literal) {
-    pos_error(ec_exp_string_literal, &error_position);
-    err = TRUE;
   } else {
+    if (event != NULL) event->lparen_position = pos_curr_token;
+    if (get_token() != tok_string_literal) {
+      pos_error(ec_exp_string_literal, &error_position);
+      err = TRUE;
+    }  /* if */
+  }  /* if */
+  if (!err) {
     a_macro_arg_ptr	map;
+    if (event != NULL) {
+      event->operand_position = pos_curr_token;
+      event->operand_end_position = pos_curr_token;
+    }  /* if */
     /* We've scanned a string literal.  Make a copy of the string
        literal replacing \" with " and \\ with \. */
     map = copy_pragma_string();
@@ -3406,6 +3478,7 @@ Note that the value returned through *pragma_descr can be NULL.
     (void)get_token();
     if (curr_token == tok_rparen) {
       found_end_of_operator = TRUE;
+      if (event != NULL) event->rparen_position = pos_curr_token;
     } else {
       pos_error(ec_exp_rparen, &error_position);
       curr_char_loc = start_of_curr_token;
@@ -3456,7 +3529,8 @@ Note that the value returned through *pragma_descr can be NULL.
 
 static void scan_microsoft_pragma_operator(
 		a_boolean			*got_proper_closing_token,
-		a_pragma_kind_description_ptr	*pragma_descr)
+		a_pragma_kind_description_ptr	*pragma_descr,
+		a_preprocessing_event_ptr	event)
 /*
 Process a Microsoft __pragma operator.  The current token is the
 __pragma identifier token.  The form of a __pragma invocation is:
@@ -3469,7 +3543,8 @@ followed by pragma arguments.
 If the pragma operator is badly formed and we don't successfully find its
 end, got_proper_closing_token is set to FALSE, otherwise it is unchanged.
 Information about the pragma that was found is returned in *pragma_descr.
-Note that the value returned through *pragma_descr can be NULL.
+Note that the value returned through *pragma_descr can be NULL.  If event is
+not NULL, it is given the positions of the tokens of the operand.
 */
 {
   a_boolean		save_fetch_pp_tokens = fetch_pp_tokens;
@@ -3488,11 +3563,31 @@ Note that the value returned through *pragma_descr can be NULL.
   if (curr_token != tok_lparen) {
     pos_error(ec_exp_lparen, &error_position);
   } else {
+    a_token_position_tracker	operand_tokens;
+    if (event != NULL) {
+      /* The routines that read the operand differ by the kind of pragma, so
+         the tokens are tracked where they are scanned. */
+      event->lparen_position = pos_curr_token;
+      operand_tokens.first = null_source_position;
+      operand_tokens.previous = null_source_position;
+      operand_tokens.last = null_source_position;
+      tracked_token_positions = &operand_tokens;
+    }  /* if */
     /* Scan the tokens of the pragma and create the pragma entry. */
     process_microsoft_pragma_operator(&start_of_dir_position, pragma_descr);
+    tracked_token_positions = NULL;
     /* Check for the closing parenthesis. */
     if (curr_token == tok_rparen) {
       found_end_of_operator = TRUE;
+      if (event != NULL) {
+        /* The last token scanned was the ")", so the one before it (none for
+           an empty operand) ended the operand. */
+        event->rparen_position = pos_curr_token;
+        if (operand_tokens.previous.seq != 0) {
+          event->operand_position = operand_tokens.first;
+          event->operand_end_position = operand_tokens.previous;
+        }  /* if */
+      }  /* if */
     } else {
       pos_error(ec_exp_rparen, &error_position);
       curr_char_loc = start_of_curr_token;
@@ -6920,14 +7015,24 @@ make_inert_macro:
           *rescan = FALSE;
         } else {
           a_pragma_kind_description_ptr	pkdp;
+          a_preprocessing_event_ptr	event = NULL;
+          a_pp_invocation_id		first_operand_node = 0;
           is_macro_call = FALSE;
           delete_source_from_loc = NULL;
           if (record_events) {
-            record_operation_event(ppek_pragma_operator, &start_pos,
-                                   lexical_pp_invocation,
-                                   saved_pp_argument_invocation);
+            /* The event keeps its place in the order of the events (the
+               operand can raise further ones), and its chain is collected
+               after the operand. */
+            event = record_preprocessing_event(ppek_pragma_operator,
+                                               &start_pos);
+            first_operand_node = pp_invocations_base + pp_invocations_count;
           }  /* if */
-          scan_pragma_operator(&got_proper_closing_token, &pkdp);
+          scan_pragma_operator(&got_proper_closing_token, &pkdp, event);
+          if (record_events) {
+            collect_event_chain(event, lexical_pp_invocation,
+                                saved_pp_argument_invocation,
+                                first_operand_node, this_pp_invocation);
+          }  /* if */
           pragma_operator_seen = TRUE;
           rescan_loc = curr_char_loc;
         }  /* if */
@@ -6944,14 +7049,22 @@ make_inert_macro:
           *rescan = FALSE;
         } else {
           a_pragma_kind_description_ptr	pkdp;
+          a_preprocessing_event_ptr	event = NULL;
+          a_pp_invocation_id		first_operand_node = 0;
           is_macro_call = FALSE;
           delete_source_from_loc = NULL;
           if (record_events) {
-            record_operation_event(ppek_microsoft_pragma_operator,
-                                   &start_pos, lexical_pp_invocation,
-                                   saved_pp_argument_invocation);
+            event = record_preprocessing_event(ppek_microsoft_pragma_operator,
+                                               &start_pos);
+            first_operand_node = pp_invocations_base + pp_invocations_count;
           }  /* if */
-          scan_microsoft_pragma_operator(&got_proper_closing_token, &pkdp);
+          scan_microsoft_pragma_operator(&got_proper_closing_token, &pkdp,
+                                         event);
+          if (record_events) {
+            collect_event_chain(event, lexical_pp_invocation,
+                                saved_pp_argument_invocation,
+                                first_operand_node, this_pp_invocation);
+          }  /* if */
           pragma_operator_seen = TRUE;
           rescan_loc = curr_char_loc;
         }  /* if */
@@ -13574,6 +13687,7 @@ after this function.
   counter_macro_symbol = NULL;
   counter_macro_number = 0;
   preprocessing_event_list_head = NULL;
+  tracked_token_positions = NULL;
   preprocessing_event_list_tail = NULL;
   discard_pp_invocations();
   pp_argument_invocation = 0;

@@ -1,0 +1,15 @@
+[GH #?]
+The preprocessing event of a pragma operator covers its operand
+
+The event of _Pragma or __pragma was recorded before the operand was read, so
+a macro that supplied the "(", the string literal or the ")" was in no chain,
+and the positions of these tokens were not recorded:
+
+  #define STRINGIZE(x) #x
+  _Pragma(STRINGIZE(push_macro("N")))   // The chain was empty.
+
+The chain is now collected after the operand and holds every macro invocation
+made while it was scanned.  The event has the positions of the "(", of the
+first and last tokens of the operand and of the ")" (lparen_position,
+operand_position, operand_end_position and rparen_position), and
+--list_preprocessing_events lists them.  EDG_PREPROCESSING_EVENTS is now 2.

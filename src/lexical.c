@@ -18890,6 +18890,13 @@ end_of_token_scan_b:;
   }  /* if */
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
 return_from_token_scan:
+  if (tracked_token_positions != NULL && !gotten_from_cache) {
+    if (tracked_token_positions->first.seq == 0) {
+      tracked_token_positions->first = pos_curr_token;
+    }  /* if */
+    tracked_token_positions->previous = tracked_token_positions->last;
+    tracked_token_positions->last = pos_curr_token;
+  }  /* if */
   if (start_of_curr_token != NULL) {
     if (ctoken != tok_error) {
       /* To avoid redundant and spurious errors, only check concatenations

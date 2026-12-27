@@ -2970,6 +2970,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -4430,6 +4431,7 @@ type:                    file-scope type@XXXXXXXX: E
 explicit_cast_applied:   TRUE
 explicit_braces_on_aggregate:
                          TRUE
+origin:                  cno_empty_initializer
 kind:                    ck_aggregate
 first_constant:          NULL
 last_constant:           NULL
@@ -4478,6 +4480,7 @@ end_position.column:     11
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -4600,6 +4603,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: double
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_float
 float_value:             (1.0)
 
@@ -4765,6 +4769,7 @@ end_position.seq:        32
 end_position.column:     17
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 

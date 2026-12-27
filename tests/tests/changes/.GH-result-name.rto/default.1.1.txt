@@ -376,6 +376,7 @@ implicit_cast:           TRUE
 null_pointer_constant_ruled_out:
                          TRUE
 nullptr_keyword:         TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -5659,6 +5660,7 @@ end_position.seq:        35
 end_position.column:     74
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -5911,6 +5913,7 @@ end_position.seq:        45
 end_position.column:     29
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: long long
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1LL
 
@@ -6357,6 +6360,7 @@ end_position.seq:        55
 end_position.column:     31
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -6479,6 +6483,7 @@ end_position.seq:        55
 end_position.column:     66
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -6552,6 +6557,7 @@ end_position.seq:        55
 end_position.column:     82
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 

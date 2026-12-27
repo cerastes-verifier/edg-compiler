@@ -1,0 +1,99 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c++20 --gnu_version=150000 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#2
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#3
+type:                    file-scope type#2: const char [14]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "message_first"
+
+file-scope constant#4
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#1
+kind:                    ck_address
+
+file-scope constant#5
+type:                    file-scope type#2: const char [14]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "literal_first"
+
+file-scope constant#6
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#2
+kind:                    ck_address
+
+file-scope constant#7
+type:                    file-scope type#4: const char [17]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "deprecated_first"
+
+file-scope constant#8
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#3
+kind:                    ck_address
+
+file-scope constant#9
+type:                    file-scope type#5: const char [22]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lit_before_deprecated"
+
+file-scope constant#10
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#4
+kind:                    ck_address
+
+file-scope constant#11
+type:                    file-scope type#2: const char [14]
+kind:                    ck_string
+value:                   "section_first"
+
+file-scope constant#12
+type:                    file-scope type#2: const char [14]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "section_first"
+
+file-scope constant#13
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#5
+kind:                    ck_address
+
+file-scope constant#14
+type:                    file-scope type#6: const char [21]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lit_before_nodiscard"
+
+file-scope constant#15
+type:                    file-scope type#3: const char *
+expr:                    file-scope expr-node#6
+kind:                    ck_address
+
+file-scope constant#16
+type:                    file-scope type#4: const char [17]
+kind:                    ck_string
+value:                   "deprecated_first"
+
+file-scope constant#17
+type:                    file-scope type#5: const char [22]
+kind:                    ck_string
+value:                   "lit_before_deprecated"
+
+file-scope constant#18
+type:                    file-scope type#6: const char [21]
+kind:                    ck_string
+value:                   "lit_before_nodiscard"
+

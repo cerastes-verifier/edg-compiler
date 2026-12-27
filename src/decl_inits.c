@@ -786,6 +786,7 @@ System::ValueType base is not a value-initialized constant).
       !has_nontrivial_destructor(class_symbol_supp(symbol_for(utp)))) {
     con = local_constant();
     if (make_value_initialized_constant(dest_type, con)) {
+      record_empty_initializer_origin(con);
       con->explicit_cast_applied = TRUE;
       con->explicit_parentheses_on_aggregate = TRUE;
       *init_con = move_local_constant_to_il(&con);
@@ -1820,6 +1821,7 @@ size.
                                                p_excess)) {
       if (!is->check_validity_only) {
         *result = alloc_unshared_constant(string_constant);
+        check_operand_constant_origin(operand_of_arg_list_elem(icp), *result);
         (*result)->source_corresp.decl_position = *init_component_pos(icp);
 #if EXTRA_SOURCE_POSITIONS_IN_IL
         if (!is_designator_component(icp)) {
@@ -2314,6 +2316,48 @@ could be a template-dependent value or an error).
 }  /* aggr_init_array_designator */
 
 
+static a_boolean aggregate_has_no_members(a_constant_ptr  con)
+/*
+Return TRUE if the aggregate constant con has no members other than the
+aggregates of base classes that have none themselves.
+*/
+{
+  a_constant_ptr  elem;
+  a_boolean       result = TRUE;
+
+  for (elem = con->variant.aggregate.first_constant;
+       elem != NULL && result;
+       elem = elem->next) {
+    result = elem->constant_for_base_class &&
+             constant_is(elem, ck_aggregate) &&
+             aggregate_has_no_members(elem);
+  }  /* for */
+  return result;
+}  /* aggregate_has_no_members */
+
+
+static void record_written_list_origin(a_constant_ptr  con,
+                                       an_init_state   *is,
+                                       a_boolean       written_empty)
+/*
+con is the aggregate constant that a braced list (or a part of one whose
+braces were elided) has just been used to make: record the origin of it.  An
+aggregate with members is the list that was written; an aggregate without
+members that "{}" (written_empty) makes holds no value; a list in parentheses
+is not recorded.
+*/
+{
+  if (con != NULL && constant_is(con, ck_aggregate) &&
+      !(is->paren_as_aggregate_init && !is->non_top_level_aggregate)) {
+    if (!aggregate_has_no_members(con)) {
+      con->origin = cno_literal;
+    } else if (written_empty) {
+      record_empty_initializer_origin(con);
+    }  /* if */
+  }  /* if */
+}  /* record_written_list_origin */
+
+
 static void aggr_init_array(an_init_component_ptr  *p_icp,
                             a_type_ptr             *p_array_type,
                             an_init_state          *is,
@@ -2350,7 +2394,7 @@ for this array initialization).  *is describes the initialization as a whole.
     a_type_ptr     etype = atype->variant.array.element_type;
     a_boolean      no_bound = FALSE, braced = is_braced_init_component(icp),
                    zero_sized_element = FALSE, incomplete_array = FALSE,
-                   exploded_string_literal = FALSE;
+                   exploded_string_literal = FALSE, written_empty = FALSE;
     a_boolean      saved_pack_expansion_handled = FALSE;
     if (is->check_validity_only) {
       *init_con = NULL;
@@ -2376,6 +2420,7 @@ for this array initialization).  *is describes the initialization as a whole.
       diag_pos = &icp->variant.braced.end_pos;
       /* Unwrap the braced list for the processing that follows. */
       icp = icp->variant.braced.list;
+      written_empty = icp == NULL;
       if (icp == NULL && C_mode() && !empty_c_initializer_allowed) {
         /* Empty initializer lists are permitted only in the C modes that
            offer them. */
@@ -2603,6 +2648,7 @@ for this array initialization).  *is describes the initialization as a whole.
       check_assertion_or_expect_error(is->non_top_level_aggregate || C_mode());
       *p_icp = icp;
     }  /* if */
+    record_written_list_origin(*init_con, is, written_empty);
   }  /* if */
 }  /* aggr_init_array */
 
@@ -2892,6 +2938,7 @@ members up to end_field, but not including end_field, should be initialized.
             init_con->partial_aggr_value = TRUE;
             init_con->is_partially_initialized = TRUE;
           }  /* if */
+          record_empty_initializer_origin(init_con);
         }  /* if */
       }  /* if */
       if (!is->check_validity_only) {
@@ -3026,6 +3073,8 @@ members up to end_field, but not including end_field, should be initialized.
               init_con->is_partially_initialized = TRUE;
             }  /* if */
           }  /* if */
+          /* Nothing was written for this member. */
+          record_empty_initializer_origin(init_con);
         }  /* if */
         /* Add the constant entry to the list of constants. */
         init_con->implicit_aggr_element = TRUE;
@@ -3778,7 +3827,8 @@ issued if no more specific position is available.
   } else {
     a_field_ptr  fp = class_type->variant.class_struct_union.field_list;
     a_boolean    braced = is_braced_init_component(icp),
-                 saved_pack_expansion_handled = FALSE;
+                 saved_pack_expansion_handled = FALSE,
+                 written_empty = FALSE;
     a_type_ptr   saved_class_to_look_in = is->class_to_look_in;
     a_base_class_ptr
                  bcp = NULL;
@@ -3821,6 +3871,7 @@ issued if no more specific position is available.
       diag_pos = &icp->variant.braced.end_pos;
       /* Unwrap the braced list for the processing that follows. */
       icp = icp->variant.braced.list;
+      written_empty = icp == NULL;
       top_icp = icp;
       if (icp == NULL && C_mode() && !empty_c_initializer_allowed) {
         /* Empty initializer lists are permitted only in the C modes that
@@ -3900,6 +3951,7 @@ issued if no more specific position is available.
       aggr_init_class_remainder_if_needed(*init_con, class_type, fp, bcp, is,
                                           diag_pos, NULL);
     }  /* if */
+    record_written_list_origin(*init_con, is, written_empty);
     if (braced) {
       /* The caller should move on to the component that follows the braced
          list (if any). */
@@ -7249,6 +7301,8 @@ FALSE is returned) for non-class objects.
                earlier. */
             expect_error();
             set_error_constant(cp);
+          } else {
+            record_empty_initializer_origin(cp);
           }  /* if */
           if (static_lifetime) {
             /* Since *cp describes the result of a call to the trivial (and

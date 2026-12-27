@@ -1,0 +1,88 @@
+fe_only -DTEST_NUMBER=2 --il_display --no_il_lowering --c++20 --clang_version=210108 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: T#(1,2)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#2
+  name:                  file-scope id-name#2: "K"
+type:                    file-scope type#2: U#(0,1)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#3
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#3: T#(1,2)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#4
+  name:                  file-scope id-name#2: "K"
+type:                    file-scope type#4: U#(0,1)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#5
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#6
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#7
+type:                    file-scope type#6: const char [14]
+kind:                    ck_string
+value:                   "literal_first"
+
+file-scope constant#8
+type:                    file-scope type#7: const char *
+expr:                    file-scope expr-node#1
+kind:                    ck_address
+
+file-scope constant#9
+type:                    file-scope type#8: const char [15]
+kind:                    ck_string
+value:                   "computed_first"
+
+file-scope constant#10
+type:                    file-scope type#7: const char *
+expr:                    file-scope expr-node#2
+kind:                    ck_address
+
+file-scope constant#11
+type:                    file-scope type#7: const char *
+expr:                    file-scope expr-node#3
+kind:                    ck_address
+
+file-scope constant#12
+type:                    file-scope type#9: const char [13]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "two_literals"
+
+file-scope constant#13
+type:                    file-scope type#7: const char *
+expr:                    file-scope expr-node#4
+kind:                    ck_address
+
+file-scope constant#14
+type:                    file-scope type#7: const char *
+expr:                    file-scope expr-node#5
+kind:                    ck_address
+
+func-scope constant#1
+type:                    file-scope type#7: const char *
+expr:                    func-scope expr-node#1
+kind:                    ck_address
+
+func-scope constant#2
+type:                    file-scope type#7: const char *
+expr:                    func-scope expr-node#2
+kind:                    ck_address
+

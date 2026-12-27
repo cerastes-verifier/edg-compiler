@@ -1,0 +1,24 @@
+//allowed_words: cno
+[GH #?]
+A constant records that its value was written
+
+The front end folds constant expressions, and a value it computed can look in
+the IL exactly like a literal: a literal has no expression.  The IL now says
+where the value of a constant is known to come from, in the new field "origin"
+of a_constant (the macro EDG_CONSTANT_ORIGIN is defined by a front end that
+has it):
+
+  int a = 5;            // cno_literal
+  int b = {};           // cno_empty_initializer
+  enum E { A = 1 };
+  E c = A;              // cno_enumerator
+  int d = +5;           // cno_unknown: the value of an operation
+
+Nothing is recorded for a value that the front end computed, converted in a way
+that changes it, or copied through a construct that selects it, and a constant
+with an expression never has an origin.  Identical strings are still one
+object: a shared string that stands for strings of different origins has none.
+The message of a static_assert and the strings of an attribute are not shared
+with the strings of the program.
+--il_display prints the field.
+External Interface, "Constant Origins".

@@ -196,6 +196,7 @@ end_position.seq:        15
 end_position.column:     12
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           10
 

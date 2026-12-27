@@ -1,0 +1,61 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c23 --gnu_version=150000 Test_name.c
+file-scope constant#1
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7401
+
+file-scope constant#2
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7402
+
+file-scope constant#3
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7300
+
+file-scope constant#4
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           8
+
+file-scope constant#5
+type:                    file-scope type#1: int
+expr:                    file-scope expr-node#1
+kind:                    ck_integer
+integer_value:           7308
+
+file-scope constant#6
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7300
+
+file-scope constant#7
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9
+
+file-scope constant#8
+type:                    file-scope type#1: int
+expr:                    file-scope expr-node#2
+kind:                    ck_integer
+integer_value:           7309
+
+file-scope constant#9
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7403
+
+file-scope constant#10
+type:                    file-scope type#1: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           7404
+

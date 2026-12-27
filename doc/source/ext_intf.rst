@@ -5998,6 +5998,116 @@ The test builds (``INCLUDE_EDG_TEST_ATTRIBUTES``) have an option,
 ``--list_preprocessing_events``, that requests the events and lists them on the
 error output at the end of the translation unit.
 
+Constant Origins
+================
+
+The front end folds a constant expression to a value.  Usually the constant
+keeps the expression behind the value (``a_constant::expr``, or a reference to
+it from the scope), and where it does not, the value looks in the IL like a
+written literal: a literal has no expression.  The field ``origin`` of
+``a_constant`` says where the value is known to come from, so that a program
+that reads the IL can accept a constant by a positive sign instead of by what
+is missing.  It is declared with the macro ``EDG_CONSTANT_ORIGIN``, and
+``--il_display`` prints it when it is not ``cno_unknown``.
+
+``cno_unknown``
+   Nothing is recorded: the value may have been computed.  Every routine that
+   makes or changes a value leaves this (``clear_constant`` and
+   ``set_constant_kind`` set it).
+
+``cno_literal``
+   The value of one literal token (an integer, character, floating or boolean
+   literal, ``nullptr`` or ``__null``), or of string literal tokens that the
+   language joins (``__FILE__``, ``__DATE__`` and the like among them; a
+   string that is cut to the length of the array that it initializes is still
+   this), in its own type or in the one that an implicit conversion gives that
+   keeps the value (an integer or character literal converted to an integer
+   type that is not an enumeration or bool, the sign included; the literal
+   value of an enumerator of an enumeration with a fixed underlying type), with
+   nothing applied to it but parentheses or the braces of an initializer.  The
+   string that a literal operator's call gets as its argument is one (the
+   number that a numeric literal operator gets is not).
+
+   On an aggregate with members the value says that a braced list was written
+   for it, or for the default member initializers of its class: a member of a
+   class type that a list leaves out holds it, and so does an aggregate that a
+   cast or a functional cast of a class value hands on.  It says nothing of the
+   members, which record their own origins.  A list in parentheses is not
+   recorded.
+
+``cno_empty_initializer``
+   The zero of an initialization that writes no value (``{}``, ``int{}``,
+   ``E{}``, a member or element with no initializer of its own, the
+   ``return`` that is added to ``main``), and an aggregate without members (but
+   for the empty aggregates of its base classes) that such an initialization
+   makes.
+
+``cno_enumerator``
+   The copy of an enumerator's constant that a use of its name makes, with
+   nothing applied but parentheses.  The definition of an enumerator never has
+   this value, and a selection (``s.E``) is not a use of the name.
+
+The rules that go with the values:
+
+* A constant of the IL never holds both an expression (or a reference to one)
+  and a value other than ``cno_unknown``: a copy of a constant that has an
+  expression, the functions that put a constant into the IL, and every place
+  that takes an expression off a constant or adds one leave nothing recorded.
+* A copy of an operand's own constant made by a construct that selects or
+  converts it (unary ``+``, a cast, ``?:``, the comma, the GNU minimum and
+  maximum, ``_Generic``, ``__builtin_choose_expr``, ``__generic``,
+  ``__real``, a builtin that
+  returns an argument, a statement expression, ``__extension__``,
+  ``__builtin_addressof``, a read of a constant, of an element or of a member,
+  the value of a named constant, an enumerator made by incrementing or
+  truncating) has nothing recorded, and neither have the elements of an
+  aggregate that such a construct copies.
+* ``__generic`` (C) leaves no node and no other trace of its selection.  A
+  constant that it picks records no origin, but an argument that is not a
+  constant operand (a string, which decays, a compound literal or a variable)
+  is handed on as it stands, with whatever origins it records, and nothing in
+  the IL says that it was picked.  A reader of the IL that must see selections
+  has to refuse the keyword.
+* The strict comparison of constants that are to be shared includes the origin,
+  except for a string: identical strings are one object of the program,
+  whatever wrote them.  When a shared string stands for strings of different
+  origins (a literal and the value of ``__builtin_FILE_NAME()`` with the same
+  bytes, say, in whichever order), it has none.
+* The operand remembers the range at which its literal or enumerator name was
+  written (``an_operand::written_range``), which the parentheses that widen it
+  keep.  Where an operand's constant becomes a constant of the IL, the value
+  ``cno_literal`` or ``cno_enumerator`` is kept only if the operand still
+  stands at that range, start and end.  All four coordinates of a position
+  (``seq``, ``column``, ``orig_seq`` and ``orig_column``) are compared; the
+  last two are recorded only with ``FULLY_RESOLVED_MACRO_POSITIONS``.  This is
+  a net behind the rule above.  It does not see a construct whose first and
+  last tokens come from the same place of one macro's text, nor what is folded
+  on IL nodes, nor one that hands the operand on with its range unchanged; and
+  without ``FULLY_RESOLVED_MACRO_POSITIONS``, where every token of one macro
+  invocation has the same position, it sees no construct that lies within one
+  invocation.  It needs ``EXTRA_SOURCE_POSITIONS_IN_IL`` (without it nothing
+  is kept).
+* The field is not promised to survive the IL being written and read back, nor
+  the copies of a template instance: it can be lost there, but never gained.
+* A template instance has one constant for each of its arguments, made at the
+  first naming of the instance.  Its origin says nothing of a later naming
+  that writes the same value differently: after ``S<5> a;`` the type of
+  ``S<sizeof(int) + 1> b;`` names the same constant.
+
+The origin is recorded where the front end scans an expression or an
+initializer.  A constant that it makes elsewhere has none: the value of a
+preprocessing expression or of a pragma's or attribute's token as the lexer
+gives it, the message of a ``static_assert``, and a constant that a module or a
+token injection supplies.  The strings of a ``static_assert`` message, of an
+attribute and of a Microsoft attribute are not strings of the program, and they
+are not shared with the strings that are.  Where no backing expression is recorded (a template
+argument outside a template declaration, for instance), a value that was
+computed is ``cno_unknown`` as anywhere else, and only the origin says whether
+the value was written.
+
+Each place in the front end that sets the field reads what was written; a
+construct that is added later and copies a constant has to clear it.
+
 Pragmas
 =======
 

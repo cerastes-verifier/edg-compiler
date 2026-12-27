@@ -5634,6 +5634,7 @@ so its values are checked against the range [0, 1].
           constant->variant.integer_value =
                                    min_integer_value_of_kind[underlying_kind];
         }  /* if */
+        constant->origin = cno_unknown;
       } else {
         pos_ty_error(ec_enum_value_out_of_underlying_range, &error_position,
                      underlying_type);
@@ -5666,17 +5667,26 @@ so its values are checked against the range [0, 1].
           trim_integer_value_to_type(&constant->variant.integer_value,
                                      underlying_type);
         }  /* if */
+        constant->origin = cno_unknown;
       } else {
         pos_ty_error(ec_enum_value_out_of_underlying_range, &error_position,
                      underlying_type);
         *err = TRUE;
       }  /* if */
     } else {
-      a_boolean  did_not_fold = FALSE;
+      a_boolean       did_not_fold = FALSE;
+      a_constant_ptr  written = local_constant();
+      copy_constant(constant, written);
       type_change_constant(constant, underlying_type,
                            /*is_implicit_cast=*/TRUE,
                            /*maintain_expression=*/TRUE,
                            &did_not_fold, &error_position);
+      /* An integer or character literal that keeps its value in the fixed
+         underlying type is still as written. */
+      if (carries_literal_origin(written, constant)) {
+        constant->origin = cno_literal;
+      }  /* if */
+      release_local_constant(&written);
     }  /* if */
   }  /* if */
 }  /* check_enum_value_for_fixed_underlying_type */
@@ -5706,6 +5716,8 @@ integer type and adjust the associated integer values if needed.
       trunc_and_set_integer(&value, cp, /*check_overflow=*/FALSE,
                             /*saturate_on_overflow=*/FALSE,
                             (an_error_code*)NULL, (an_error_severity*)NULL);
+      /* The value is not the one that was written. */
+      cp->origin = cno_unknown;
     }  /* if */
   }  /* for */
 }  /* change_enum_constants_type */
@@ -6033,8 +6045,11 @@ is updated to reflect relevant positions of this definition.
          the constant expression (if any) has been scanned.  (C standard,
          3.1.2.1 and 3.5.2.2) */
       remove_stop_token(tok_assign);
-      /* Forget about expressions scanned in previous constants. */
-      constant->expr = NULL;
+      /* Forget about expressions scanned in previous constants, and about
+         what was written for their values: a value made from the previous one
+         is not written. */
+      drop_constant_expr(constant);
+      constant->origin = cno_unknown;
       /* See if "= constant-expression" follows. */
       if (curr_token == tok_assign) {
         (void)get_token();

@@ -1,0 +1,94 @@
+fe_only -DTEST_NUMBER=2 --il_display --no_il_lowering --c23 --clang_version=210108 Test_name.c
+file-scope constant#1
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#2: int
+kind:                    ck_integer
+integer_value:           254U
+
+file-scope constant#2
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#3: unsigned int
+kind:                    ck_integer
+integer_value:           253U
+
+file-scope constant#3
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#2: int
+kind:                    ck_integer
+integer_value:           44U
+
+file-scope constant#4
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#2: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           97U
+
+file-scope constant#5
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#4: double
+kind:                    ck_integer
+integer_value:           1U
+
+file-scope constant#6
+type:                    file-scope type#2: int
+orig_type:               file-scope type#3: unsigned int
+kind:                    ck_integer
+integer_value:           -4
+
+file-scope constant#7
+type:                    file-scope type#2: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           -3
+
+file-scope constant#8
+type:                    file-scope type#2: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           98
+
+file-scope constant#9
+type:                    file-scope type#5: bool
+orig_type:               file-scope type#2: int
+kind:                    ck_integer
+integer_value:           1U
+
+file-scope constant#10
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#2: int
+kind:                    ck_integer
+integer_value:           255U
+
+file-scope constant#11
+type:                    file-scope type#1: unsigned char
+orig_type:               file-scope type#3: unsigned int
+kind:                    ck_integer
+integer_value:           255U
+
+file-scope constant#12
+type:                    file-scope type#6: short
+orig_type:               file-scope type#3: unsigned int
+kind:                    ck_integer
+integer_value:           -1
+
+file-scope constant#13
+type:                    file-scope type#7: unsigned long long
+orig_type:               file-scope type#2: int
+kind:                    ck_integer
+integer_value:           18446744073709551615ULL
+
+file-scope constant#14
+type:                    file-scope type#8: long long
+orig_type:               file-scope type#3: unsigned int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           4294967295LL
+
+file-scope constant#15
+type:                    file-scope type#8: long long
+orig_type:               file-scope type#2: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           -1LL
+

@@ -1358,6 +1358,26 @@ Display the indicated constant entry.
   if (ptr->folded_statement_expression) {
     disp_boolean("folded_statement_expression", TRUE);
   }  /* if */
+  if (ptr->origin != cno_unknown) {
+    /* A constant of the IL never holds both an expression (or a reference to
+       one) and an origin (see a_constant_origin). */
+    check_assertion(ptr->expr == NULL && !ptr->local_expr_ref);
+    disp_name("origin");
+    switch (ptr->origin) {
+      case cno_literal:
+        (void)fprintf(f_display, "cno_literal\n");
+        break;
+      case cno_empty_initializer:
+        (void)fprintf(f_display, "cno_empty_initializer\n");
+        break;
+      case cno_enumerator:
+        (void)fprintf(f_display, "cno_enumerator\n");
+        break;
+      default:
+        (void)fprintf(f_display, "**BAD CONSTANT ORIGIN**\n");
+        break;
+    }  /* switch */
+  }  /* if */
   disp_name("kind");
   switch (ptr->kind) {
     case ck_error:

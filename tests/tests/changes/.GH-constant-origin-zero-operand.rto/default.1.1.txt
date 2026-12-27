@@ -1,0 +1,104 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c++20 --gnu_version=150000 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#2
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#3
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#2: auto
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#4
+type:                    file-scope type#3: Z0
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#5
+type:                    file-scope type#4: Z1
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#6
+type:                    file-scope type#5: Z2
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#7
+type:                    file-scope type#6: Z3
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#8
+type:                    file-scope type#7: Z4
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#9
+type:                    file-scope type#8: Z5
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#10
+type:                    file-scope type#9: Z6
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#11
+type:                    file-scope type#10: long
+kind:                    ck_integer
+integer_value:           0L
+
+file-scope constant#12
+type:                    file-scope type#11: char
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#13
+type:                    file-scope type#12: float
+kind:                    ck_float
+float_value:             (0.0F)
+
+file-scope constant#14
+type:                    file-scope type#13: unsigned int
+kind:                    ck_integer
+integer_value:           0U
+
+file-scope constant#15
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#14: int
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#16
+type:                    file-scope type#14: int
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#17
+type:                    file-scope type#15: Z11
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#18
+type:                    file-scope type#16: bool
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           1
+
+func-scope constant#1
+type:                    file-scope type#15: Z11
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+

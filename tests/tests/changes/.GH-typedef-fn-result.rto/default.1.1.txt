@@ -470,6 +470,7 @@ end_position.column:     50
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: unsigned int
 non_arithmetic:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0U
 
@@ -1697,6 +1698,7 @@ end_position.column:     42
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -1810,6 +1812,7 @@ end_position.seq:        32
 end_position.column:     74
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           9
 

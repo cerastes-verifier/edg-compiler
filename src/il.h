@@ -2208,6 +2208,19 @@ extern a_scope_ptr new_function_scope(a_scope_number           scope_number,
 
 extern a_subobject_path_ptr copy_subobject_path(a_subobject_path_ptr  path);
 
+extern void clear_origin_of_explained_constant(a_constant *cp);
+
+extern void drop_constant_expr(a_constant *cp);
+
+extern void forget_constant_origin(a_constant *cp);
+
+extern void record_empty_initializer_origin(a_constant *cp);
+
+extern a_boolean carries_literal_origin(a_constant *from,
+                                        a_constant *to);
+
+extern void forget_origin_of_constant_copy(a_constant *cp);
+
 extern void copy_constant(const a_constant *from,
                           a_constant       *to);
 

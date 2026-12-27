@@ -60,6 +60,8 @@ an_init_component_ptr scan_init_component_with_potential_pack_expansion(
                                          a_boolean          parenthesized,
                                          a_boolean          *expr_not_present);
 static void process_boolean_controlling_expression(an_operand *result);
+static void set_trapped_paren_position(an_operand        *operand,
+                                       a_source_position *lparen_position);
 static void scan_compound_literal(a_type_ptr               *p_literal_type,
                                   a_source_position        *start_position,
                                   a_source_position        *type_position,
@@ -5579,6 +5581,7 @@ operand (with node as the backing expression) if needed.
              expression representation as a backing expression. */
           copy_operand(&operand, result);
           result->variant.constant.expr = node;
+          forget_constant_origin(&result->variant.constant);
         }  /* if */
       }  /* if */
       node->type = operand.type;
@@ -5652,6 +5655,10 @@ Only available in C mode.
     make_error_operand(result);
   } else {
     force_operand_to_constant_if_possible(result);
+    /* What is selected is not as written. */
+    if (is_constant_operand(result)) {
+      forget_constant_origin(&result->variant.constant);
+    }  /* if */
   }  /* if */
 }  /* scan_and_process_builtin_choose_expr_args */
 
@@ -11811,6 +11818,8 @@ treat_as_static_member:
         case sk_constant:
           /* Member constant (e.g., an enumerator). */
           make_sym_constant_operand(member_sym, result);
+          /* A selection ("s.E") is not the use of the name alone. */
+          forget_constant_origin(&result->variant.constant);
           set_operand_id_details_from_locator(result, &locator);
           result->position = member_position;
 #if EXTRA_SOURCE_POSITIONS_IN_IL
@@ -15186,7 +15195,7 @@ scanned sizeof or __datasizeof expression, and return the result in *result
         /* When scanning the expression with a trapped left parenthesis, the
            position returned in the operand indicates the token following
            the left parenthesis, which is wrong.  Correct it. */
-        copy_source_position(lparen_position, operand.position);
+        set_trapped_paren_position(&operand, &lparen_position);
       }  /* if */
 #if EXTRA_SOURCE_POSITIONS_IN_IL
       end_position = operand.end_position;
@@ -15667,7 +15676,7 @@ standard headers (e.g., to implement <stdarg.h>).
         /* When scanning the expression with a trapped left parenthesis, the
            position returned in the operand indicates the token following
            the left parenthesis, which is wrong.  Correct it. */
-        copy_source_position(lparen_position, operand.position);
+        set_trapped_paren_position(&operand, &lparen_position);
       }  /* if */
 #if EXTRA_SOURCE_POSITIONS_IN_IL
       end_position = operand.end_position;
@@ -16109,6 +16118,10 @@ previously-scanned __builtin_addressof expression, and return the result in
         result->type = result->variant.constant.type;
       }  /* if */
       release_local_constant(&addressof_constant);
+    }  /* if */
+    /* What "__builtin_addressof" hands on is not as written. */
+    if (is_constant_operand(result)) {
+      forget_constant_origin(&result->variant.constant);
     }  /* if */
   }  /* if */
   if (err) {
@@ -19429,7 +19442,7 @@ the expression-processing routines.
           /* When scanning the expression with a trapped left parenthesis, the
              position returned in the operand indicates the token following
              the left parenthesis, which is wrong.  Correct it. */
-          copy_source_position(lparen_position, operand.position);
+          set_trapped_paren_position(&operand, &lparen_position);
         }  /* if */
       }  /* if */
     }  /* if */
@@ -19820,6 +19833,12 @@ there is an error.  func_arg_number is -1 if there was a previous error.
         /* This is the target position in the list of functions. */
         copy_operand(&operand, result);
         do_operand_transformations(result, TOPT_NO_OPTIONS);
+        /* The selection leaves no node: a constant that it picks is not as
+           written, and it is not the definition of a named constant. */
+        if (is_constant_operand(result)) {
+          forget_constant_origin(&result->variant.constant);
+          result->variant.constant.is_named_constant_definition = FALSE;
+        }  /* if */
       }  /* if */
     }  /* if */
   }  /* for */
@@ -20342,6 +20361,7 @@ where <typename-or-default> is either a type name or the keyword "default".
          should also produce a constant. */
       make_constant_operand(node_constant(match_type_arg->next), result);
       result->variant.constant.expr = result_expr;
+      forget_constant_origin(&result->variant.constant);
     } else {
       make_lvalue_or_rvalue_expression_operand(result_expr, result);
     }  /* if */
@@ -21643,6 +21663,7 @@ ck_reflection) of a special built-in type (of kind tk_reflection).
         } else {
           a_constant_ptr  con = local_constant();
           if (is_constant_operand(&opnd)) {
+            check_operand_constant_origin(&opnd, &opnd.variant.constant);
             copy_constant(&opnd.variant.constant, con);
             refl_cp->variant.reflection.entity.kind = iek_constant;
             refl_cp->variant.reflection.entity.ptr =
@@ -29989,6 +30010,10 @@ in *rcblock).
        cases. */
     if (real_part) {
       copy_operand(&operand, result);
+      /* "__real" hands on its operand: not as written. */
+      if (is_constant_operand(result)) {
+        forget_constant_origin(&result->variant.constant);
+      }  /* if */
     } else {
       make_zero_operand(result, operand.type);
     }  /* if */
@@ -30226,6 +30251,7 @@ already been consumed.
         /* Folding succeeded.  Unconditionally record the backing
            expression. */
         con->expr = expr;
+        forget_constant_origin(con);
         con->folded_statement_expression = TRUE;
         /* Treat the evaluation of the statement expression as a kind of
            "call result".  That avoids warnings about a statement expression
@@ -30606,6 +30632,7 @@ just an expression in parentheses.  Return the scanned expression in
       a_boolean         is_expression = FALSE, is_constant = FALSE;
       a_boolean         left_unary_fold_expr = FALSE;
       a_boolean         need_expr = FALSE, need_expr_for_constant = FALSE;
+      a_boolean         stood_as_written;
       a_boolean         is_fold_expression = FALSE;
       an_expr_node_ptr  expr = NULL;
       a_boolean         parens_in_il = PARENS_IN_IL;
@@ -30706,6 +30733,10 @@ just an expression in parentheses.  Return the scanned expression in
                                   orig_expr->type, orig_expr);
         copy_node_value_category(orig_expr, expr);
       }  /* if */
+      /* Parentheses keep the origin of a constant.  Whether the operand stood
+         as written before them decides whether the wider range is
+         remembered. */
+      stood_as_written = operand_stands_as_written(result);
       if (need_expr && !need_expr_for_constant) {
         /* Save the expression, with added eok_parens, as the overall
            result. */
@@ -30732,6 +30763,7 @@ just an expression in parentheses.  Return the scanned expression in
            expression still represents the thing inside the parentheses). */
         set_base_operand_position(result, &start_position, &end_position);
       }  /* if */
+      if (stood_as_written) set_operand_written_range(result);
       if (!is_fold_expression) {
         an_expr_node_ptr  node = expr_node_from_operand(result);
         /* Re-set the following flags in case we have re-built the operand
@@ -34755,7 +34787,7 @@ or
       unexpected_condition();
   }  /* switch */
   make_constant_operand(result_con, &result);
-  result.variant.constant.expr = NULL;
+  drop_constant_expr(&result.variant.constant);
   break_constant_source_corresp(&result.variant.constant);
   save_expr_stack(&saved_expr_stack);
   push_expr_stack((an_expression_kind)ek_sizeof, &expr_stack_entry,
@@ -37507,6 +37539,9 @@ accepted as a null pointer constant.
           an_operand orig_operand;
           orig_operand = *operand;
           make_constant_operand(node_constant(expr), operand);
+          if (is_constant_operand(operand)) {
+            forget_constant_origin(&operand->variant.constant);
+          }  /* if */
           restore_operand_details(operand, &orig_operand);
           expr_pos_ty2_diagnostic(es_warning, ec_bad_initializer_type,
                                   &operand->position, orig_operand.type,
@@ -42068,6 +42103,12 @@ after_advance_past_id:
      expression too. */
   set_operand_expr_position_if_expr(result, (a_source_position *)NULL);
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  if (is_constant_operand(result) &&
+      result->variant.constant.origin == cno_enumerator) {
+    /* A use of an enumerator is written where its name is, qualifiers
+       included. */
+    set_operand_written_range(result);
+  }  /* if */
 
   if (p_sym_ptr != NULL) *p_sym_ptr = projection_sym_ptr;
   if (p_okay_after_typename != NULL) {
@@ -43344,6 +43385,9 @@ been annotated in the source with the GNU keyword __extension__.
       if (expr != NULL) {
         expr->marked_as_gnu_extension = TRUE;
       }  /* if */
+      /* The constant that "__extension__" hands on is not as written.  (The
+         constant of the node above stays what was written.) */
+      forget_constant_origin(&op->variant.constant);
       break;
     default:
       /* Ignore others, which can come up in error cases. */
@@ -44944,6 +44988,20 @@ to the safe_cast keyword and return TRUE.
 
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
 
+static void record_literal_origin(an_operand *operand)
+/*
+operand has just been made from a literal token: its constant is as written,
+and the operand stands where the token is.  A literal that is not allowed
+here has made an error operand, which is left alone.
+*/
+{
+  if (is_constant_operand(operand)) {
+    operand->variant.constant.origin = cno_literal;
+    set_operand_written_range(operand);
+  }  /* if */
+}  /* record_literal_origin */
+
+
 static a_boolean matches_std_string_literal_operator_template(
                                                          a_symbol_ptr  *p_sym)
 /*
@@ -44984,6 +45042,8 @@ to NULL.
 
         result = TRUE;
         make_constant_operand(&const_with_curr_tok_spelling, &arg_op);
+        /* The deduction can put the string of the token into the IL. */
+        record_literal_origin(&arg_op);
         if (nontype_templ_arg_of_class_type_matches(
                        &arg_op, tpp->variant.constant.ptr->type, class_con)) {
           a_symbol_ptr  instance_sym;
@@ -44992,6 +45052,8 @@ to NULL.
           tap->is_pack_element = FALSE;
           tap->variant.constant = move_local_constant_to_il(&class_con);
           make_constant_operand(&const_with_curr_tok_spelling, &arg_op);
+          /* The string that the token wrote, shared like every literal. */
+          record_literal_origin(&arg_op);
           tap->variant.constant->expr = make_node_from_operand(&arg_op);
           instance_sym = find_template_function(op_sym, &tap,
                                       /*explicit_arg_list_present=*/TRUE,
@@ -45238,6 +45300,10 @@ passed).
          literal operator. */
       a_character_kind  char_kind = enum_cast<a_character_kind>(
                                           const_for_curr_token.character_kind);
+      /* The first argument is the string that the token wrote.  It is shared
+         with every literal of the same text, so it must record the origin
+         that they record. */
+      record_literal_origin(operand);
       a_targ_size_t     length = const_for_curr_token.variant.string.length,
                         char_size = character_size[char_kind];
       op2 = alloc_init_component((an_init_component_kind)ick_expression);
@@ -45269,10 +45335,10 @@ passed).
     /* Clear backing expressions in the argument constants since they're
        meaningless and confuse mangling. */
     if (is_constant_node(arg_list)) {
-      node_constant(arg_list)->expr = NULL;
+      drop_constant_expr(node_constant(arg_list));
     }  /* if */
     if (arg_list->next != NULL && is_constant_node(arg_list->next)) {
-      node_constant(arg_list->next)->expr = NULL;
+      drop_constant_expr(node_constant(arg_list->next));
     }  /* if */
     free_init_component_list(op_list);
   } else if (symbol_is(ud_lit_op_sym_for_curr_token, sk_function_template)) {
@@ -45395,6 +45461,21 @@ Return TRUE if the tokens following the current token are ( <type-id> ).
   rescan_cached_tokens(cache.ptr());
   return result;
 }  /* parenthesized_type_name_next */
+
+
+static void set_trapped_paren_position(an_operand        *operand,
+                                       a_source_position *lparen_position)
+/*
+Give operand, which was scanned with its left parenthesis trapped by an
+operator, the position of that parenthesis.  An operand that stood as written
+still does, with the parenthesis as its start.
+*/
+{
+  a_boolean  stood_as_written = operand_stands_as_written(operand);
+
+  copy_source_position(*lparen_position, operand->position);
+  if (stood_as_written) set_operand_written_range(operand);
+}  /* set_trapped_paren_position */
 
 
 static void scan_expr_full(an_operand               *result,
@@ -45871,6 +45952,7 @@ handle_identifier:
           /* Do not insert code here. */
           {
             make_constant_operand(&const_for_curr_token, &local_result);
+            record_literal_origin(&local_result);
           }  /* if */
         } else {
           error_and_make_error_operand(expr_not_integral_or_any_enum_code(),
@@ -45891,6 +45973,7 @@ handle_identifier:
           if (!ms_extensions) is_simple_string = FALSE;
         }  /* if */
         make_string_constant_operand(&const_for_curr_token, &local_result);
+        record_literal_origin(&local_result);
         local_result.is_simple_string_literal = is_simple_string;
         if (curr_expr_kind_is_traditional_const() &&
             (curr_expr_kind_is(ek_pp) ||
@@ -45916,6 +45999,7 @@ handle_identifier:
         if (ikind == (an_integer_kind)ik_none) ikind = (an_integer_kind)ik_int;
         make_zero_operand(&local_result, integer_type(ikind));
         local_result.variant.constant.null_keyword = TRUE;
+        record_literal_origin(&local_result);
       }
       (void)get_token();
       break;
@@ -45941,6 +46025,7 @@ handle_nullptr:
         local_result.variant.constant.native_nullptr_keyword =
                                            (curr_token == tok_native_nullptr);
 #endif /* MICROSOFT_EXTENSIONS_ALLOWED */
+        record_literal_origin(&local_result);
       }
       (void)get_token();
       break;
@@ -45962,6 +46047,11 @@ handle_nullptr:
         const_for_curr_token.from_undefined_preproc_id = FALSE;
       }  /* if */
       make_constant_operand(&const_for_curr_token, &local_result);
+      /* A module or a token injection supplies a tok_gen_constant: it is not
+         a literal of the source. */
+      if (curr_token != tok_gen_constant) {
+        record_literal_origin(&local_result);
+      }  /* if */
 #if EXTRA_SOURCE_POSITIONS_IN_IL
       curr_construct_end_position = local_result.end_position;
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
@@ -47650,7 +47740,7 @@ be recorded that the final comparison was 5 == 4.
     expr = make_node_from_operand(&result);
     if (interpret_bool_assertion(expr, constant, diag_list)) {
       if (!curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
-        constant->expr = NULL;
+        drop_constant_expr(constant);
       }  /* if */
     } else if (is_uninstantiated_dependent_expr_context() &&
                expr_is_instantiation_dependent(expr)) {
@@ -48944,6 +49034,7 @@ pointer to that entry (or NULL in error cases).  If needed, update *is
     is->init_error = TRUE;
   } else if (is_constant_operand(operand)) {
     cp = alloc_unshared_constant(&operand->variant.constant);
+    check_operand_constant_origin(operand, cp);
   } else if (is_expression_operand(operand)) {
     an_expr_node_ptr    expr = make_node_from_operand(operand);
     a_dynamic_init_ptr  dip;
@@ -53032,7 +53123,7 @@ region, in the context push_synthesized_expr_context sets up.
     force_operand_to_constant_if_possible_full(
                                        &call, /*is_constant_evaluated=*/TRUE);
     if (is_constant_operand(&call)) {
-      call.variant.constant.expr = NULL;
+      drop_constant_expr(&call.variant.constant);
       copy_constant(&call.variant.constant, result_con);
       success = TRUE;
     }  /* if */
@@ -54596,6 +54687,7 @@ expression context.  Return either *is_constant TRUE and a constant value in
       /* Constant.  The constant must be non-negative.  If it is zero,
          it is rendered as an expression.  For a VLA, the size must
          be positive. */
+      check_operand_constant_origin(&result, &result.variant.constant);
       copy_constant(&result.variant.constant, constant);
       discard_constant_expr_object_lifetime();
       if (constant->kind != (a_constant_repr_kind)ck_integer ||
@@ -54911,7 +55003,7 @@ memory region).  Do various error checks.
           }  /* if */
           make_local_expr_node_ref(expr, lerk_constant_expr, (char*)constant,
                                    scope_for_local_ref);
-          constant->expr = NULL;
+          drop_constant_expr(constant);
         }  /* if */
       }  /* if */
     }  /* if */
@@ -55257,7 +55349,7 @@ are NULL by default.
       !curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
     /* Discard the backing expression since it can arbitrarily change from
        one point of instantiation to the next. */
-    constant->expr = NULL;
+    drop_constant_expr(constant);
   }  /* if */
   wrap_up_constant_full_expression(constant);
   pop_expr_stack();
@@ -56806,7 +56898,9 @@ a enclosing expression).
     make_constant_operand(node_constant(expr), result);
     /* Clear the backing expression, if any (nodes in rescanned results may
        be reclaimed, but the expression is from the original constant). */
-    if (is_constant_operand(result)) result->variant.constant.expr = NULL;
+    if (is_constant_operand(result)) {
+      drop_constant_expr(&result->variant.constant);
+    }  /* if */
   } else if (unary) {
     /* Unary operators. */
     /* The switch statement here should look a lot like the one at the top of
@@ -57580,6 +57674,7 @@ constants; assumes copy-initialization ("="-form).
                                   required_type);
           result.type = string_con->type;
         }  /* if */
+        check_operand_constant_origin(&result, string_con);
         copy_constant(string_con, constant);
       }  /* if */
     } else {
@@ -57922,6 +58017,7 @@ Currently, this can only happen in GNU C mode with compound literals.
         types_are_compatible_ignoring_qualifiers(operand->type, dest_type)) {
       possible = TRUE;
       *result = alloc_constant((a_constant_repr_kind)ck_error);
+      check_operand_constant_origin(operand, &operand->variant.constant);
       copy_constant(&operand->variant.constant, *result);
     }  /* if */
   }  /* if */
@@ -58264,6 +58360,7 @@ selector type.
                  is_pointer_type(operand.type)) {
         a_boolean  did_not_fold;
         a_constant_ptr orig_constant = local_constant();
+        check_operand_constant_origin(&operand, case_con);
         copy_constant(case_con, orig_constant);
         expr_pos_warning(ec_expr_not_integral_constant, &operand.position);
         type_change_constant(case_con, switch_type,

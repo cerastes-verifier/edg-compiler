@@ -247,6 +247,7 @@ end_position.column:     41
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -436,6 +437,7 @@ end_position.column:     25
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: bool
 non_arithmetic:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -563,6 +565,7 @@ end_position.column:     41
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: bool
 non_arithmetic:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -2065,6 +2068,7 @@ end_position.column:     36
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2262,6 +2266,7 @@ end_position.column:     42
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2480,6 +2485,7 @@ end_position.column:     54
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2697,6 +2703,7 @@ end_position.column:     38
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2895,6 +2902,7 @@ end_position.seq:        37
 end_position.column:     41
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1000
 
@@ -3249,6 +3257,7 @@ end_position.column:     37
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 

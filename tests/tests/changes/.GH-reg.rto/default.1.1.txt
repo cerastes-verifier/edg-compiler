@@ -1125,6 +1125,7 @@ end_position.column:     22
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -1335,6 +1336,7 @@ end_position.seq:        42
 end_position.column:     48
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -1868,6 +1870,7 @@ end_position.column:     56
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2144,6 +2147,7 @@ end_position.column:     54
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2418,6 +2422,7 @@ end_position.column:     45
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -2695,6 +2700,7 @@ end_position.seq:        50
 end_position.column:     55
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           3
 
@@ -3835,6 +3841,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           5
 
@@ -3853,6 +3860,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           7
 
@@ -4049,6 +4057,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -4067,6 +4076,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -4085,6 +4095,7 @@ next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 null_pointer_constant_ruled_out:
                          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           3
 
@@ -5791,6 +5802,7 @@ end_position.seq:        43
 end_position.column:     17
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -5916,6 +5928,7 @@ end_position.seq:        51
 end_position.column:     18
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -5945,6 +5958,7 @@ end_position.seq:        51
 end_position.column:     21
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -5974,6 +5988,7 @@ end_position.seq:        51
 end_position.column:     24
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           3
 
@@ -6003,6 +6018,7 @@ end_position.seq:        51
 end_position.column:     27
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           4
 
@@ -6032,6 +6048,7 @@ end_position.seq:        51
 end_position.column:     30
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           5
 
@@ -6103,6 +6120,7 @@ end_position.seq:        51
 end_position.column:     44
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -6178,6 +6196,7 @@ end_position.seq:        51
 end_position.column:     53
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -6493,6 +6512,7 @@ end_position.seq:        56
 end_position.column:     21
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -6556,6 +6576,7 @@ end_position.column:     27
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -6619,6 +6640,7 @@ end_position.column:     21
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -6862,6 +6884,7 @@ end_position.column:     26
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -6993,6 +7016,7 @@ end_position.seq:        63
 end_position.column:     36
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -7093,6 +7117,7 @@ end_position.seq:        62
 end_position.column:     34
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -7167,6 +7192,7 @@ end_position.column:     21
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -7335,6 +7361,7 @@ end_position.seq:        66
 end_position.column:     18
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -7364,6 +7391,7 @@ end_position.seq:        66
 end_position.column:     21
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           2
 
@@ -7393,6 +7421,7 @@ end_position.seq:        66
 end_position.column:     24
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           3
 

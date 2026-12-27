@@ -272,6 +272,8 @@ The cast is implicit if is_implicit_cast is TRUE.
     /* Note that the TRUE setting of explicit_cast_applied is sticky. */
     cp->explicit_cast_applied = TRUE;
   }  /* if */
+  /* A converted constant is not as written. */
+  forget_constant_origin(cp);
   if (cp->orig_type == NULL) {
     /* Record that some conversions are not normally valid constant-expressions
        (i.e., they're "reinterpret-like") so the interpreter can fail
@@ -1237,7 +1239,7 @@ is (successfully) folded to another error constant.
     a_constant_ptr         offset = local_constant();
     an_expr_node_ptr       expr = constant_1->expr;
     a_derivation_step_ptr  dsp, tail;
-    constant_1->expr = NULL;
+    drop_constant_expr(constant_1);
     copy_constant(constant_1, result);
     /* Loop through the classes between the derived class and the
        base class.  Check accessibility at each step and generate the
@@ -1396,6 +1398,7 @@ is (successfully) folded to another error constant.
     }  /* if */
     release_local_constant(&offset);
   }  /* if */
+  forget_constant_origin(result);
 }  /* fold_base_class_cast */
 
 
@@ -1443,7 +1446,7 @@ ec_no_error if there was no error.
     set_error_constant(result);
   } else {
     an_expr_node_ptr expr = constant_1->expr;
-    constant_1->expr = NULL;
+    drop_constant_expr(constant_1);
     copy_constant(constant_1, result);
     if (constant_is(result, ck_address)) {
       result->variant.address.subobject_path =
@@ -1529,7 +1532,8 @@ ec_no_error if there was no error.
     }  /* if */
     result->expr = expr;
   }  /* if */
-done:;
+done:
+  forget_constant_origin(result);
 }  /* fold_derived_class_cast */
 
 
@@ -1836,6 +1840,7 @@ accessibility of base classes is not necessary.
     set_pm_cast_base_class(result, new_type, bcp, /*cast_to_base=*/TRUE,
                            /*is_implicit_cast=*/FALSE, did_not_fold);
   }  /* if */
+  forget_constant_origin(result);
 }  /* fold_pm_base_class_cast */
 
 
@@ -1928,6 +1933,7 @@ the diagnostic, or set it to ec_no_error if there was no error.
     set_pm_cast_base_class(result, new_type, bcp, /*cast_to_base=*/FALSE,
                            is_implicit_cast, did_not_fold);
   }  /* if */
+  forget_constant_origin(result);
 }  /* fold_pm_derived_class_cast */
 
 #if MICROSOFT_EXTENSIONS_ALLOWED
@@ -2829,7 +2835,7 @@ done_with_folding:
       new_constant->expr = cast_expr;
     }  /* if */
   } else {
-    new_constant->expr = NULL;
+    drop_constant_expr(new_constant);
   }  /* if */
   if (constant->folded_statement_expression) {
     new_constant->folded_statement_expression = TRUE;
@@ -2844,6 +2850,13 @@ done_with_folding:
       constant_is(new_constant, ck_integer) && !is_bool_type(new_type) &&
       cmp_integer_constants(new_constant, constant) != 0) {
     diagnose_pp_value_wraps(err_pos);
+  }  /* if */
+  /* Only an implicit conversion to the type that the constant already has
+     hands on the origin of its value; cast_operand_full restores it where an
+     implicit conversion keeps the value. */
+  if (!is_implicit_cast ||
+      !identical_types(constant->type, new_constant->type)) {
+    forget_constant_origin(new_constant);
   }  /* if */
   /* Return the new constant value. */
   copy_constant(new_constant, constant);
@@ -3687,6 +3700,8 @@ for any diagnostics issued.
       *did_not_fold = TRUE;
     }  /* if */
   }  /* if */
+  /* "+" hands on its operand: the result is not as written. */
+  forget_constant_origin(result);
 
   db_exit();
 }  /* unary_operation */
@@ -5521,6 +5536,7 @@ have_result:
       *err_severity = es_warning;
     }  /* if */
   }  /* if */
+  forget_constant_origin(result);
 
 #if DEBUG
   db_binary_operation(db_operator_names[op],
@@ -5627,6 +5643,7 @@ integral type, as in "(int)&x - (int)&x".
       *err_severity = es_error;
     }  /* if */
   }  /* if */
+  forget_constant_origin(result);
 #if DEBUG
   if (debug_level  >= 5) {
     if (cannot_fold) {
@@ -6711,6 +6728,9 @@ error.  *err_pos is used as the position for any diagnostics issued.
       *did_not_fold = TRUE;
     }  /* if */
   }  /* if */
+  /* The comma and the GNU minimum and maximum hand on an operand: the result
+     is not as written. */
+  forget_constant_origin(result);
 
   db_exit();
 }  /* binary_operation */
@@ -6923,6 +6943,7 @@ through the usual interface because a field cannot be passed as a constant.
     }  /* if */
   }  /* if */
 done:
+  forget_constant_origin(result);
 #if DEBUG
   if (debug_level >= 5) {
     fprintf(f_debug, "fold_field_selection: offset = ");
@@ -7314,7 +7335,7 @@ handle_pm_field_selection:
                  designating the reference.  That is not consistent with a
                  ck_address constant, which conceptually represents a
                  pointer, so do not propagate the backing expression. */
-              con->expr = NULL;
+              drop_constant_expr(con);
             }  /* if */
             break;
           case eok_base_class_cast:
@@ -7617,6 +7638,9 @@ prefer to handle that higher up.
         if (var_con != NULL &&
             !address_con_is_unknown_object(var_con)) {
           copy_constant(var_con, con);
+          /* The value of a named constant is not as written where it is
+             used. */
+          con->origin = cno_unknown;
           is_constant_ptr = TRUE;
         }  /* if */
       }  /* if */
@@ -12069,6 +12093,9 @@ the folding mechanism is used as a way to validate argument values.
   } else if (*err_code == ec_no_error && fold_expr(call_expr, result_con)) {
     folded = TRUE;
   }  /* if */
+  /* Some builtins hand on an argument ("__builtin_expect", "abs"): the
+     result is not as written. */
+  if (folded) forget_constant_origin(result_con);
   release_local_constant(&result);
 #if DEBUG
   if (folded && db_flag_is_set("folded_builtin")) {
@@ -12557,6 +12584,9 @@ allocated and returned.
     }  /* if */
   }  /* if */
   release_local_constant(&char_con);
+  /* The result is a copy, read out of a constant: it is not as written.  (It
+     is never a constant of the IL that the caller did not make.) */
+  if (result_con != NULL) result_con->origin = cno_unknown;
   return result_con;
 }  /* constant_value_at_address */
 
@@ -12676,6 +12706,7 @@ node pointing to the dynamic init "dip".
   expr->variant.init.dynamic_init = dip;
   expr->type = con->type;
   con->expr = expr;
+  clear_origin_of_explained_constant(con);
 }  /* add_temp_init_backing_expression */
 
 

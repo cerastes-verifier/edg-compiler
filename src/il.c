@@ -5683,7 +5683,7 @@ fix them.
       }  /* if */
       if (sp != NULL) {
         an_expr_node_ptr expr = cp->expr;
-        cp->expr = NULL;
+        drop_constant_expr(cp);
         if (mixed_regions_in_expr_tree(expr)) {
           /* The backing expression tree spans both the file scope memory
              region and a function scope memory region.  Anonymous expr
@@ -5699,7 +5699,7 @@ fix them.
         }  /* if */
         make_local_expr_node_ref(expr, lerk_constant_expr, (char*)cp, sp);
       } else {
-        cp->expr = NULL;
+        drop_constant_expr(cp);
       }  /* if */
     }  /* if */
     if (cp->kind == ck_template_param) {
@@ -6283,6 +6283,131 @@ just copied if those fields should not apply to the copy.
 }  /* clear_source_corresp_for_copy */
 
 
+void clear_origin_of_explained_constant(a_constant *cp)
+/*
+If the constant cp has an expression, or a reference to one, the value of it
+is not as written (see a_constant_origin): leave nothing recorded about the
+origin of it.
+*/
+{
+  if (cp->expr != NULL || cp->local_expr_ref) {
+    cp->origin = cno_unknown;
+  }  /* if */
+}  /* clear_origin_of_explained_constant */
+
+
+static void forget_origin_of_shared_string(a_constant *shared,
+                                           a_constant *cp)
+/*
+The constant "shared", one of the shared constants, is to stand for cp too.
+The origin of a string does not decide whether two constants are identical
+(identical strings are one object of the program, whatever wrote them), so a
+string, or the string that an address constant points at, which stands for
+strings of different origins has none.
+*/
+{
+  if (constant_is(shared, ck_string)) {
+    if (shared->origin != cp->origin) shared->origin = cno_unknown;
+  } else if (constant_is(shared, ck_address) &&
+             constant_is(cp, ck_address) &&
+             address_base_is(shared, abk_constant) &&
+             address_base_is(cp, abk_constant)) {
+    forget_origin_of_shared_string(shared->variant.address.variant.constant,
+                                   cp->variant.address.variant.constant);
+  }  /* if */
+}  /* forget_origin_of_shared_string */
+
+
+void drop_constant_expr(a_constant *cp)
+/*
+Take the expression (if any) off the constant cp.  A constant that had an
+expression says nothing about the origin of its value afterwards.
+*/
+{
+  clear_origin_of_explained_constant(cp);
+  cp->expr = NULL;
+}  /* drop_constant_expr */
+
+
+void forget_constant_origin(a_constant *cp)
+/*
+cp is the result of an operation or a selection that can hand on a constant of
+its operands unchanged: the value is not as written, so leave nothing recorded
+about the origin of it (see a_constant_origin).
+*/
+{
+  cp->origin = cno_unknown;
+}  /* forget_constant_origin */
+
+
+void forget_origin_of_constant_copy(a_constant *cp)
+/*
+cp is a deep copy of a constant, and it stands for a value that is not written
+where it is used: leave nothing recorded about the origin of it or of the
+elements of an aggregate.  The constant that an ck_init_repeat repeats may be
+shared, so it is left alone (the container says enough).
+*/
+{
+  a_constant_ptr  con;
+
+  cp->origin = cno_unknown;
+  if (constant_is(cp, ck_aggregate)) {
+    for (con = cp->variant.aggregate.first_constant;
+         con != NULL;
+         con = con->next) {
+      forget_origin_of_constant_copy(con);
+    }  /* for */
+  }  /* if */
+}  /* forget_origin_of_constant_copy */
+
+
+void record_empty_initializer_origin(a_constant *cp)
+/*
+cp is the zero, or the aggregate without members, that an initialization
+which writes no value makes ("{}", "T{}", a member left out): record that,
+also on the empty aggregates of its base classes.
+*/
+{
+  a_constant_ptr  con;
+
+  cp->origin = cno_empty_initializer;
+  if (constant_is(cp, ck_aggregate)) {
+    for (con = cp->variant.aggregate.first_constant;
+         con != NULL;
+         con = con->next) {
+      if (con->constant_for_base_class) record_empty_initializer_origin(con);
+    }  /* for */
+  }  /* if */
+}  /* record_empty_initializer_origin */
+
+
+a_boolean carries_literal_origin(a_constant *from,
+                                 a_constant *to)
+/*
+from is the constant of an operand and to the result of converting it
+implicitly, with no expression recorded for the conversion.  Return TRUE if
+to is still the value of the literal that from is: from is an integer or
+character literal, to has an integer type that is not an enumeration, bool or
+a pointer, and the value is the same integer before and after, its sign
+included.
+*/
+{
+  a_type_ptr  from_type, to_type;
+  a_boolean   result = FALSE;
+
+  if (from->origin == cno_literal && from->expr == NULL && to->expr == NULL &&
+      constant_is(from, ck_integer) && constant_is(to, ck_integer)) {
+    from_type = skip_typerefs(from->type);
+    to_type = skip_typerefs(to->type);
+    result = is_integral_type(from_type) && is_integral_type(to_type) &&
+             !is_enum_type(from_type) && !is_enum_type(to_type) &&
+             !is_bool_type(from_type) && !is_bool_type(to_type) &&
+             cmp_integer_constants(from, to) == 0;
+  }  /* if */
+  return result;
+}  /* carries_literal_origin */
+
+
 void copy_constant(const a_constant *from,
                    a_constant       *to)
 /*
@@ -6298,6 +6423,11 @@ Copy a constant entry from "from" to "to".
      the copy will not do so since it doesn't have the associated
      "local-expr-ref" entry. */
   to->local_expr_ref = FALSE;
+  /* A constant that was explained by an expression (or a reference to one)
+     has no recorded origin, whether or not the copy keeps the expression. */
+  if (from->expr != NULL || from->local_expr_ref) {
+    to->origin = cno_unknown;
+  }  /* if */
 #if EXPENSIVE_CHECKING
   if (constant_is(from, ck_template_param) &&
       tpck_is(from, tpck_expression) &&
@@ -6717,6 +6847,7 @@ suggest a deep copy is needed.
                        copy_subobject_path(cp->variant.address.subobject_path);
   }  /* if */
   fix_memory_region_problems_in_copied_constant(ucp);
+  clear_origin_of_explained_constant(ucp);
   return ucp;
 }  /* alloc_unshared_constant_full */
 
@@ -8999,6 +9130,12 @@ definition of the CC flags in il.h for more information.
       same_types = TRUE;
     }  /* if */
   }  /* if */
+  /* Shared constants must also say the same of what was written.  Strings
+     are the exception: see forget_origin_of_shared_string. */
+  if (strictly_identical && cp1->origin != cp2->origin &&
+      !constant_is(cp1, ck_string)) {
+    same_types = FALSE;
+  }  /* if */
   /* The constants can be the same only if their types are the same. */
   if (same_types) {
     switch (cp1->kind) {
@@ -9944,7 +10081,7 @@ put it on a list of constants).
        with a sequence number be shared (because they may be stored in comdat
        storage).  To ensure that that is possible, we therefore clear the
        backing expression (a backing expression would disable sharing). */
-    cp->expr = NULL;
+    drop_constant_expr(cp);
   }  /* if */
 #endif /* DO_IL_LOWERING && ASSIGN_STRING_LITERAL_SEQUENCE_NUMBERS */
   if (!in_front_end) {
@@ -9961,6 +10098,7 @@ put it on a list of constants).
        these cases as being unshareable. */
     check_assertion(assoc_symbol->kind == (a_symbol_kind)sk_constant);
     scp = assoc_symbol->variant.constant;
+    forget_origin_of_shared_string(scp, cp);
   } else {
     /* The constant is shareable. */
     /* If the current IL region is not the file scope region (i.e., it's
@@ -10031,6 +10169,7 @@ put it on a list of constants).
         if (identical_constants(scp, cp)) {
           /* The constants are the same, so we have found a reusable
              constant. */
+          forget_origin_of_shared_string(scp, cp);
           /* Remove the constant from the list.  It will be re-added at the
              front of the list below.  This is so that common constants stay
              near the front of the bucket list, to speed lookup. */
@@ -10055,6 +10194,7 @@ put it on a list of constants).
       }  /* if */
       copy_constant(cp, scp);
       fix_memory_region_problems_in_copied_constant(scp);
+      clear_origin_of_explained_constant(scp);
 #if DEBUG
       if (list_ptr != NULL) {
         if (alloc_in_function_scope) {
@@ -10105,6 +10245,7 @@ result of a string literal, but, e.g., of a call to a built-in function).
     /* Compare the constant in the list with the desired constant. */
     if (identical_constants(scp, cp)) {
       /* The constants are the same: We have found a reusable constant. */
+      forget_origin_of_shared_string(scp, cp);
       /* Remove the constant from the list.  It will be re-added at the
          front of the list below.  This is so that common constants stay
          near the front of the bucket list, to speed lookup. */
@@ -10152,6 +10293,7 @@ the constant is unshared.
 {
   if (cp->expr == NULL && has_name(cp)) {
     cp->expr = alloc_node_for_constant(cp);
+    clear_origin_of_explained_constant(cp);
   }  /* if */
 }  /* add_backing_expression_for_named_constant */ 
 
@@ -17491,6 +17633,7 @@ that entry (the called is responsible for freeing it).  Otherwise, return NULL.
   if (is_constant_operand(opnd)) {
     result = local_constant();
     copy_constant(&opnd->variant.constant, result);
+    check_operand_constant_origin(opnd, result);
   }  /* if */
   return result;
 }  /* template_arg_operand_constant */
@@ -21653,10 +21796,19 @@ options is a set of substitution options.
                   /* Operand 1 is false, so the result is operand 3. */
                   *alloc_con = alloc_con_3;
                   if (alloc_con_3 == NULL) *constant = *constant_3;
+                  constant->origin = cno_unknown;
                 } else {
                   /* Operand 1 is true, so the result is operand 2. */
                   *alloc_con = alloc_con_2;
                   if (alloc_con_2 == NULL) *constant = *constant_2;
+                  constant->origin = cno_unknown;
+                }  /* if */
+                if (*alloc_con != NULL && (*alloc_con)->origin != cno_unknown) {
+                  /* The arm's constant is in the IL: forget the origin on a
+                     copy of it, which the caller allocates. */
+                  copy_constant(*alloc_con, constant);
+                  forget_constant_origin(constant);
+                  *alloc_con = NULL;
                 }  /* if */
               } else {
                 /* Two-operand operation. */
@@ -21828,6 +21980,9 @@ options is a set of substitution options.
             if (cp != NULL) {
               copy_constant(cp, constant);
               constant->expr = NULL;
+              /* The value of a named constant is not as written where it is
+                 used. */
+              constant->origin = cno_unknown;
               folded_to_constant = TRUE;
             }  /* if */
           }  /* if */
@@ -22764,7 +22919,11 @@ copy_template_param_con for the meaning of the remaining parameters.
   } else {
     a_boolean      did_not_fold;
     an_error_code  error_detected;
-    if (other_con != NULL) *constant = *other_con;
+    if (other_con != NULL) {
+      *constant = *other_con;
+      /* A raw copy leaves the scope reference behind. */
+      constant->origin = cno_unknown;
+    }  /* if */
     /* Do the cast again with the type and constant after substitution. */
     type_change_constant_full(constant, new_type,
                               !explicit_cast,
@@ -22810,7 +22969,7 @@ expression nodes may be reclaimed later on
                   CTWS_ADJUST_COORDINATES |
                   CTWS_ALIAS_DEDUCTION_GUIDE)) == 0) {
     copy_constant(*orig_con, caller_con);
-    caller_con->expr = NULL;
+    drop_constant_expr(caller_con);
     *orig_con = NULL;
   }  /* if */
 }  /* copy_constant_for_rescan_if_needed */
@@ -22967,6 +23126,16 @@ options.
                                                                          TRUE;
                 if (con_copy != NULL) con_copy = NULL;
               }  /* if */
+              /* The value of a template argument is not as written where
+                 the parameter is.  Copy before clearing: the constant may be
+                 the argument's own. */
+              if (con_copy == NULL) {
+                constant->origin = cno_unknown;
+              } else if (con_copy->origin != cno_unknown) {
+                copy_constant(con_copy, constant);
+                constant->origin = cno_unknown;
+                con_copy = NULL;
+              }  /* if */
               record_used = ctws_state->record_used_arguments;
               if (record_used != NULL) {
                 /* Set a "used" marker for the position of the template
@@ -23105,6 +23274,8 @@ options.
                tpck_sizeof/datasizeof/alignof/uuidof/typeid/noexcept
                constant. */
             *constant = *con;
+            /* A raw copy leaves the scope reference behind. */
+            constant->origin = cno_unknown;
             if (con->variant.template_param.variant.templ_sizeof.type != NULL){
               constant->variant.template_param.variant.templ_sizeof.type =
                                                                       new_type;
@@ -23452,7 +23623,9 @@ options.
       } else {
         copy_constant(con, constant);
         constant->type = new_type;
-        constant->expr = NULL;
+        drop_constant_expr(constant);
+        /* The type is another one than the value was written with. */
+        constant->origin = cno_unknown;
         constant->is_generic_initializer = FALSE;
       }  /* if */
       con_copy = NULL;
@@ -23462,7 +23635,8 @@ options.
        a copy without that flag since the substitution removes the "generic"
        aspect of that value. */
     copy_constant(con, constant);
-    constant->expr = NULL;
+    drop_constant_expr(constant);
+    constant->origin = cno_unknown;
     constant->is_generic_initializer = FALSE;
     con_copy = NULL;
   } else {

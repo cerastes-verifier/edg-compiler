@@ -1,0 +1,95 @@
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+"lop_plain"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#10
+  type:                    file-scope type#3: const char [10]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lop_plain"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+"lop_plain"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+"lop_joined"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#15
+  type:                    file-scope type#6: const char [11]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lop_joined"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+"lop_joined"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+"lop_raw"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#20
+  type:                    file-scope type#7: const char [8]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lop_raw"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+"lop_raw"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+L"\\x6c\\x6f\\x70\\x5f\\x77\\x69\\x64\\x65"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#25
+  type:                    file-scope type#8: const wchar_t [9]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   L"\x6c\x6f\x70\x5f\x77\x69\x64\x65"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+L"\\x6c\\x6f\\x70\\x5f\\x77\\x69\\x64\\x65"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+"lop_templ"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#30
+  type:                    file-scope type#3: const char [10]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lop_templ"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+"lop_templ"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+"4061"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#45
+  type:                    file-scope type#13: const char [5]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "4061"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+"4061"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#47
+  type:                    file-scope type#13: const char [5]
+  kind:                    ck_string
+  value:                   "4061"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?!(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?integer_value:\s+4062ULL\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#50
+  type:                    file-scope type#14: unsigned long long
+  orig_type:               file-scope type#5: int
+  kind:                    ck_integer
+  integer_value:           4062ULL
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?integer_value:\s+4062ULL\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

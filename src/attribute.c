@@ -2809,7 +2809,10 @@ NULL.
       aap->end_position = end_pos_curr_token;
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
       switch_to_file_scope_region(&region_to_switch_back_to);
-      aap->variant.constant = alloc_shareable_constant(&const_for_curr_token);
+      /* Not shared: the string is not one of the program's, and a shared
+         constant would lose the origin that a literal of the same text
+         records. */
+      aap->variant.constant = alloc_unshared_constant(&const_for_curr_token);
       switch_back_to_original_region(region_to_switch_back_to);
     } else {
       /* A wide string literal where only a narrow one is expected:
@@ -12096,7 +12099,8 @@ to match GNU's behavior).
         aap->kind = (an_attribute_arg_kind)aak_constant;
         /* No source position is recorded for this case. */
         switch_to_file_scope_region(&region_to_switch_back_to);
-        aap->variant.constant = alloc_shareable_constant(constant);
+        /* Not shared, as in scan_attr_string_arg. */
+        aap->variant.constant = alloc_unshared_constant(constant);
         switch_back_to_original_region(region_to_switch_back_to);
         ap->arguments = aap;
         release_local_constant(&constant);

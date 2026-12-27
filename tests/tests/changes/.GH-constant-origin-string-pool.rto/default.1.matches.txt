@@ -1,0 +1,48 @@
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"message_first"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#3
+  type:                    file-scope type#2: const char [14]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "message_first"
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"literal_first"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#5
+  type:                    file-scope type#2: const char [14]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "literal_first"
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"deprecated_first"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#7
+  type:                    file-scope type#4: const char [17]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "deprecated_first"
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"lit_before_deprecated"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#9
+  type:                    file-scope type#5: const char [22]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lit_before_deprecated"
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"section_first"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#12
+  type:                    file-scope type#2: const char [14]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "section_first"
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?:[^\n]+\n)*?origin:\s+cno_literal\n(?:[^\n]+\n)*?value:\s+"lit_before_nodiscard"":
+  <-----------------------------------------------------------------------------
+  file-scope constant#14
+  type:                    file-scope type#6: const char [21]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "lit_before_nodiscard"
+  ----------------------------------------------------------------------------->

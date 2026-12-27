@@ -1,0 +1,199 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c++20 --gnu_version=150000 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#2
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#3
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#2: auto
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#4
+type:                    file-scope type#3: Z03
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#5
+type:                    file-scope type#4: Z04
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#6
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           1
+
+file-scope constant#7
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           1
+
+file-scope constant#8
+type:                    file-scope type#5: int
+expr:                    file-scope expr-node#1
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#9
+type:                    file-scope type#6: char
+orig_type:               file-scope type#5: int
+expr:                    file-scope expr-node#2
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#10
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#7: auto
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#11
+type:                    file-scope type#8: long long
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0LL
+
+file-scope constant#12
+type:                    file-scope type#8: long long
+kind:                    ck_integer
+integer_value:           0LL
+
+file-scope constant#13
+type:                    file-scope type#1: unsigned long
+kind:                    ck_integer
+integer_value:           0UL
+
+file-scope constant#14
+type:                    file-scope type#1: unsigned long
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0UL
+
+file-scope constant#15
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           2077
+
+file-scope constant#16
+type:                    file-scope type#5: int
+kind:                    ck_integer
+integer_value:           2077
+
+file-scope constant#17
+type:                    file-scope type#5: int
+kind:                    ck_integer
+integer_value:           2078
+
+file-scope constant#18
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           2078
+
+file-scope constant#19
+type:                    file-scope type#9: const char [12]
+kind:                    ck_string
+value:                   "Test_name.c"
+
+file-scope constant#20
+type:                    file-scope type#10: const char *
+expr:                    file-scope expr-node#3
+kind:                    ck_address
+
+file-scope constant#21
+type:                    file-scope type#5: int
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#1
+type:                    file-scope type#11: Z01
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#2
+type:                    file-scope type#12: Z02
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#3
+type:                    file-scope type#13: int *
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#4
+type:                    file-scope type#14: short
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#5
+type:                    file-scope type#15: O07
+origin:                  cno_empty_initializer
+kind:                    ck_aggregate
+first_constant:          NULL
+last_constant:           NULL
+
+func-scope constant#6
+type:                    file-scope type#16: Z08
+origin:                  cno_empty_initializer
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#7
+type:                    file-scope type#17: void
+kind:                    ck_designator
+
+func-scope constant#8
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           1108
+
+func-scope constant#9
+type:                    file-scope type#18: O08
+origin:                  cno_literal
+kind:                    ck_aggregate
+first_constant:          func-scope constant#6: (Z08)0
+last_constant:           func-scope constant#8: 1108
+
+func-scope constant#10
+type:                    file-scope type#6: char
+expr:                    func-scope expr-node#1
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#11
+type:                    file-scope type#17: void
+kind:                    ck_designator
+
+func-scope constant#12
+type:                    file-scope type#5: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           1109
+
+func-scope constant#13
+type:                    file-scope type#19: O09
+origin:                  cno_literal
+kind:                    ck_aggregate
+first_constant:          func-scope constant#10: '\000'
+last_constant:           func-scope constant#12: 1109
+

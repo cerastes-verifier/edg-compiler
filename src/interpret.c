@@ -9988,7 +9988,7 @@ TRUE if successful.
       a_boolean       nonconstant;
       an_error_code   err_code;
       addr_con = make_interpreter_copy_of_constant(ips, addr_con);
-      addr_con->expr = NULL;
+      drop_constant_expr(addr_con);
       fold_base_class_cast(addr_con, bcp, type_pointed_to(ptp), new_con,
                            /*check_cast_access=*/FALSE,
                            /*check_ambiguity=*/FALSE,
@@ -23978,7 +23978,7 @@ the corresponding reflection value at the location denoted by result_cap.
            new pseudo-token likely to be injected in a scope where the
            expression is meaningless (and would produce memory region
            violations). */
-        cp->expr = NULL;
+        drop_constant_expr(cp);
       }  /* if */
     }  /* for */
     if (result) {
@@ -26912,6 +26912,9 @@ pointed to by ips->constants.
   a_constant_ptr  new_con = local_constant();
 
   *new_con = *con;
+  /* A raw copy leaves the scope reference behind: nothing that this copy says
+     of the origin of its value can be relied on if it had one. */
+  if (con->local_expr_ref) new_con->origin = cno_unknown;
   new_con->next = ips->constants;
   ips->constants = new_con;
   if (constant_is(new_con, ck_address) &&
@@ -30594,7 +30597,7 @@ the value representation of the integer value.
                 /* Create a copy of the address constant because we might
                    change its subobject path. */
                 addr_con = make_interpreter_copy_of_constant(ips, addr_con);
-                addr_con->expr = NULL;
+                drop_constant_expr(addr_con);
                 fold_base_class_cast(
                     addr_con, bcp, btp, new_con, /*check_cast_access=*/FALSE,
                     /*check_ambiguity=*/FALSE, expr->compiler_generated,
@@ -36100,6 +36103,8 @@ diagnostic in *ips.
           /* Copy the run-time constant to con. */
           (void)copy_constant_full(rt_con, con,
                                    CE_COPYING_FOR_CONSTEXPR_MASTER_EXPR);
+          /* An address that the interpreter rebuilds is not as written. */
+          con->origin = cno_unknown;
           con->type = type;
           if (type->variant.pointer.is_reference ||
               is_array_element(cap)) {
@@ -36866,6 +36871,7 @@ to a prvalue (without changing expr itself).
              move a tree that lies entirely in one region, so nodes in the
              region that is not moved would be left dangling. */
           result_con->expr = expr;
+          clear_origin_of_explained_constant(result_con);
         }  /* if */
         if (expr->is_brace_notation_cast) {
           result_con->explicit_cast_applied = TRUE;
@@ -36946,6 +36952,7 @@ interpreter.
     }  /* if */
     result_con->type = expr->type;
     result_con->expr = expr;
+    clear_origin_of_explained_constant(result_con);
   } else {
     result = FALSE;
   }  /* if */
@@ -37299,6 +37306,7 @@ can only be TRUE if the called function is "consteval").
          expressions, do not record it as the backing expression since
          it could cause IL traversal problems later on. */
       result_con->expr = call_expr;
+      clear_origin_of_explained_constant(result_con);
     }  /* if */
     if (result && is_constant_evaluated &&
         ips.storage_stack.destructions != NULL &&
@@ -37604,6 +37612,7 @@ if the caller has determined that reinterpret_cast expressions can be folded
           result_con->expr->position = *pos;
           result_con->expr->variant.initializer.dyn_init = dip;
         }  /* if */
+        clear_origin_of_explained_constant(result_con);
         /* Transfer some properties from the dynamic init entry to the constant
            representation. */
         if (dip->is_explicit_cast) {

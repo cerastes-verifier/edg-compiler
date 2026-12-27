@@ -109,16 +109,24 @@ file-scope constant#7
   decl_position.seq:     69
 kind:                    ck_integer
 
+file-scope constant#8
+  decl_position.seq:     69
+kind:                    ck_integer
+
 file-scope routine#1
   name:                  file-scope id-name#6: "gn"
   decl_position.seq:     11
 template_arg_list:       
   constant:              file-scope constant#7: 1
   explicitly_specified:  TRUE
-  constant:              file-scope constant#7: 1
+  constant:              file-scope constant#8: 1
   explicitly_specified:  TRUE
 
-file-scope constant#8
+file-scope constant#9
+  decl_position.seq:     71
+kind:                    ck_integer
+
+file-scope constant#10
   decl_position.seq:     71
 kind:                    ck_integer
 
@@ -126,12 +134,12 @@ file-scope routine#2
   name:                  file-scope id-name#6: "gn"
   decl_position.seq:     11
 template_arg_list:       
-  constant:              file-scope constant#8: 2
+  constant:              file-scope constant#9: 2
   explicitly_specified:  TRUE
-  constant:              file-scope constant#8: 2
+  constant:              file-scope constant#10: 2
   explicitly_specified:  TRUE
 
-file-scope constant#9
+file-scope constant#11
   name:                  file-scope id-name#5: "I"
   decl_position.seq:     10
 kind:                    ck_template_param

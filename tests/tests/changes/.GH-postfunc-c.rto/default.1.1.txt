@@ -149,6 +149,7 @@ end_position.column:     31
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
 is_simple_zero:          TRUE
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           0
 
@@ -323,6 +324,7 @@ end_position.seq:        21
 end_position.column:     31
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 
@@ -913,6 +915,7 @@ end_position.seq:        25
 end_position.column:     22
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 

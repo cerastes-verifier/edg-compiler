@@ -15770,7 +15770,10 @@ final token.
       err = TRUE;
     } else {
       (void)do_expression_level_string_literal_concatenation();
-      error_string = alloc_shareable_constant(&const_for_curr_token);
+      /* The message is not a string of the program, so it is not shared: a
+         shared constant would lose the origin that a literal of the same
+         text records. */
+      error_string = alloc_unshared_constant(&const_for_curr_token);
       (void)get_token();
     }  /* if */
   }  /* if */

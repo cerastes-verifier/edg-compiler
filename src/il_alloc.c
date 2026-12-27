@@ -792,6 +792,9 @@ fields to default values.
   /* When changing this routine because the structure of a_constant
      has changed, be sure to change eq_constants as well. */
   cp->kind = kind;
+  /* A value that is written through this routine is one that a conversion,
+     a fold or the interpreter computes: nothing was written for it. */
+  cp->origin = cno_unknown;
   switch (kind) {
     case ck_error:
     case ck_void:
@@ -983,6 +986,7 @@ associated variant fields to default values.
   cp->local_expr_ref = FALSE;
   cp->folded_statement_expression = FALSE;
   cp->formed_from_promoted_storage = FALSE;
+  cp->origin = cno_unknown;
   set_constant_kind(cp, kind);
 }  /* clear_constant */
 
@@ -1114,6 +1118,7 @@ a local constant.
      if any. */
   break_constant_source_corresp(result);
   fix_memory_region_problems_in_copied_constant(result);
+  clear_origin_of_explained_constant(result);
   return result;
 }  /* move_local_constant_to_il */
 

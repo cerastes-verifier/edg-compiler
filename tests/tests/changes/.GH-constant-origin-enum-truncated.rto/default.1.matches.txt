@@ -1,0 +1,103 @@
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M1\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#5
+    name:                  file-scope id-name#3: "M1"
+  type:                    file-scope type#5: T1
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           -24
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M1\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M2\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#6
+    name:                  file-scope id-name#4: "M2"
+  type:                    file-scope type#6: T2
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           255U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"N2\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#7
+    name:                  file-scope id-name#5: "N2"
+  type:                    file-scope type#6: T2
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           0U
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"N2\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M3\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#8
+    name:                  file-scope id-name#6: "M3"
+  type:                    file-scope type#7: T3
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           201U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M4\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#9
+    name:                  file-scope id-name#7: "M4"
+  type:                    file-scope type#8: T4
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           1
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M4\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M5\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#10
+    name:                  file-scope id-name#8: "M5"
+  type:                    file-scope type#9: T5
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           255U
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M5\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M6\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#11
+    name:                  file-scope id-name#9: "M6"
+  type:                    file-scope type#10: T6
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           -1
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"M6\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?expr:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

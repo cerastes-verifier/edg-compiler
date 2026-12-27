@@ -5241,6 +5241,7 @@ constant.
                non-NULL backing expression in the source constant, even
                though the backing expression was cleared in il_constant. */
             il_constant->expr = constant->expr;
+            clear_origin_of_explained_constant(il_constant);
             make_bound_expr_referenceable_from_file_scope(&il_constant->expr,
                                                           *new_type_ptr,
                                                           /*dep=*/FALSE);

@@ -4590,6 +4590,44 @@ enum a_character_kind : a_byte {
  #error -- NUM_BITS_FOR_CHARACTER_KIND cannot be less than 3
 #endif /* NUM_BITS_FOR_CHARACTER_KIND < 3 */
 
+/*
+Defined when a_constant has its "origin" field, which says of a constant that
+the value of it was written and not computed.
+*/
+#define EDG_CONSTANT_ORIGIN 1
+
+enum a_constant_origin : a_byte {
+  /* What the source wrote for the value of a constant.  A value other than
+     cno_unknown says that the front end did not compute the value, so it can
+     be taken at its word; the constants of the IL never hold both an
+     expression (or a reference to one) and such a value. */
+  cno_unknown,		/* Nothing is recorded: the value may have been
+			   computed. */
+  cno_literal,		/* The value of one literal token (an integer,
+			   character, floating or boolean literal, "nullptr" or
+			   "__null", or string literal tokens that are joined,
+			   "__FILE__" and its kin among them; a string cut to
+			   the length of the array it initializes is still
+			   this), in its own type or one that an implicit
+			   conversion gives without changing the value, with
+			   nothing applied but parentheses or the braces of an
+			   initializer.  On an aggregate with members: the
+			   braced list that was written. */
+  cno_empty_initializer,
+			/* The zero of an initialization that writes no value
+			   ("{}", "int{}", "E{}", a member or element with no
+			   initializer of its own, the "return" added to
+			   "main"), and an aggregate without members that such
+			   an initialization makes. */
+  cno_enumerator	/* The copy of an enumerator's constant that a use of
+			   its name makes, with nothing applied but
+			   parentheses.  The definition of the enumerator never
+			   has this value. */
+};
+
+/* Number of bits required to hold a constant origin. */
+#define NUM_BITS_FOR_CONSTANT_ORIGIN 2
+
 #if DEBUG
 /*
 Table of names corresponding to special function kinds, for debug purposes.
@@ -5041,6 +5079,16 @@ typedef struct a_constant {
 			   promotion is currently only available as part of an
 			   implementation detail (e.g., for use by the
 			   "__builtin_source_location()" builtin). */
+  ENUM_TYPE_FOR_BIT_FIELD(a_constant_origin)
+		origin:NUM_BITS_FOR_CONSTANT_ORIGIN;
+			/* What the source wrote for the value (see
+			   a_constant_origin).  Every routine that makes or
+			   changes a value leaves it cno_unknown
+			   (clear_constant and set_constant_kind set it so),
+			   and only the places that read the source set
+			   another value.  A constant that is copied without,
+			   or loses, or gains an expression is made
+			   cno_unknown too (see drop_constant_expr). */
   a_constant_repr_kind
                 kind;
                         /* The kind of representation for the constant. */

@@ -1762,8 +1762,10 @@ TRUE.  Note that "err" is not TRUE for an unexpected token kind.
   }  /* if */
   /* For a valid token kind, bypass the token. */
   if (valid_token) (void)get_token();
-  /* Get a shared version of the result constant. */
-  if (result != NULL) result = alloc_shareable_constant(result);
+  /* Get a copy of the result constant.  It is not shared: the string is not
+     one of the program's, and a shared constant would lose the origin that a
+     literal of the same text records. */
+  if (result != NULL) result = alloc_unshared_constant(result);
   release_local_constant(&constant);
   return result;
 }  /* get_string_constant_for_token */

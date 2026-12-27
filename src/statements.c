@@ -8291,6 +8291,8 @@ in which such a return is undefined.
         /* main returning "int", so make it return 0. */
         a_constant_ptr zero = local_constant();
         make_zero_of_proper_type(tp, zero);
+        /* Nothing was written for this value. */
+        record_empty_initializer_origin(zero);
         *return_expr = alloc_node_for_constant(zero);
         /* Falling off the end of "main" is a special case that merits
            reduced diagnostics.  An explicit return from main (i.e.,

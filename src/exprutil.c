@@ -3480,6 +3480,84 @@ to default values.
 }  /* set_operand_kind */
 
 
+void set_operand_written_range(an_operand *operand)
+/*
+Remember that the operand stands where the literal or the enumerator's name
+that made it was written.
+*/
+{
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+  operand->written_range.start = operand->position;
+  operand->written_range.end = operand->end_position;
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+}  /* set_operand_written_range */
+
+
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+
+static a_boolean same_source_location(const a_source_position *p1,
+                                      const a_source_position *p2)
+/*
+Return TRUE if the two positions agree in every coordinate that the
+configuration records.  The first two coordinates (which alone
+compare_source_positions looks at) are the same for every token of one macro
+invocation, so the original coordinates are compared too: all four are
+recorded only with FULLY_RESOLVED_MACRO_POSITIONS.  Without it, a construct
+that lies within one macro invocation is not seen.
+*/
+{
+  return p1->seq == p2->seq && p1->column == p2->column
+#if FULLY_RESOLVED_MACRO_POSITIONS
+         && p1->orig_seq == p2->orig_seq && p1->orig_column == p2->orig_column
+#endif /* FULLY_RESOLVED_MACRO_POSITIONS */
+         ;
+}  /* same_source_location */
+
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+
+
+a_boolean operand_stands_as_written(const an_operand *operand)
+/*
+Return TRUE if the operand stands where the literal or the enumerator's name
+that made it was written: no operator, cast or name of another construct has
+widened or moved it.  Return FALSE if nothing was remembered, or in a
+configuration that does not record enough to tell.
+*/
+{
+  a_boolean  result = FALSE;
+
+#if EXTRA_SOURCE_POSITIONS_IN_IL
+  if (operand->written_range.start.seq != 0) {
+    result = same_source_location(&operand->position,
+                                  &operand->written_range.start) &&
+             same_source_location(&operand->end_position,
+                                  &operand->written_range.end);
+  }  /* if */
+#endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  return result;
+}  /* operand_stands_as_written */
+
+
+void check_operand_constant_origin(const an_operand *operand,
+                                   a_constant       *constant)
+/*
+constant is a copy of the constant of operand, on its way into the IL.  A
+value recorded as written is kept only if the operand stands where it was
+written.  The check is a net behind forget_constant_origin: a form that
+applies something to the operand and forgot to record that it did is found
+here, since it widens or moves the operand.  It does not see a form whose
+first and last tokens come from the same place of one macro's text, nor what
+is done to constants in the IL.
+*/
+{
+  if ((constant->origin == cno_literal ||
+       constant->origin == cno_enumerator) &&
+      !operand_stands_as_written(operand)) {
+    constant->origin = cno_unknown;
+  }  /* if */
+}  /* check_operand_constant_origin */
+
+
 void clear_operand(an_operand_kind kind,
 		   an_operand      *operand)
 /*
@@ -3526,6 +3604,8 @@ values.
 #if EXTRA_SOURCE_POSITIONS_IN_IL
   operand->end_position = null_source_position;
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  operand->written_range.start = null_source_position;
+  operand->written_range.end = null_source_position;
   operand->ref_entries_list = NULL;
   operand->saved_ref_entries_list = NULL;
   operand->template_arg_list = NULL;
@@ -4214,7 +4294,7 @@ lowering (as value category is known at that time).
       break;
     case ok_constant:
       /* Avoid having two constants pointing at the same expression. */
-      operand->variant.constant.expr = NULL;
+      drop_constant_expr(&operand->variant.constant);
       break;
     case ok_expression:
       { an_expr_node_ptr expr;
@@ -6135,6 +6215,14 @@ and return a pointer to it.
       con = local_con;
     }  /* if */
   }  /* if */
+  if ((con->origin == cno_literal || con->origin == cno_enumerator) &&
+      !operand_stands_as_written(operand)) {
+    if (con != local_con) {
+      copy_constant(con, local_con);
+      con = local_con;
+    }  /* if */
+    check_operand_constant_origin(operand, con);
+  }  /* if */
   node = alloc_node_for_constant(con);
   copy_operand_position_to_expr(operand, node);
   if (is_an_lvalue(operand)) {
@@ -6617,7 +6705,7 @@ the given operand to a prvalue (without updating the original expression tree).
     an_operand  orig_operand;
     orig_operand = *operand;
     if (!curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
-      constant->expr = NULL;
+      drop_constant_expr(constant);
     }  /* if */
     make_constant_operand(constant, operand);
     if (is_an_lvalue(&orig_operand) && is_any_reference_type(constant->type)) {
@@ -6738,7 +6826,7 @@ Reclaim file-scope-memory nodes referred to by the given operand.
     case ok_constant:
       if (opnd->variant.constant.expr != NULL) {
         reclaim_fs_nodes_of_expr_tree(opnd->variant.constant.expr);
-        opnd->variant.constant.expr = NULL;
+        drop_constant_expr(&opnd->variant.constant);
       }  /* if */
       break;
     default:
@@ -6903,6 +6991,7 @@ Extract the constant value from the operand *operand and place it in
       break;
     case ok_constant:
       copy_constant(&operand->variant.constant, constant);
+      check_operand_constant_origin(operand, constant);
       if (operand->name_reference_set &&
           constant->kind != (a_constant_repr_kind)ck_template_param &&
           curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
@@ -6914,8 +7003,18 @@ Extract the constant value from the operand *operand and place it in
            to facilitate reuse of allocated name references, as they are
            placed on a linked list rooted in the shared constant's
            source_corresp.name_references field. */
-        a_constant_ptr   shared_constant =
-                          alloc_shareable_constant(&operand->variant.constant);
+        a_constant_ptr   shared_constant;
+        a_constant_ptr   checked_constant = local_constant();
+        a_constant_ptr   source_constant = &operand->variant.constant;
+        /* The shared constant is read in place of this one, so the origin
+           recorded for it is checked too. */
+        copy_constant(source_constant, checked_constant);
+        check_operand_constant_origin(operand, checked_constant);
+        if (checked_constant->origin != source_constant->origin) {
+          source_constant = checked_constant;
+        }  /* if */
+        shared_constant = alloc_shareable_constant(source_constant);
+        release_local_constant(&checked_constant);
         an_expr_node_ptr expr = alloc_node_for_constant(shared_constant);
         expr->variant.constant.name_reference =
                                          find_allocated_name_reference(
@@ -6923,6 +7022,7 @@ Extract the constant value from the operand *operand and place it in
                                               &operand->name_reference);
         if (expr->variant.constant.name_reference != NULL) {
           constant->expr = expr;
+          clear_origin_of_explained_constant(constant);
           /* If this operand represents the definition of a named constant
              (enumerator or non-standard member constant), the shared
              constant will fill that role; the constant with the backing
@@ -6943,7 +7043,7 @@ Extract the constant value from the operand *operand and place it in
                            /*is_constant_evaluated=*/TRUE,
                            /*force_prvalue=*/FALSE, constant, &diag_list)) {
           if (!curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
-            constant->expr = NULL;
+            drop_constant_expr(constant);
           }  /* if */
         } else if (is_uninstantiated_dependent_expr_context() &&
                    operand_is_instantiation_dependent(operand)) {
@@ -8707,6 +8807,27 @@ object vp.
 }  /* make_template_param_object_variable_operand */
 
 
+static a_boolean is_enumerator_definition(a_constant_ptr con)
+/*
+Return TRUE if con is the definition of an enumerator with an integer value.
+is_enum_constant accepts in C only the "int" that is affiliated with an
+enumeration, but an enumerator of an enumeration with a fixed underlying type
+has the enumeration as its type.  A nonstandard member constant, whose type is
+const-qualified, is not one.
+*/
+{
+  a_boolean  result = FALSE;
+
+  if (con->is_named_constant_definition && constant_is(con, ck_integer)) {
+    a_type_ptr  con_type = skip_lexical_typerefs(con->type);
+    result = is_enum_constant(con) ||
+             (type_is(con_type, tk_integer) &&
+              con_type->variant.integer.enum_type);
+  }  /* if */
+  return result;
+}  /* is_enumerator_definition */
+
+
 void make_sym_constant_operand(a_symbol_ptr sym,
 			       an_operand   *operand)
 /*
@@ -8724,6 +8845,12 @@ The position of the current token will be used as the operand position.
   /* Detach any associated expression on template argument values accessed
      as the values of template parameters. */
   constant.expr = NULL;
+  /* A use of an enumerator is recorded as such.  Any other named constant (a
+     template parameter, whose argument may carry an origin, or a nonstandard
+     member constant) is not written as its value here. */
+  constant.origin = (!sym->is_template_param &&
+                     is_enumerator_definition(con_ptr)) ? cno_enumerator
+                                                        : cno_unknown;
   if (constant_is(con_ptr, ck_error)) {
     /* We may get here both in error cases and in non-error cases (e.g.,
        during template prescanning).  So don't call expr_expect_error. */
@@ -10207,12 +10334,12 @@ so it can go into the IL.
              source sequence entries could be recorded for a template
              argument.) */
           expr = copy_expr_tree(expr, CE_COPYING_FOR_LOCAL_EXPR_NODE_REF);
-          constant->expr = NULL;
+          drop_constant_expr(constant);
           make_local_expr_node_ref(expr, lerk_constant_expr, (char*)constant,
                                    scope_for_local_ref);
         } else {
           /* We cannot make the backing expression referenceable. */
-          constant->expr = NULL;
+          drop_constant_expr(constant);
         }  /* if */
       }  /* if */
       free_arg_operand_list(tap->arg_operand);
@@ -10799,8 +10926,21 @@ user-defined conversions.
           }  /* if */
           eliminate_stmt_expr_refs_if_backing_expr_dropped(
                                    operand->variant.constant.expr, local_con);
+          if (is_implicit_cast &&
+              carries_literal_origin(&operand->variant.constant, local_con)) {
+            /* An implicit conversion of an integer or character literal that
+               keeps its value, recorded by its original type alone. */
+            local_con->origin = cno_literal;
+          }  /* if */
           make_constant_operand(local_con, operand);
           restore_operand_form_of_name_reference(operand, &orig_operand);
+          if (is_implicit_cast && is_constant_operand(operand) &&
+              (operand->variant.constant.origin == cno_literal ||
+               operand->variant.constant.origin == cno_enumerator)) {
+            /* The conversion makes a new operand: hand on the range of the
+               one it converts. */
+            operand->written_range = orig_operand.written_range;
+          }  /* if */
         }  /* if */
         break;
       case ok_indefinite_function:
@@ -17357,6 +17497,9 @@ position of the "?" and ":".
     /* operand_1 is also discarded. */
     preserve_ruled_out_expr_kinds_from_discarded_operand(operand_1, result);
     if (is_constant_operand(result)) {
+      /* The value of "?:" is not as written, although the operand that it
+         selects may be. */
+      forget_constant_origin(&result->variant.constant);
       break_source_corresp(&result->variant.constant.source_corresp);
       if (curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
         /* Create an expression to be recorded in the constant. */
@@ -18060,6 +18203,13 @@ be returned for a C mode const variable.
         options |= CE_COPYING_FROM_ONE_FUNC_TO_ANOTHER;
       }  /* if */
       new_con = copy_constant_full(con_val, (a_constant *)NULL, options);
+      /* The value of a named constant is not as written where it is used. */
+      forget_origin_of_constant_copy(new_con);
+    } else if (con_val->origin != cno_unknown) {
+      /* The same, but copy first: the constant of the variable keeps what is
+         recorded for it. */
+      new_con = alloc_unshared_constant(con_val);
+      new_con->origin = cno_unknown;
     } else if (backing_expr != NULL && clear_backing_expr) {
       /* Copy to allow clearing the backing expression.  This is a shallow
          copy. */
@@ -20361,6 +20511,7 @@ dependent_case:;
                                           /*suppress_abstract_test=*/TRUE,
                                           (a_dynamic_init_kind)dik_constant,
                                           &opnd->position, &temp_dip);
+        check_operand_constant_origin(opnd, &opnd->variant.constant);
         set_dynamic_init_constant(
                  temp_dip, alloc_shareable_constant(&opnd->variant.constant));
       } else {
@@ -21360,6 +21511,7 @@ is an rvalue reference.
     if (is_constant_operand(operand)) {
       a_constant_ptr con = &operand->variant.constant;
       a_constant_ptr addr_con = local_constant();
+      check_operand_constant_origin(operand, con);
       if (!is_template_param_constant_operand(operand)) {
         set_temporary_address_constant(alloc_unshared_constant(con), addr_con);
       } else {
@@ -23140,6 +23292,7 @@ lvalue_adjust:
       /* Make a distinct copy of the constant so we can change it. */
       con_expr_value = alloc_unshared_constant(con_expr_value);
       con_expr_value->expr = node;
+      clear_origin_of_explained_constant(con_expr_value);
       /* Restore the original expression position. */
       node->position = saved_position;
 #if EXTRA_SOURCE_POSITIONS_IN_IL
@@ -23154,6 +23307,13 @@ lvalue_adjust:
       con_copy->expr = NULL;
       con_expr_value = alloc_shareable_constant(con_copy);
       release_local_constant(&con_copy);
+    }  /* if */
+    if (con_expr_value->origin != cno_unknown) {
+      /* A value selected by "?:", "_Generic" or the like, or read from a
+         variable or a member, is not as written here.  Copy before clearing:
+         the constant may be that of an arm or of a variable. */
+      con_expr_value = alloc_unshared_constant(con_expr_value);
+      con_expr_value->origin = cno_unknown;
     }  /* if */
     node = NULL;
   } else if (template_constant) {
@@ -23397,6 +23557,7 @@ cases so we don't do it here.
           constant_case = TRUE;
           con_value = alloc_unshared_constant(con_value);
           con_value->expr = var_rvalue_expr(var);
+          clear_origin_of_explained_constant(con_value);
           /* The folded constant variable is never treated as a null pointer
              constant. */
           con_value->null_pointer_constant_ruled_out = TRUE;
@@ -27768,6 +27929,8 @@ stage, set *p_err to TRUE.
     } else {
       a_constant_ptr  src_cp = local_constant();
       *src_cp = *cp;
+      /* A raw copy of the constant leaves its scope reference behind. */
+      src_cp->origin = cno_unknown;
       allocated_cp = copy_template_param_con(
                          src_cp, spd->args, spd->params, (a_type_ptr)NULL,
                          pos, all_options, p_err, ctws_state, cp);

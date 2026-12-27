@@ -82,6 +82,7 @@ Matches for "constant@\w+\n(?:[^\n]+\n)*?\s*unmangled_name_or_mangled_encoding:[
   type:                    file-scope type@XXXXXXXX: enum <unnamed@XXXXXXXX>
   is_named_constant_definition:
                            TRUE
+  origin:                  cno_literal
   kind:                    ck_integer
   integer_value:           24
   

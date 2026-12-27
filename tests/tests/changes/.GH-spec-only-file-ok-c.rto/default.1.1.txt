@@ -161,6 +161,7 @@ end_position.seq:        19
 end_position.column:     25
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           3
 
@@ -219,6 +220,7 @@ end_position.seq:        20
 end_position.column:     12
 next:                    NULL
 type:                    file-scope type@XXXXXXXX: int
+origin:                  cno_literal
 kind:                    ck_integer
 integer_value:           1
 

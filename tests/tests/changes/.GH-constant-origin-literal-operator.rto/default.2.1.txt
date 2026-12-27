@@ -1,0 +1,397 @@
+fe_only -DTEST_NUMBER=2 --il_display --no_il_lowering --c++20 --clang_version=210108 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#1: T#(1,2)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#2
+  name:                  file-scope id-name#2: "K"
+type:                    file-scope type#2: U#(0,1)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#3
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#3: T#(1,2)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#4
+  name:                  file-scope id-name#2: "K"
+type:                    file-scope type#4: U#(0,1)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#5
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#6
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#7
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#8
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#6: size_t
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#9
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#10
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#6: size_t
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#11
+  name:                  file-scope id-name#1: "N"
+type:                    file-scope type#6: size_t
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#12
+type:                    file-scope type#5: unsigned long
+kind:                    ck_integer
+integer_value:           10UL
+
+file-scope constant#13
+type:                    file-scope type#6: size_t
+kind:                    ck_integer
+integer_value:           10UL
+
+file-scope constant#14
+type:                    file-scope type#7: const char [10]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lop_plain"
+
+file-scope constant#15
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#1
+kind:                    ck_address
+
+file-scope constant#16
+type:                    file-scope type#8: const char *
+kind:                    ck_address
+
+file-scope constant#17
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+kind:                    ck_integer
+integer_value:           9UL
+
+file-scope constant#18
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#2
+kind:                    ck_address
+
+file-scope constant#19
+type:                    file-scope type#10: const char [11]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lop_joined"
+
+file-scope constant#20
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#3
+kind:                    ck_address
+
+file-scope constant#21
+type:                    file-scope type#8: const char *
+kind:                    ck_address
+
+file-scope constant#22
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+kind:                    ck_integer
+integer_value:           10UL
+
+file-scope constant#23
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#4
+kind:                    ck_address
+
+file-scope constant#24
+type:                    file-scope type#11: const char [8]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lop_raw"
+
+file-scope constant#25
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#5
+kind:                    ck_address
+
+file-scope constant#26
+type:                    file-scope type#8: const char *
+kind:                    ck_address
+
+file-scope constant#27
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+kind:                    ck_integer
+integer_value:           7UL
+
+file-scope constant#28
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#6
+kind:                    ck_address
+
+file-scope constant#29
+type:                    file-scope type#12: const wchar_t [9]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   L"\x6c\x6f\x70\x5f\x77\x69\x64\x65"
+
+file-scope constant#30
+type:                    file-scope type#13: const wchar_t *
+expr:                    file-scope expr-node#7
+kind:                    ck_address
+
+file-scope constant#31
+type:                    file-scope type#13: const wchar_t *
+kind:                    ck_address
+
+file-scope constant#32
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+kind:                    ck_integer
+integer_value:           8UL
+
+file-scope constant#33
+type:                    file-scope type#13: const wchar_t *
+expr:                    file-scope expr-node#8
+kind:                    ck_address
+
+file-scope constant#34
+type:                    file-scope type#7: const char [10]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "lop_templ"
+
+file-scope constant#35
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#9
+kind:                    ck_address
+
+file-scope constant#36
+type:                    file-scope type#9: int
+expr:                    file-scope expr-node#10
+kind:                    ck_integer
+integer_value:           10
+
+file-scope constant#37
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           108
+
+file-scope constant#38
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           111
+
+file-scope constant#39
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           112
+
+file-scope constant#40
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           95
+
+file-scope constant#41
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           116
+
+file-scope constant#42
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           101
+
+file-scope constant#43
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           109
+
+file-scope constant#44
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           112
+
+file-scope constant#45
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           108
+
+file-scope constant#46
+type:                    file-scope type#14: char
+kind:                    ck_integer
+integer_value:           0
+
+file-scope constant#47
+type:                    file-scope type#15: char [10]
+kind:                    ck_aggregate
+first_constant:          file-scope constant#37: 'l'
+last_constant:           file-scope constant#46: '\000'
+
+file-scope constant#48
+type:                    file-scope type#16: CT<10UL>
+expr:                    file-scope expr-node#11
+kind:                    ck_aggregate
+first_constant:          file-scope constant#47: {'l', 'o', 'p', '_', 't', 'e', 'm', 'p', 'l', '\000'}
+last_constant:           file-scope constant#47: {'l', 'o', 'p', '_', 't', 'e', 'm', 'p', 'l', '\000'}
+
+file-scope constant#49
+type:                    file-scope type#17: const char [5]
+origin:                  cno_literal
+kind:                    ck_string
+value:                   "4061"
+
+file-scope constant#50
+type:                    file-scope type#8: const char *
+expr:                    file-scope expr-node#12
+kind:                    ck_address
+
+file-scope constant#51
+type:                    file-scope type#17: const char [5]
+kind:                    ck_string
+value:                   "4061"
+
+file-scope constant#52
+type:                    file-scope type#8: const char *
+kind:                    ck_address
+
+file-scope constant#53
+type:                    file-scope type#9: int
+expr:                    file-scope expr-node#13
+kind:                    ck_integer
+integer_value:           52
+
+file-scope constant#54
+type:                    file-scope type#18: unsigned long long
+orig_type:               file-scope type#9: int
+kind:                    ck_integer
+integer_value:           4062ULL
+
+file-scope constant#55
+type:                    file-scope type#9: int
+expr:                    file-scope expr-node#14
+kind:                    ck_integer
+integer_value:           4062
+
+file-scope constant#56
+  name:                  file-scope id-name#3: "c"
+type:                    file-scope type#19: CT#(-2,0)
+kind:                    ck_template_param
+kind:                    tpck_param
+
+file-scope constant#57
+type:                    file-scope type#6: size_t
+kind:                    ck_integer
+integer_value:           10UL
+
+file-scope constant#58
+  name:                  file-scope id-name#4: "d"
+type:                    file-scope type#20: <unnamed#1>
+kind:                    ck_template_param
+kind:                    tpck_member
+
+func-scope constant#1
+type:                    file-scope type#9: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#2
+type:                    file-scope type#21: char [N]
+origin:                  cno_empty_initializer
+kind:                    ck_aggregate
+first_constant:          NULL
+last_constant:           NULL
+
+func-scope constant#3
+type:                    file-scope type#9: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#4
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+expr:                    func-scope expr-node#1
+kind:                    ck_integer
+integer_value:           0UL
+
+func-scope constant#5
+type:                    file-scope type#15: char [10]
+origin:                  cno_empty_initializer
+kind:                    ck_aggregate
+first_constant:          NULL
+last_constant:           NULL
+
+func-scope constant#6
+type:                    file-scope type#9: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+func-scope constant#7
+type:                    file-scope type#6: size_t
+orig_type:               file-scope type#9: int
+expr:                    func-scope expr-node#2
+kind:                    ck_integer
+integer_value:           0UL
+
+func-scope constant#8
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_sizeof
+type:                    file-scope type#20: <unnamed#1>
+expr:                    func-scope expr-node#3
+
+func-scope constant#9
+type:                    file-scope type#5: unsigned long
+kind:                    ck_template_param
+kind:                    tpck_sizeof
+type:                    file-scope type#20: <unnamed#1>
+expr:                    func-scope expr-node#3
+
+func-scope constant#10
+type:                    file-scope type#9: int
+orig_type:               file-scope type#5: unsigned long
+expr:                    func-scope expr-node#4
+kind:                    ck_template_param
+kind:                    tpck_expression
+expr:                    func-scope expr-node#5
+
+func-scope constant#11
+type:                    file-scope type#5: unsigned long
+expr:                    func-scope expr-node#6
+kind:                    ck_integer
+integer_value:           10UL
+
+func-scope constant#12
+type:                    file-scope type#9: int
+orig_type:               file-scope type#5: unsigned long
+expr:                    func-scope expr-node#7
+kind:                    ck_integer
+integer_value:           10
+

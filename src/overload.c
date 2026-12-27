@@ -22906,6 +22906,7 @@ the class type is already correct and nothing should be done to it.
       orig_operand = *source_operand;
       if (curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
         result_con->expr = source_operand->variant.expression;
+        clear_origin_of_explained_constant(result_con);
       }  /* if */
       make_constant_operand(result_con, source_operand);
       restore_operand_details(source_operand, &orig_operand);
@@ -24356,6 +24357,8 @@ happen only in C++ mode.
                                           class_type,
                                           &source_operand->position);
     if (constant_case) {
+      check_operand_constant_origin(source_operand,
+                                    &source_operand->variant.constant);
       set_dynamic_init_constant(
                    dip,
                    alloc_unshared_constant(&source_operand->variant.constant));
@@ -26660,6 +26663,7 @@ TRUE, the result *p_dip and *p_constant are not constructed.
           if (!make_value_initialized_constant(unqual_dest_type, con)) {
             unexpected_condition();
           }  /* if */
+          record_empty_initializer_origin(con);
           con->is_result_of_constexpr_call = TRUE;
           if (curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
             add_temp_init_backing_expression(con, dip);
@@ -26714,6 +26718,8 @@ TRUE, the result *p_dip and *p_constant are not constructed.
       if (!make_value_initialized_constant(unqual_dest_type, con)) {
         unexpected_condition();
       }  /* if */
+      /* The zero is converted to the type here, so it is recorded after. */
+      record_empty_initializer_origin(con);
     }  /* if */
   }  /* if */
   /* Here, dip != NULL means the result is non-constant. */
@@ -29483,6 +29489,7 @@ the converted constant value.  param_type may be a placeholder type.
                           (an_arg_match_summary *)NULL);
     if (!expr_stack->any_suppressed_error) {
       if (is_constant_operand(&opnd)) {
+        check_operand_constant_origin(&opnd, &opnd.variant.constant);
         copy_constant(&opnd.variant.constant, class_con);
         result = TRUE;
       } else if (is_expression_operand(&opnd) &&

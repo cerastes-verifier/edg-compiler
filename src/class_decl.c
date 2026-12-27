@@ -22072,7 +22072,7 @@ information about the member declaration, respectively.
          the bit-field width, will be in file scope, the backing expression
          will be moved to a local expression node reference. */
       expr_for_local_ref = decl_info->bit_field_size->expr;
-      decl_info->bit_field_size->expr = NULL;
+      drop_constant_expr(decl_info->bit_field_size);
     }  /* if */
 #if GNU_EXTENSIONS_ALLOWED
     if (gnu_attributes_enabled) {

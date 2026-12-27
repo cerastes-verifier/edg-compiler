@@ -1,0 +1,124 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c23 --gnu_version=150000 Test_name.c
+file-scope constant#1
+  name:                  file-scope id-name#1: "A"
+type:                    file-scope type#1: int
+is_named_constant_definition:
+                         TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9001
+
+file-scope constant#2
+  name:                  file-scope id-name#2: "B"
+type:                    file-scope type#1: int
+is_named_constant_definition:
+                         TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9002
+
+file-scope constant#3
+  name:                  file-scope id-name#3: "C"
+type:                    file-scope type#1: int
+is_named_constant_definition:
+                         TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9003
+
+file-scope constant#4
+  name:                  file-scope id-name#4: "Z1"
+type:                    file-scope type#2: int
+is_named_constant_definition:
+                         TRUE
+kind:                    ck_integer
+integer_value:           9131
+
+file-scope constant#5
+type:                    file-scope type#3: int
+kind:                    ck_integer
+integer_value:           9101
+
+file-scope constant#6
+  name:                  file-scope id-name#1: "A"
+type:                    file-scope type#1: int
+kind:                    ck_integer
+integer_value:           9001
+
+file-scope constant#7
+type:                    file-scope type#4: enum E
+orig_type:               file-scope type#1: int
+expr:                    file-scope expr-node#1
+kind:                    ck_integer
+integer_value:           9001U
+
+file-scope constant#8
+type:                    file-scope type#5: long
+is_compound_literal:     TRUE
+kind:                    ck_integer
+integer_value:           0L
+
+file-scope constant#9
+type:                    file-scope type#3: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9111
+
+file-scope constant#10
+type:                    file-scope type#3: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9112
+
+file-scope constant#11
+type:                    file-scope type#6: struct P
+is_compound_literal:     TRUE
+kind:                    ck_aggregate
+first_constant:          file-scope constant#9: 9111
+last_constant:           file-scope constant#10: 9112
+
+file-scope constant#12
+type:                    file-scope type#3: int
+kind:                    ck_integer
+integer_value:           9121
+
+file-scope constant#13
+type:                    file-scope type#3: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9124
+
+file-scope constant#14
+type:                    file-scope type#7: struct S
+origin:                  cno_literal
+kind:                    ck_aggregate
+first_constant:          file-scope constant#12: 9121
+last_constant:           file-scope constant#13: 9124
+
+file-scope constant#15
+type:                    file-scope type#3: int
+kind:                    ck_integer
+integer_value:           9141
+
+file-scope constant#16
+type:                    file-scope type#3: int
+kind:                    ck_integer
+integer_value:           9151
+
+file-scope constant#17
+type:                    file-scope type#3: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9201
+
+file-scope constant#18
+type:                    file-scope type#3: int
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           9202
+
+file-scope constant#19
+type:                    file-scope type#3: int
+kind:                    ck_integer
+integer_value:           9161
+

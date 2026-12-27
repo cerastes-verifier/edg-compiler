@@ -468,6 +468,14 @@ typedef struct an_operand {
 		end_position;
 			/* The source position of the end of the operand. */
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
+  a_source_range
+		written_range;
+			/* The range at which the literal or the enumerator's
+			   name that made the operand was written (see
+			   set_operand_written_range), used to check the origin
+			   recorded for its constant (a_constant_origin).  Its
+			   start position is null_source_position for an
+			   operand made otherwise. */
   a_ref_entry_ptr
 		ref_entries_list;
 			/* A list of reference entries that are related
@@ -2180,6 +2188,13 @@ extern void db_operand_ref_entries(an_operand *operand);
 
 extern void clear_operand(an_operand_kind kind,
 		          an_operand      *operand);
+
+extern void set_operand_written_range(an_operand *operand);
+
+extern a_boolean operand_stands_as_written(const an_operand *operand);
+
+extern void check_operand_constant_origin(const an_operand *operand,
+                                          a_constant       *constant);
 
 extern an_expr_node_ptr alloc_empty_parens_func_cast(
                                           a_type_ptr          type_cast_to,

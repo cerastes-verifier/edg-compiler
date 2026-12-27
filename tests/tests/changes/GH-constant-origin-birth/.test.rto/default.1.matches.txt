@@ -1,0 +1,627 @@
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1001\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#10
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1001
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1002\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#11
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1002
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1003\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#12
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1003
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1008\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#13
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1008
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1009\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#14
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1009
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1010\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#15
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1010
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1011\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#16
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1011
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1014\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#17
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1014
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+202002L\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#18
+  type:                    file-scope type#3: long
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           202002L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1028U\n)(?=(?:[^\n]+\n)*?type:\s+(?:file|func)-scope type#\d+: char16_t\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#19
+  type:                    file-scope type#7: char16_t
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1028U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1\n)(?=(?:[^\n]+\n)*?type:\s+(?:file|func)-scope type#\d+: bool\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#20
+  type:                    file-scope type#8: bool
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?float_value:\s+\(1\.5\)\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#21
+  type:                    file-scope type#9: double
+  origin:                  cno_literal
+  kind:                    ck_float
+  float_value:             (1.5)
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?nullptr_keyword:\s+TRUE\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#22
+  type:                    file-scope type#10: std::nullptr_t
+  nullptr_keyword:         TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           0
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?null_keyword:\s+TRUE\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#23
+  type:                    file-scope type#3: long
+  null_keyword:            TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           0L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1054\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#44
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1054
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1058\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#47
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1058
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1055\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#50
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1055
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1056\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#53
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1056
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1059\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#56
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1059
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1017L\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#24
+  type:                    file-scope type#3: long
+  orig_type:               file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1017L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1018U\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#25
+  type:                    file-scope type#4: unsigned int
+  orig_type:               file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1018U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1019UL\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#26
+  type:                    file-scope type#6: unsigned long
+  orig_type:               file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1019UL
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1029\n)(?=(?:[^\n]+\n)*?type:\s+(?:file|func)-scope type#\d+: int\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#27
+  type:                    file-scope type#5: int
+  orig_type:               file-scope type#7: char16_t
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1029
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+4294967295L\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#28
+  type:                    file-scope type#3: long
+  orig_type:               file-scope type#4: unsigned int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           4294967295L
+  
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  file-scope constant#35
+    name:                  file-scope id-name#7: "D1053"
+  type:                    file-scope type#17: Yg
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           4294967295L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+-1L\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#29
+  type:                    file-scope type#3: long
+  orig_type:               file-scope type#11: char
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           -1L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"R1023\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#30
+    name:                  file-scope id-name#2: "R1023"
+  type:                    file-scope type#12: G
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           201U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"C1024\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#31
+    name:                  file-scope id-name#3: "C1024"
+  type:                    file-scope type#13: Xx
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           -2
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"D1025\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#32
+    name:                  file-scope id-name#4: "D1025"
+  type:                    file-scope type#14: Yy
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           4294967294L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"C1051\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#33
+    name:                  file-scope id-name#5: "C1051"
+  type:                    file-scope type#15: Xf
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           -1
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"D1052\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#34
+    name:                  file-scope id-name#6: "D1052"
+  type:                    file-scope type#16: Yf
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           4294967295U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"D1053\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#35
+    name:                  file-scope id-name#7: "D1053"
+  type:                    file-scope type#17: Yg
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           4294967295L
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"E1021\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#36
+    name:                  file-scope id-name#8: "E1021"
+  type:                    file-scope type#18: enum <unnamed#1>
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1021
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"U1022\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#37
+    name:                  file-scope id-name#9: "U1022"
+  type:                    file-scope type#19: enum <unnamed#2>
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1022U
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"TAB\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#38
+    name:                  file-scope id-name#10: "TAB"
+  type:                    file-scope type#20: enum <unnamed#3>
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           9
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"A1046\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#39
+    name:                  file-scope id-name#11: "A1046"
+  type:                    file-scope type#21: enum <unnamed#4>
+  is_named_constant_definition:
+                           TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1046
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"B1047\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#40
+    name:                  file-scope id-name#12: "B1047"
+  type:                    file-scope type#21: enum <unnamed#4>
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           1047
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"B1047\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"H1048\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#41
+    name:                  file-scope id-name#13: "H1048"
+  type:                    file-scope type#22: enum <unnamed#5>
+  expr:                    file-scope expr-node#2
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           1046
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"H1048\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"G1049\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#43
+    name:                  file-scope id-name#14: "G1049"
+  type:                    file-scope type#23: enum <unnamed#6>
+  expr:                    file-scope expr-node#3
+  is_named_constant_definition:
+                           TRUE
+  kind:                    ck_integer
+  integer_value:           -1049
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?\s*name:[^\n]*\"G1049\"\n)(?=(?:[^\n]+\n)*?is_named_constant_definition:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?kind:\s+ck_aggregate\n)(?=(?:[^\n]+\n)*?first_constant:\s+(?:file|func)-scope constant#\d+: 1039\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#3
+  type:                    file-scope type#33: P
+  origin:                  cno_literal
+  kind:                    ck_aggregate
+  first_constant:          func-scope constant#1: 1039
+  last_constant:           func-scope constant#2: 1040
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1039\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#1
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1039
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1040\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#2
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1040
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?kind:\s+ck_aggregate\n)(?=(?:[^\n]+\n)*?first_constant:\s+(?:file|func)-scope constant#\d+: 1041\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#5
+  type:                    file-scope type#34: int [1]
+  origin:                  cno_literal
+  kind:                    ck_aggregate
+  first_constant:          func-scope constant#4: 1041
+  last_constant:           func-scope constant#4: 1041
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1041\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#4
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1041
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1030\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#6
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1030
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1031\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#7
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1031
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1032\n)(?=(?:[^\n]+\n)*?is_compound_literal:\s+TRUE\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#8
+  type:                    file-scope type#5: int
+  is_compound_literal:     TRUE
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1032
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?integer_value:\s+1033\n)(?=(?:[^\n]+\n)*?type:\s+(?:file|func)-scope type#\d+: int\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#10
+  type:                    file-scope type#5: int
+  origin:                  cno_literal
+  kind:                    ck_integer
+  integer_value:           1033
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?integer_value:\s+1033L\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#11
+  type:                    file-scope type#3: long
+  orig_type:               file-scope type#5: int
+  expr:                    func-scope expr-node#2
+  kind:                    ck_integer
+  integer_value:           1033L
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?integer_value:\s+1033L\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"str1035\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#64
+  type:                    file-scope type#27: const char [8]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "str1035"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"abcd1036\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#65
+  type:                    file-scope type#29: const char [9]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "abcd1036"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"x1037\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  func-scope constant#14
+  type:                    file-scope type#32: const char [6]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "x1037"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"1038\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#66
+  type:                    file-scope type#30: const char [5]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "1038"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"[^\"\n]*Test_name\.c\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#67
+  type:                    file-scope type#31: const char [12]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "Test_name.c"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?value:\s+\"dep1043\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#61
+  type:                    file-scope type#27: const char [8]
+  kind:                    ck_string
+  value:                   "dep1043"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+\"dep1043\"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?value:\s+\"fn1044\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#62
+  type:                    file-scope type#28: const char [7]
+  kind:                    ck_string
+  value:                   "fn1044"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+\"fn1044\"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:\s+cno_literal\n)(?=(?:[^\n]+\n)*?value:\s+\"x1045\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#68
+  type:                    file-scope type#32: const char [6]
+  origin:                  cno_literal
+  kind:                    ck_string
+  value:                   "x1045"
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?value:\s+\"fn1045\"\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#63
+  type:                    file-scope type#28: const char [7]
+  kind:                    ck_string
+  value:                   "fn1045"
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?value:\s+\"fn1045\"\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?kind:\s+ck_ptr_to_member\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#58
+  type:                    file-scope type#25: int Q::*
+  kind:                    ck_ptr_to_member
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?kind:\s+ck_ptr_to_member\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?integer_value:\s+1050U?L?L?\n)(?:[^\n]+\n)+":
+  <-----------------------------------------------------------------------------
+  file-scope constant#59
+  type:                    file-scope type#26: unsigned long long
+  orig_type:               file-scope type#5: int
+  kind:                    ck_integer
+  integer_value:           1050ULL
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?integer_value:\s+1050U?L?L?\n))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?^(?:file|func)-scope constant#\d+\n(?=(?:[^\n]+\n)*?origin:)(?=(?:[^\n]+\n)*?expr:))":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

@@ -17511,6 +17511,7 @@ position of the "?" and ":".
         check_assertion(is_expression_operand(&result_expr) &&
                         is_an_lvalue(&result_expr) == is_an_lvalue(result));
         result->variant.constant.expr = result_expr.variant.expression;
+        result->variant.constant.is_named_constant_definition = FALSE;
       } else {
         if (is_constant_operand(discarded_operand)) {
           eliminate_stmt_expr_refs_if_constant_dropped(

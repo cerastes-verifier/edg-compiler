@@ -1,0 +1,38 @@
+cpfe -DTEST_NUMBER=1 --c++20 --clang_version=210108 Test_name.c
+"Test_name.c", line 26: warning: expression has no effect
+  int f_comma(int n) { return n + (0, B); }
+                                   ^
+
+"Test_name.c", line 28: warning: expression has no effect
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                                                        ^
+
+"Test_name.c", line 28: warning: variable "a1" was declared but never referenced
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                      ^
+
+"Test_name.c", line 28: warning: variable "a2" was declared but never referenced
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                               ^
+
+"Test_name.c", line 28: warning: variable "a3" was declared but never referenced
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                           ^
+
+"Test_name.c", line 28: warning: variable "a4" was declared but never referenced
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+B]; int a3[__extension__ B]; int a4[(0, B)]; }
+                                                                                                    ^
+
+Generated file content for "Test_name.c":
+  # 1 "Test_name.c"
+  # 21
+  enum E { A = 1, B}; 
+  int f_generic(int n) { return n + (_Generic(n, int: B, default: A)); } 
+  int f_nested(int n) { return n + (_Generic(n, int: _Generic(n, int: B, default: A), default: A)); } 
+  int f_extension(int n) { return n + (__extension__ B); } 
+  int f_plus(int n) { return n + +(B); } 
+  int f_comma(int n) { return n + ((0, B)); } 
+  int f_parens(int n) { return n + ((B)); } 
+  void bounds() { int a1[_Generic(0, int: B, default: A)]; int a2[+(B)]; int a3[__extension__ B]; int a4[(0, B)]; } 
+  struct S { unsigned b1: _Generic(0, int: B, default: A); unsigned b2: +(B); unsigned b3: __extension__ B; }; 
+  int ar[_Generic(0, int: B, default: A)]; 

@@ -1,0 +1,14 @@
+[GH #?]
+A written expression whose value is an enumerator is kept
+
+A constant that had a written expression behind it was still taken for the
+definition of the enumerator whose value it copied, and the definition was
+used in its place, without the expression.  In the output of the
+C++-generating back end:
+
+  enum E { A = 1, B = 2 };
+  int f(int n) { return n + _Generic(n, int: B, default: A); }   // n + (B)
+
+The same happened for __extension__, the unary plus and the comma, in array
+bounds and bit-field widths too.  Such a constant is now a reference to the
+enumerator with the written expression.

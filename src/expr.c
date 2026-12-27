@@ -5453,6 +5453,7 @@ arguments are invalid (and *op is replaced by an error operand in such cases).
           /* Record the call as a backing expression, but not when the
              call was put into a template parameter constant result. */
           op->variant.constant.expr = call;
+          op->variant.constant.is_named_constant_definition = FALSE;
         } else if (result->folded_statement_expression) {
           /* If we are not recording the backing expression, but the call
              contained a GNU statement expression, be sure to also drop
@@ -5582,6 +5583,7 @@ operand (with node as the backing expression) if needed.
           copy_operand(&operand, result);
           result->variant.constant.expr = node;
           forget_constant_origin(&result->variant.constant);
+          result->variant.constant.is_named_constant_definition = FALSE;
         }  /* if */
       }  /* if */
       node->type = operand.type;
@@ -20362,6 +20364,10 @@ where <typename-or-default> is either a type name or the keyword "default".
       make_constant_operand(node_constant(match_type_arg->next), result);
       result->variant.constant.expr = result_expr;
       forget_constant_origin(&result->variant.constant);
+      /* The selected expression may be an enumerator.  A constant with a
+         backing expression is a reference to the definition of a named
+         constant, not the definition itself. */
+      result->variant.constant.is_named_constant_definition = FALSE;
     } else {
       make_lvalue_or_rvalue_expression_operand(result_expr, result);
     }  /* if */
@@ -30753,6 +30759,7 @@ just an expression in parentheses.  Return the scanned expression in
            has the added eok_parens. */
         check_assertion(is_constant_operand(result));
         result->variant.constant.expr = expr;
+        result->variant.constant.is_named_constant_definition = FALSE;
         set_operand_position(result, &start_position, &end_position,
                              &start_position);
       } else {
@@ -43384,6 +43391,10 @@ been annotated in the source with the GNU keyword __extension__.
       }  /* if */
       if (expr != NULL) {
         expr->marked_as_gnu_extension = TRUE;
+        /* The constant now has a backing expression, so it is not the
+           definition of a named constant that it may have been copied
+           from. */
+        op->variant.constant.is_named_constant_definition = FALSE;
       }  /* if */
       /* The constant that "__extension__" hands on is not as written.  (The
          constant of the node above stays what was written.) */

@@ -3703,6 +3703,10 @@ for any diagnostics issued.
   /* "+" hands on its operand: the result is not as written. */
   forget_constant_origin(result);
 
+  /* A folded value is never the definition of a named constant, also where it
+     is a copy of an operand's constant (e.g., unary plus or the comma). */
+  result->is_named_constant_definition = FALSE;
+
   db_exit();
 }  /* unary_operation */
 
@@ -6731,6 +6735,10 @@ error.  *err_pos is used as the position for any diagnostics issued.
   /* The comma and the GNU minimum and maximum hand on an operand: the result
      is not as written. */
   forget_constant_origin(result);
+
+  /* A folded value is never the definition of a named constant, also where it
+     is a copy of an operand's constant (e.g., unary plus or the comma). */
+  result->is_named_constant_definition = FALSE;
 
   db_exit();
 }  /* binary_operation */

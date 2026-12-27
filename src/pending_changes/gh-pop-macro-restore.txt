@@ -1,0 +1,15 @@
+[GH #?]
+#pragma pop_macro restores a macro's definition and the position of it
+
+A macro that was redefined without an #undef between push_macro and
+pop_macro had its old definition again after the pop, but the position of the
+redefinition, so that a later diagnostic named the wrong line.  A macro that
+was redefined and then undefined kept the redefinition:
+
+  #define M 1
+  #pragma push_macro("M")
+  #define M 2
+  #undef M
+  #pragma pop_macro("M")     // M was 2, not 1.
+
+Both are now restored to what they were at the push_macro.

@@ -1,0 +1,11 @@
+fe_only -DTEST_NUMBER=2 --list_preprocessing_events --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 16: warning: incompatible redefinition of macro "KEPT" (declared at line 14)
+  #define KEPT 0
+          ^
+
+"Test_name.c", line 23: warning: incompatible redefinition of macro "GONE" (declared at line 21)
+  #define GONE 0
+          ^
+
+preprocessing event: __COUNTER__ at line 18 column 9 in [KEPT (line 18 column 9; defined at line 14 column 9)]
+preprocessing event: __COUNTER__ at line 26 column 9 in [GONE (line 26 column 9; defined at line 21 column 9)]

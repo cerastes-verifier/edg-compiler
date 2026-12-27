@@ -1,0 +1,11 @@
+[GH #?]
+An attribute before a using-enum-declaration
+
+In Clang mode an attribute before a using-enum-declaration in a class was an
+internal error:
+
+  struct S { [[maybe_unused]] using enum E; };
+
+Elsewhere such an attribute was silently dropped.  No attribute appertains to
+a using-enum-declaration: it is now diagnosed ("attributes are not allowed
+here"), as a warning in Clang mode and as an error otherwise.

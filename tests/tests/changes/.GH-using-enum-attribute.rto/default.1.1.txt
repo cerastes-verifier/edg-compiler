@@ -1,0 +1,17 @@
+fe_only -DTEST_NUMBER=1 --clang --c++20 Test_name.c
+"Test_name.c", line 23: warning: attributes are not allowed here
+    [[maybe_unused]] using enum E;                       // warning
+    ^
+
+"Test_name.c", line 24: warning: attributes are not allowed here
+    __attribute__((unused)) using enum F;                // warning
+    ^
+
+"Test_name.c", line 26: warning: attributes are not allowed here
+  [[maybe_unused]] using enum G;                         // warning
+  ^
+
+"Test_name.c", line 28: warning: attributes are not allowed here
+    [[maybe_unused]] using enum H;                       // warning
+    ^
+

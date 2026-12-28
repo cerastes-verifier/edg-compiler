@@ -7342,6 +7342,18 @@ the file pointer if the open succeeds, or NULL otherwise.
                           OFF_OKAY_IF_NOT_FOUND | OFF_OKAY_IF_DIRECTORY |
                             OFF_OKAY_IF_NOT_REGULAR | OFF_OKAY_IF_CANNOT_OPEN,
                           open_result, unicode_source_kind);
+  /* A file that cannot be opened is passed by only where it is not there: a
+     part of its name that should be a directory is not one, or the name is
+     that of a directory (which some hosts do not open at all).  Any other
+     failure (no permission, a loop of links, a name that is too long, no free
+     file descriptor) is an error: the file may well be there, and one further
+     along the search path is not to be read in its place. */
+  if (new_input_file == NULL &&
+      (open_result->flags & OFR_CANNOT_OPEN) != 0 &&
+      open_result->errno_value != ENOTDIR &&
+      !is_directory(name_to_try)) {
+    file_open_error(es_catastrophe, ec_source, name_to_try, open_result);
+  }  /* if */
   return new_input_file;
 }  /* try_to_open_source_file */
 

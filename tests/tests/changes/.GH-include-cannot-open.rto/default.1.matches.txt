@@ -1,0 +1,4 @@
+Matches for "catastrophic error: cannot open source file "[^"]*aaaa[^"]*": File name too long":
+  <-----------------------------------------------------------------------------
+  catastrophic error: cannot open source file "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": File name too long
+  ----------------------------------------------------------------------------->

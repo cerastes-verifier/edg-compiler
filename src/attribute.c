@@ -5174,24 +5174,27 @@ template it is an instance of) may be repeated.
 }  /* check_first_declaration_attributes */
 
 
+static void make_local_expr_node_refs_for_args(an_attribute_ptr ap);
+
+
 static void keep_unattached_contract_attribute(a_routine_ptr     rp,
                                               an_attribute_ptr  ap)
 /*
 The attribute ap, which was written on a later declaration of the routine rp,
 is not attached to rp because it is equivalent to one that rp has.  Put it at
 the end of the list of such attributes of rp, so that what was written is in
-the IL.  An attribute in the memory region of a function cannot be on a list
-of a routine of the file scope memory region (only a member of a local class
-could have such a one, and it has no second declaration).
+the IL.
 */
 {
-  if (!in_file_scope(rp) || in_file_scope(ap)) {
-    an_attribute_ptr  *pp = &rp->unattached_contract_attributes;
+  an_attribute_ptr  *pp = &rp->unattached_contract_attributes;
 
-    while (*pp != NULL) pp = &(*pp)->next;
-    ap->next = NULL;
-    *pp = ap;
-  }  /* if */
+  check_assertion(in_file_scope(ap));
+  /* On a declaration in a function body, an argument expression is in the
+     memory region of the function, as that of an attached attribute is. */
+  make_local_expr_node_refs_for_args(ap);
+  while (*pp != NULL) pp = &(*pp)->next;
+  ap->next = NULL;
+  *pp = ap;
 }  /* keep_unattached_contract_attribute */
 
 

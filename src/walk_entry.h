@@ -1583,8 +1583,12 @@ handle_next_entry:
 #if GENERATE_SOURCE_SEQUENCE_LISTS
         walk_ptr(eptr->declared_type, a_type_ptr, iek_type);
 #endif /* GENERATE_SOURCE_SEQUENCE_LISTS */
+#if !NEEDED_FLAG_WALK
+        /* Like the attributes of an entity, these do not make what they name
+           needed. */
         walk_list(eptr->unattached_contract_attributes, an_attribute_ptr,
                   iek_attribute);
+#endif /* !NEEDED_FLAG_WALK */
 #if NEEDED_FLAG_WALK || KEEP_IN_IL_WALK
         /* Default argument expressions are not walked at the iek_param_type
            level for the needed and keep-in-il walks.  Do them now.

@@ -8,7 +8,7 @@ without regard to how they were computed, so a second text that says something
 else to another compiler left no trace:
 
   [[edg::ensures(r, r == sizeof(int))]] int f();
-  [[edg::ensures(r, r == sizeof(__typeof__(0L)))]] int f() { ... }
+  [[edg::ensures(r, r == sizeof(__typeof__(0)))]] int f() { ... }
 
 Such attributes are now kept, as written, on the new list
 "unattached_contract_attributes" of the routine entry (macro

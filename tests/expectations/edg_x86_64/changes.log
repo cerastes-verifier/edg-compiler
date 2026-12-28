@@ -83,6 +83,8 @@ EDGcpfe9490.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[4.1] Spurious error on member funct
 EDGcpfe9494.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[4.1] C++-generating back end: abort with "auto" type specifier
 EDGcpfe9612.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[4.1] Invalid generated C code for some delayed nested class definitions
 EDGcpfe9963.sft.cpp:fp:-DTEST_NUMBER=1:FAIL:[4.1] #pragma pack(pop) with no corresponding "push"
+GH-character-device-embed.sft.c:fn:-DTEST_NUMBER=1 --c23 --clang_version=210108 -DCASE=1:CATASTROPHE:[GH #?] The file of an #embed has to be a regular file
+GH-character-device-embed.sft.c:fn:-DTEST_NUMBER=2 --c23 --clang_version=210108 -DCASE=2:CATASTROPHE:[GH #?] The file of an #embed has to be a regular file
 GH-enumerator-kept-expression-c.sft.c:cppbe:-DTEST_NUMBER=1 --c23 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] A written expression whose value is an enumerator is kept (C)
 GH-enumerator-kept-expression.sft.cpp:cppbe:-DTEST_NUMBER=1 --c++20 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] A written expression whose value is an enumerator is kept
 GH-sizeof-operand-c.sft.c:cppbe:-DTEST_NUMBER=1 --c23 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] The operand of sizeof and alignof inside a function is kept (C)

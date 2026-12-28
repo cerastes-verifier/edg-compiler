@@ -6142,6 +6142,37 @@ the value was written.
 Each place in the front end that sets the field reads what was written; a
 construct that is added later and copies a constant has to clear it.
 
+The Written Operand of ``sizeof``
+=================================
+
+A node of kind ``enk_sizeof``, ``enk_alignof`` or ``enk_datasizeof`` that
+stands behind a constant records its operand, as an expression or, where
+``is_type`` is ``TRUE``, as a type.  Where the constant is made in file-scope
+memory inside a function (the enumerator of a local enumeration; in a local
+class, a member's bound, a bit-field's width, ``alignas``, ``static_assert``,
+a default member initializer and a default argument; the bound of a parameter
+of a prototype at block scope), an expression operand is in the function's
+memory region, and the function's scope has a reference to it
+(``lerk_constant_expr``), as for an array bound.  It can therefore name the
+function's variables.
+
+``is_type`` alone does not say that a type was written: a node records only
+the type of an operand also where the front end could not keep the
+expression (an operand with a GNU statement expression, or a constant that no
+function scope can refer to), where it converts the node while copying it, and
+for an operand that begins with a type and is a compound literal, as in
+``sizeof(int){0}``.  The field ``is_written_type``, declared with the macro
+``EDG_SIZEOF_WRITTEN_TYPE``, is ``TRUE`` only where the scanner read a type as
+the operand, and, in a template instance, where the operand of the node that
+was substituted into was a type.  It is ``FALSE`` for every other node whose
+``is_type`` is ``TRUE``, also for one that the front end built itself.  A
+program that must see every expression that was written has to refuse such a
+node.  ``--il_display`` prints the field where ``is_type`` is ``TRUE``.
+
+Some constructs keep no node at all for the operator: a template argument, an
+array designator, and a parameter's bound in a function type that is written
+in a function.  Only the value is recorded there.
+
 Pragmas
 =======
 

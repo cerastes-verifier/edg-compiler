@@ -14469,8 +14469,23 @@ analysis on a previously-scanned expression, and return the result in
 }  /* scan_arith_prefix_operator */
 
 
+static a_boolean is_written_type_sizeof(an_expr_node_ptr  expr)
+/*
+Return TRUE if expr is an enk_sizeof, enk_alignof or enk_datasizeof node whose
+operand was written as a type.
+*/
+{
+  return (expr->kind == (an_expr_node_kind)enk_sizeof ||
+          expr->kind == (an_expr_node_kind)enk_alignof ||
+          expr->kind == (an_expr_node_kind)enk_datasizeof) &&
+         expr->variant.sizeof_info.is_type &&
+         expr->variant.sizeof_info.is_written_type;
+}  /* is_written_type_sizeof */
+
+
 static an_expr_node_ptr make_sizeof_expr(an_expr_node_kind  kind,
                                          a_boolean          is_type,
+                                         a_boolean          is_written_type,
                                          a_type_ptr         type,
                                          an_operand         *operand,
                                          an_operand         *result)
@@ -14479,14 +14494,16 @@ Create a node for a sizeof-like construct of the given kind (enk_sizeof,
 enk_alignof, or enk_datasizeof), and return a pointer to it.  If is_type is
 TRUE, the operator applies to a type and "type" indicates that type (e.g.,
 "sizeof(int*)").  If is_type is FALSE, the operator applies to the expression
-described by "operand".  If result is non-NULL, an operand for the result is
-built and returned there.
+described by "operand".  is_written_type is TRUE if "type" was written as the
+operand; it is recorded only when is_type is TRUE.  If result is non-NULL, an
+operand for the result is built and returned there.
 */
 {
   an_expr_node_ptr node = alloc_expr_node(kind);
 
   node->type = integer_type(targ_size_t_int_kind);
   node->variant.sizeof_info.is_type = is_type;
+  node->variant.sizeof_info.is_written_type = is_type && is_written_type;
   if (is_type) {
     /* sizeof(type). */
     node->variant.sizeof_info.variant.type = type;
@@ -14911,6 +14928,28 @@ region.  For example:
 }  /* scope_depth_to_allocate_unevaluated_operand */
 
 
+static a_boolean can_keep_local_operand_of_constant(
+                                        a_memory_region_number operand_region)
+/*
+The operand of a sizeof or alignof inside a function is being recorded behind
+a constant that is made in file-scope memory, as for an enumerator of a local
+enumeration or a member of a local class.  The operand may refer to local
+entities, so the node is built in operand_region, the memory region of the
+function in which the operand was scanned.  When the constant goes into the
+IL, fix_memory_region_problems_in_copied_constant replaces the pointer from
+file scope into the function scope by a reference from the function's scope
+(lerk_constant_expr).  Return FALSE if that cannot be done: there is no
+function scope from which to refer to the constant, or the operand contains a
+GNU statement expression, which cannot be copied.  Only the type of the
+operand is then recorded.
+*/
+{
+  return operand_region != file_scope_region_number &&
+         get_innermost_function_scope() != NULL &&
+         !expr_stack->statement_expression_seen;
+}  /* can_keep_local_operand_of_constant */
+
+
 static void discard_statement_expr_refs_in_operand(an_operand  *opnd)
 /*
 opnd is being discarded without preserving its expression tree.  If it contains
@@ -14979,6 +15018,7 @@ scanned sizeof or __datasizeof expression, and return the result in *result
   an_operand            operand;
   a_constant_ptr        constant = local_constant();
   a_boolean             is_parenthesized = FALSE, is_type = FALSE;
+  a_boolean             is_written_type = FALSE;
   a_type_ptr            sizeof_type = NULL, orig_sizeof_type = NULL;
   an_expr_stack_entry   expr_stack_entry;
   a_boolean             template_case = FALSE;
@@ -15029,6 +15069,7 @@ scanned sizeof or __datasizeof expression, and return the result in *result
 #if UPC_EXTENSIONS_ALLOWED || CHECKING
     operator_token = rcblock->operator_token;
 #endif /* UPC_EXTENSIONS_ALLOWED || CHECKING */
+    is_written_type = is_written_type_sizeof(rcblock->expr);
     kind = (an_expr_node_kind)rcblock->expr->kind;
     if (kind == enk_constant) {
       /* Presumably a tpck_sizeof or tpck_datasizeof constant. */
@@ -15162,9 +15203,12 @@ scanned sizeof or __datasizeof expression, and return the result in *result
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
         (void)required_token(tok_rparen, ec_exp_rparen);
         remove_matching_stop_token(tok_rparen);
+        is_written_type = TRUE;
         if (compound_literals_allowed && curr_token == tok_lbrace) {
           /* Something like sizeof(int){37} -- the type is the beginning
-             of a compound literal. */
+             of a compound literal.  The operand is then an expression, of
+             which only the type is recorded. */
+          is_written_type = FALSE;
           scan_compound_literal(&orig_sizeof_type,
                                 &lparen_position,
                                 &type_position,
@@ -15178,6 +15222,7 @@ scanned sizeof or __datasizeof expression, and return the result in *result
         /* Unparenthesized type, e.g., "sizeof T" (Microsoft extension). */
 #if MICROSOFT_EXTENSIONS_ALLOWED
         orig_sizeof_type = simple_type_specifier_sequence();
+        is_written_type = TRUE;
 #if EXTRA_SOURCE_POSITIONS_IN_IL
         end_position = curr_construct_end_position;
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
@@ -15383,8 +15428,8 @@ scanned sizeof or __datasizeof expression, and return the result in *result
     } else {
       /* Make an expression node to represent a sizeof that cannot be
          evaluated until runtime. */
-      (void)make_sizeof_expr(kind, is_type, orig_sizeof_type,
-                             &operand, result);
+      (void)make_sizeof_expr(kind, is_type, is_written_type,
+                             orig_sizeof_type, &operand, result);
       operand_was_used = !is_type;
       nonconstant_case = TRUE;
     }  /* if */
@@ -15407,8 +15452,8 @@ scanned sizeof or __datasizeof expression, and return the result in *result
     } else {
       /* Make an expression node to represent a sizeof that cannot be
          evaluated until runtime. */
-      (void)make_sizeof_expr(kind, is_type, orig_sizeof_type,
-                             &operand, result);
+      (void)make_sizeof_expr(kind, is_type, is_written_type,
+                             orig_sizeof_type, &operand, result);
       operand_was_used = !is_type;
       nonconstant_case = TRUE;
     }  /* if */
@@ -15428,8 +15473,8 @@ scanned sizeof or __datasizeof expression, and return the result in *result
       make_error_operand(result);
     } else {
       /* Make an expression node to represent the sizeof. */
-      (void)make_sizeof_expr(kind, is_type, orig_sizeof_type,
-                             &operand, result);
+      (void)make_sizeof_expr(kind, is_type, is_written_type,
+                             orig_sizeof_type, &operand, result);
       operand_was_used = !is_type;
       nonconstant_case = TRUE;
     }  /* if */
@@ -15470,21 +15515,27 @@ scanned sizeof or __datasizeof expression, and return the result in *result
            orphans (and potential IL write-read errors). */
         if (curr_expr_kind_is_one_in_which_const_exprs_are_recorded() ||
             curr_expr_has_gnu_statement_expression()) {
+          a_memory_region_number  operand_region = curr_il_region_number;
+          a_memory_region_number  constant_region;
           switch_back_to_original_region(region_to_switch_back_to);
+          constant_region = curr_il_region_number;
           if (!is_type &&
               curr_il_region_number == file_scope_region_number &&
               (innermost_function_scope != NULL || inside_local_class)) {
-            /* An expression in a function scope might point to a local
-               variable, which is in the function scope memory region.
-               Therefore it cannot be attached to a file-scope constant.
-               This comes up when a sizeof in an array bound uses a local
-               variable in its expression.  We suppress the recording of
-               the expression in all cases, and just record the type. */
-            is_type = TRUE;
+            /* The expression might refer to a local variable, which is in the
+               function's memory region, and the constant is in file scope. */
+            if (can_keep_local_operand_of_constant(operand_region)) {
+              switch_il_region(operand_region);
+            } else {
+              /* Record just the type. */
+              is_type = TRUE;
+            }  /* if */
           }  /* if */
-          constant->expr = make_sizeof_expr(kind, is_type, orig_sizeof_type,
-                                            &operand, (an_operand *)NULL);
+          constant->expr = make_sizeof_expr(kind, is_type, is_written_type,
+                                            orig_sizeof_type, &operand,
+                                            (an_operand *)NULL);
           operand_was_used = !is_type;
+          switch_il_region(constant_region);
           switch_to_scope_region(depth_scope_stack, &region_to_switch_back_to);
         }  /* if */
       }  /* if */
@@ -15562,6 +15613,7 @@ standard headers (e.g., to implement <stdarg.h>).
   an_operand          operand;
   a_constant_ptr      constant = local_constant();
   a_boolean           is_parenthesized = FALSE, is_type = FALSE, is_std_syntax;
+  a_boolean           is_written_type = FALSE;
   a_type_ptr          alignof_type = NULL;
   an_expr_stack_entry expr_stack_entry;
   a_boolean           template_case, is_error;
@@ -15581,6 +15633,7 @@ standard headers (e.g., to implement <stdarg.h>).
     is_std_syntax = (rcblock->operator_token == tok_alignof);
     check_assertion(is_std_syntax ||
                     rcblock->operator_token == tok_ext_alignof);
+    is_written_type = is_written_type_sizeof(rcblock->expr);
     make_sizeof_et_al_rescan_operands(rcblock,
                                       &is_type, &operand, &alignof_type,
                                       &operator_position,
@@ -15654,9 +15707,12 @@ standard headers (e.g., to implement <stdarg.h>).
 #endif /* EXTRA_SOURCE_POSITIONS_IN_IL */
         (void)required_token(tok_rparen, ec_exp_rparen);
         remove_matching_stop_token(tok_rparen);
+        is_written_type = TRUE;
         if (compound_literals_allowed && curr_token == tok_lbrace) {
           /* Something like __ALIGNOF__ (int){37} -- the type is the beginning
-             of a compound literal. */
+             of a compound literal.  The operand is then an expression, of
+             which only the type is recorded. */
+          is_written_type = FALSE;
           scan_compound_literal(&alignof_type,
                                 &lparen_position,
                                 &type_position,
@@ -15768,22 +15824,28 @@ standard headers (e.g., to implement <stdarg.h>).
     /* Make an alignof expression that sits behind the constant and
        gives the original expression. */
     if (curr_expr_kind_is_one_in_which_const_exprs_are_recorded()) {
+      a_memory_region_number  operand_region = curr_il_region_number;
+      a_memory_region_number  constant_region;
       switch_back_to_original_region(region_to_switch_back_to);
+      constant_region = curr_il_region_number;
       if (!is_type &&
           curr_il_region_number == file_scope_region_number &&
           (innermost_function_scope != NULL || inside_local_class)) {
-        /* An expression in a function scope might point to a local
-           variable, which is in the function scope memory region.
-           Therefore it cannot be attached to a file-scope constant.
-           This comes up when an alignof in an array bound uses a local
-           variable in its expression.  We suppress the recording of
-           the expression in all cases, and just record the type. */
-        is_type = TRUE;
+        /* The expression might refer to a local variable, which is in the
+           function's memory region, and the constant is in file scope. */
+        if (can_keep_local_operand_of_constant(operand_region)) {
+          switch_il_region(operand_region);
+        } else {
+          /* Record just the type. */
+          is_type = TRUE;
+        }  /* if */
       }  /* if */
-      constant->expr = make_sizeof_expr(enk_alignof, is_type, alignof_type,
-                                        &operand, (an_operand *)NULL);
+      constant->expr = make_sizeof_expr(enk_alignof, is_type, is_written_type,
+                                        alignof_type, &operand,
+                                        (an_operand *)NULL);
       constant->expr->variant.sizeof_info.is_std_alignof = is_std_syntax;
       operand_was_used = !is_type;
+      switch_il_region(constant_region);
       switch_to_scope_region(depth_scope_stack, &region_to_switch_back_to);
     }  /* if */
   }  /* if */
@@ -51750,7 +51812,8 @@ an error and returns FALSE.
     /* In some modes the array may have a variable length. */
     if (is_vla_type(expr_type)) {
       /* Build a node representing sizeof(array)/sizeof(element). */
-      (void)make_sizeof_expr(enk_sizeof, /*is_type=*/TRUE, expr_type,
+      (void)make_sizeof_expr(enk_sizeof, /*is_type=*/TRUE,
+                             /*is_written_type=*/FALSE, expr_type,
                              (an_operand*)NULL, &size_operand);
       set_integer_constant(size_constant,
                            (a_host_large_integer)

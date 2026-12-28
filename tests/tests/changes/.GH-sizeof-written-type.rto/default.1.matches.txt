@@ -1,0 +1,83 @@
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: char \[101\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#2: char [101]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: char \[102\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#3: char [102]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_alignof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: char \[103\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_alignof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#4: char [103]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[104\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#8: int [104]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: short \[105\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#9: short [105]
+  
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         TRUE
+  type:                    file-scope type#10: short [105]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: char \[106\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         FALSE
+  type:                    file-scope type#5: char [106]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_alignof\n(?:[^\n]+\n)*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: int \[107\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_alignof
+  is_type:                 TRUE
+  is_written_type:         FALSE
+  type:                    file-scope type#6: int [107]
+  
+  ----------------------------------------------------------------------------->
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: long \[108\]\n":
+  <-----------------------------------------------------------------------------
+  kind:                    enk_sizeof
+  is_type:                 TRUE
+  is_written_type:         FALSE
+  type:                    file-scope type#7: long [108]
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: char \[106\]\n)":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[107\]\n)":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->
+Matches for "\A(?![\s\S]*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: long \[108\]\n)":
+  <-----------------------------------------------------------------------------
+  
+  ----------------------------------------------------------------------------->

@@ -1,0 +1,31 @@
+cpfe -DTEST_NUMBER=1 --c23 --clang_version=210108 Test_name.c
+"Test_name.c", line 22: warning: the standard "alignof" operator does not accept an expression argument (use a type instead)
+    enum { E3 = sizeof(n + 103) + 1, E4 = _Alignof(n + 104), E5 = sizeof(sizeof(n + 105)) };
+                                                  ^
+
+"Test_name.c", line 28: warning: variable "l" was declared but never referenced
+    } l;
+      ^
+
+"Test_name.c", line 29: warning: variable "u" was declared but never referenced
+    union U { char m[sizeof(n + 110)]; int q; } u;
+                                                ^
+
+Generated file content for "Test_name.c":
+  # 1 "Test_name.c"
+  # 19
+  void f(int n) { 
+  enum { E1 = sizeof (n + 101)}; 
+  enum E: long { E2 = (sizeof (n + 102))}; 
+  enum { E3 = (sizeof (n + 103) + (1)), E4 = __alignof__ (n + 104), E5 = sizeof (sizeof (n + 105))}; 
+  struct L { 
+  char m[sizeof (n + 106)]; 
+  unsigned b: sizeof (n + 107); 
+  _Alignas(sizeof (n + 108)) char a; 
+  _Static_assert((sizeof (n + 109) > (0)), "");
+  } l; 
+  union U { char m[sizeof (n + 110)]; int q; } u; 
+  void p(int c, char  q[sizeof (n + 111)]); 
+  enum { E6 = sizeof(int), E7 = sizeof(char [sizeof (n + 112)])}; 
+  enum { E8 = sizeof(__typeof__(n + 113))}; 
+  } 

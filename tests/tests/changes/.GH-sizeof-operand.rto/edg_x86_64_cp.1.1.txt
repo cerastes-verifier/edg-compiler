@@ -1,0 +1,33 @@
+cpfe -DTEST_NUMBER=1 --c++20 --clang_version=210108 Test_name.c
+"Test_name.c", line 30: warning: the standard "alignof" operator does not accept an expression argument (use a type instead)
+    enum { E3 = sizeof(n + 103) + 1, E4 = alignof(n + 104), E5 = sizeof(sizeof(n + 105)) };
+                                                 ^
+
+"Test_name.c", line 40: warning: variable "u" was declared but never referenced
+    union U { char m[sizeof(n + 114)]; int q; } u;
+                                                ^
+
+Generated file content for "Test_name.c":
+  # 1 "Test_name.c"
+  # 27
+  void f(int n) { 
+  enum { E1 = sizeof (n + 101)}; 
+  enum E: long { E2 = (sizeof (n + 102))}; 
+  enum { E3 = (sizeof (n + 103) + (1)), E4 = __alignof__ (n + 104), E5 = sizeof (sizeof (n + 105))}; 
+  struct L { 
+  char m[sizeof (n + 106)]; 
+  unsigned b: sizeof (n + 107); 
+  alignas(sizeof (n + 108)) char a; 
+  static_assert((sizeof (n + 109) > (0)), "");
+  int d = (sizeof (n + 110)); 
+  void g(int k = sizeof (n + 111)) { } 
+  struct I { char m[sizeof (n + 112)]; enum { E6 = sizeof (n + 113)}; } i; 
+  } l; 
+  union U { char m[sizeof (n + 114)]; int q; } u; 
+  enum { E7 = sizeof(int), E8 = sizeof(char [sizeof (n + 115)])}; 
+  } 
+  template< class T> void t(T x) { 
+  enum { T1 = sizeof((x + 201)), T2 = sizeof(T)}; 
+  struct L { char m[sizeof((x + 202))]; char o[sizeof(T)]; } l; 
+  } 
+  template void t< int> (int);

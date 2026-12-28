@@ -3608,6 +3608,7 @@ fields to default values.
     case enk_alignof:
       node->variant.sizeof_info.is_type = TRUE;
       node->variant.sizeof_info.is_std_alignof = FALSE;
+      node->variant.sizeof_info.is_written_type = FALSE;
       node->variant.sizeof_info.variant.type = NULL;
       break;
     case enk_sizeof_pack:

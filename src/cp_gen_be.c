@@ -12232,11 +12232,13 @@ qualifier to be used in the enumeration name.
       if (explicit_enum_expr) {
         write_tok_str(" = ");
         if (enum_con->kind == (a_constant_repr_kind)ck_integer) {
-          if (enum_con->expr != NULL &&
-              !expr_is_unusable(enum_con->expr)) {
+          /* Use expr_node_from_constant so that an expression referred to
+             from the function's scope (lerk_constant_expr) is found too. */
+          an_expr_node_ptr  con_expr = expr_node_from_constant(enum_con);
+          if (con_expr != NULL && !expr_is_unusable(con_expr)) {
             /* Use the expression that appeared in the original source as
                the constant value. */
-            gen_expr(enum_con->expr, /*need_parens=*/TRUE,
+            gen_expr(con_expr, /*need_parens=*/TRUE,
                      /*obj_expr_of_mfunc_operator=*/FALSE);
           } else {
             /* We use form_integer_constant because we want to handle the

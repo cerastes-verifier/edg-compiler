@@ -5636,6 +5636,10 @@ kept.
 }  /* break_constant_source_corresp */
 
 
+static a_boolean expr_tree_has_local_sizeof_operand(an_expr_node_ptr expr);
+static a_boolean expr_tree_has_statement_node(an_expr_node_ptr expr);
+
+
 void fix_memory_region_problems_in_copied_constant(a_constant_ptr cp)
 /*
 The indicated allocated constant has just been created by copying from
@@ -5644,7 +5648,12 @@ fix them.
 */
 {
   if (in_file_scope(cp)) {
-    if (cp->expr != NULL && !in_file_scope(cp->expr)) {
+    /* The top node of the backing expression may be in file-scope memory
+       although a node under it is not, as when the constant of a sizeof whose
+       operand was kept in a function's memory region is converted to the type
+       of an enumerator. */
+    if (cp->expr != NULL && (!in_file_scope(cp->expr) ||
+                             expr_tree_has_local_sizeof_operand(cp->expr))) {
       /* A constant in the file scope memory region has an attached backing
          expression in a function scope memory region.  A direct pointer would
          violate the rule that file scope memory must not point into function
@@ -5681,7 +5690,11 @@ fix them.
           if (rp != NULL) sp = scope_for_routine_or_null(rp);
         }  /* if */
       }  /* if */
-      if (sp != NULL) {
+      if (sp != NULL && !(mixed_regions_in_expr_tree(cp->expr) &&
+                          expr_tree_has_statement_node(cp->expr))) {
+        /* A tree that spans both regions has to be copied (see below), and a
+           GNU statement expression cannot be, so such an expression is
+           discarded. */
         an_expr_node_ptr expr = cp->expr;
         drop_constant_expr(cp);
         if (mixed_regions_in_expr_tree(expr)) {
@@ -24611,6 +24624,7 @@ copied again.
              copying VLA bound expressions that are overall constant, but
              have a nonconstant part under a sizeof. */
           expr_copy->variant.sizeof_info.is_type = TRUE;
+          expr_copy->variant.sizeof_info.is_written_type = FALSE;
           expr_copy->variant.sizeof_info.variant.type =
                                   expr->variant.sizeof_info.variant.expr->type;
         } else {
@@ -27467,6 +27481,65 @@ such a constant records are not part of this tree.
     }  /* if */
   }  /* if */
 }  /* check_node_for_mixed_memory_regions */
+
+
+static void check_node_for_local_sizeof_operand(
+                                    an_expr_node_ptr                    expr,
+                                    an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called via traverse_expr from expr_tree_has_local_sizeof_operand; sets
+tblock->result to TRUE and terminates the traversal if expr is a sizeof or
+alignof of an expression that is not wholly in file-scope memory.
+*/
+{
+  if (expr != NULL &&
+      (node_is(expr, enk_sizeof) || node_is(expr, enk_alignof) ||
+       node_is(expr, enk_datasizeof)) &&
+      !expr->variant.sizeof_info.is_type &&
+      (!in_file_scope(expr) ||
+       !in_file_scope(expr->variant.sizeof_info.variant.expr))) {
+    tblock->result = TRUE;
+    tblock->terminate = TRUE;
+  }  /* if */
+}  /* check_node_for_local_sizeof_operand */
+
+
+static a_boolean expr_tree_has_local_sizeof_operand(an_expr_node_ptr expr)
+/*
+Return TRUE if the tree rooted in expr has a sizeof or alignof whose operand is
+in the memory region of a function.  The expressions recorded for constants
+that the tree refers to are not nodes of the tree.
+*/
+{
+  return expr_tree_has_matching_node(expr, check_node_for_local_sizeof_operand,
+                                     /*follow_folded_exprs=*/FALSE);
+}  /* expr_tree_has_local_sizeof_operand */
+
+
+static void check_node_for_statement(
+                                    an_expr_node_ptr                    expr,
+                                    an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called via traverse_expr from expr_tree_has_statement_node; sets
+tblock->result to TRUE and terminates the traversal if expr is a GNU statement
+expression.
+*/
+{
+  if (expr != NULL && node_is(expr, enk_statement)) {
+    tblock->result = TRUE;
+    tblock->terminate = TRUE;
+  }  /* if */
+}  /* check_node_for_statement */
+
+
+static a_boolean expr_tree_has_statement_node(an_expr_node_ptr expr)
+/*
+Return TRUE if the tree rooted in expr has a GNU statement expression.
+*/
+{
+  return expr_tree_has_matching_node(expr, check_node_for_statement,
+                                     /*follow_folded_exprs=*/FALSE);
+}  /* expr_tree_has_statement_node */
 
 
 a_boolean mixed_regions_in_expr_tree(an_expr_node_ptr expr)

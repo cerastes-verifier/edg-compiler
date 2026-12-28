@@ -4596,6 +4596,13 @@ the value of it was written and not computed.
 */
 #define EDG_CONSTANT_ORIGIN 1
 
+/*
+Defined when an enk_sizeof, enk_alignof or enk_datasizeof node has its
+"is_written_type" field, which says that the operand of the operator was
+written as a type.
+*/
+#define EDG_SIZEOF_WRITTEN_TYPE 1
+
 enum a_constant_origin : a_byte {
   /* What the source wrote for the value of a constant.  A value other than
      cno_unknown says that the front end did not compute the value, so it can
@@ -15589,6 +15596,21 @@ typedef struct an_expr_node {
 		is_std_alignof;
 			/* TRUE if this node is for the standard C++11 alignof
 			   feature. */
+      a_byte_boolean
+		is_written_type;
+			/* TRUE if the operand was written as a type, as in
+			   sizeof(int), and "type" is that type (in a template
+			   instance, the type with the template arguments
+			   substituted).  FALSE in every other case, among them:
+			   an expression operand; a node that records only the
+			   type of an operand that was an expression (because
+			   the expression could not be kept, or was converted
+			   when the node was copied); an operand that is a
+			   compound literal, as in sizeof(int){0}; and a node
+			   that the front end built itself.  A reader that must
+			   see every expression that was written has to refuse a
+			   node whose is_type is TRUE and whose is_written_type
+			   is FALSE. */
       union {
         /* When is_type == TRUE: */
         a_type_ptr

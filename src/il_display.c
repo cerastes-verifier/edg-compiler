@@ -5025,6 +5025,8 @@ sizeof_cases:
       disp_boolean("is_std_alignof",
                    (a_boolean)ptr->variant.sizeof_info.is_std_alignof);
       if (ptr->variant.sizeof_info.is_type) {
+        disp_boolean("is_written_type",
+                     (a_boolean)ptr->variant.sizeof_info.is_written_type);
         disp_ptr("type", (char *)ptr->variant.sizeof_info.variant.type,
                  iek_type);
       } else {

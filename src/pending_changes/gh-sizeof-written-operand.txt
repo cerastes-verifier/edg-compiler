@@ -1,0 +1,25 @@
+[GH #?]
+The operand of sizeof and alignof inside a function is kept
+
+The operand of a sizeof or alignof whose value is a constant made in file
+scope inside a function, or in a local class, was not recorded: the
+enk_sizeof or enk_alignof node behind the constant held only the type, as
+for a type operand.  This was so for the enumerator of a local enumeration,
+and in a local class for the bound of a member, the width of a bit-field,
+alignas, static_assert, a default member initializer and a default argument,
+and for the bound of a parameter of a prototype at block scope:
+
+  void f(int n) {
+    enum { A = sizeof(_Generic(n, int: 1, default: 0L)) };   // only "int"
+  }
+
+The expression is now recorded, in the function's memory region, and reached
+from the function's scope by a reference (lerk_constant_expr), as an array
+bound's is.  An operand that contains a GNU statement expression, and one
+for which there is no function scope to refer from, is still recorded as its
+type alone.
+
+Such a node also has a new field, is_written_type (macro
+EDG_SIZEOF_WRITTEN_TYPE), which is TRUE only where the operand was written
+as a type.  A node whose is_type is TRUE and whose is_written_type is FALSE
+records a type for an operand that was not written as one.

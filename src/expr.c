@@ -14472,14 +14472,27 @@ analysis on a previously-scanned expression, and return the result in
 static a_boolean is_written_type_sizeof(an_expr_node_ptr  expr)
 /*
 Return TRUE if expr is an enk_sizeof, enk_alignof or enk_datasizeof node whose
-operand was written as a type.
+operand was written as a type, or the template parameter constant that stands
+for one.
 */
 {
-  return (expr->kind == (an_expr_node_kind)enk_sizeof ||
-          expr->kind == (an_expr_node_kind)enk_alignof ||
-          expr->kind == (an_expr_node_kind)enk_datasizeof) &&
-         expr->variant.sizeof_info.is_type &&
-         expr->variant.sizeof_info.is_written_type;
+  a_boolean  result = FALSE;
+
+  if (expr->kind == (an_expr_node_kind)enk_sizeof ||
+      expr->kind == (an_expr_node_kind)enk_alignof ||
+      expr->kind == (an_expr_node_kind)enk_datasizeof) {
+    result = expr->variant.sizeof_info.is_type &&
+             expr->variant.sizeof_info.is_written_type;
+  } else if (is_constant_node(expr)) {
+    a_constant_ptr  con = node_constant(expr);
+    if (constant_is(con, ck_template_param) &&
+        (tpck_is(con, tpck_sizeof) || tpck_is(con, tpck_datasizeof) ||
+         tpck_is(con, tpck_alignof))) {
+      result = con->variant.template_param.variant.templ_sizeof
+                                                          .is_written_type;
+    }  /* if */
+  }  /* if */
+  return result;
 }  /* is_written_type_sizeof */
 
 
@@ -15496,6 +15509,8 @@ scanned sizeof or __datasizeof expression, and return the result in *result
         set_template_param_constant_kind(constant, tpck);
         constant->variant.template_param.variant.templ_sizeof.type =
                                                                    sizeof_type;
+        constant->variant.template_param.variant.templ_sizeof.is_written_type =
+                                                  is_type && is_written_type;
         if (!is_type) {
           prep_generic_operand(&operand);
           constant->variant.template_param.variant.templ_sizeof.expr =
@@ -15812,6 +15827,8 @@ standard headers (e.g., to implement <stdarg.h>).
     constant->variant.template_param.variant.templ_sizeof.type = alignof_type;
     constant->variant.template_param.variant.templ_sizeof.is_std_alignof =
                                                                  is_std_syntax;
+    constant->variant.template_param.variant.templ_sizeof.is_written_type =
+                                                  is_type && is_written_type;
     if (!is_type) {
       prep_generic_operand(&operand);
       constant->variant.template_param.variant.templ_sizeof.expr =

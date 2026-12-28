@@ -5571,6 +5571,12 @@ typedef struct a_constant {
 		is_std_alignof:1;
 			/* TRUE if this represents the standard C++11 alignof
 			   operation. */
+          a_bit_field
+		is_written_type:1;
+			/* TRUE if the operand was written as a type (see the
+			   field of the same name of a sizeof_info in
+			   an_expr_node).  The node of a template instance
+			   takes it from here. */
         } templ_sizeof;
         /* When template param constant kind == tpck_template_ref: */
         struct {

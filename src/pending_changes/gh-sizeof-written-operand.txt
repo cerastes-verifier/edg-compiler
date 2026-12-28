@@ -23,4 +23,6 @@ names a local entity is still not recorded.
 Such a node also has a new field, is_written_type (macro
 EDG_SIZEOF_WRITTEN_TYPE), which is TRUE only where the operand was written
 as a type.  A node whose is_type is TRUE and whose is_written_type is FALSE
-records a type for an operand that was not written as one.
+records a type for an operand that was not written as one.  The
+template parameter constant that stands for a dependent sizeof or alignof
+has the field too, and the node of a template instance takes it from there.

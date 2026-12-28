@@ -9465,6 +9465,15 @@ definition of the CC flags in il.h for more information.
                   eq = compare_expressions(expr1, expr2, options);
                 }  /* if */
               }  /* if */
+              if (eq && (options & CC_STRICTLY_IDENTICAL) != 0) {
+                /* A sizeof whose operand was written as a type is not shared
+                   with one whose operand was not: the node of a template
+                   instance takes the mark from the constant. */
+                eq = cp1->variant.template_param.variant.templ_sizeof
+                                                          .is_written_type ==
+                     cp2->variant.template_param.variant.templ_sizeof
+                                                          .is_written_type;
+              }  /* if */
               break;
             case tpck_template_ref:
                eq = compare_constants(cp1->variant.template_param.variant.

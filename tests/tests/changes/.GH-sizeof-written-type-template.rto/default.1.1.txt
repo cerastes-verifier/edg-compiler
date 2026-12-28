@@ -1,0 +1,22 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c++20 --clang_version=210108 Test_name.c
+file-scope expr-node#1
+type:                    file-scope type#1: unsigned long
+kind:                    enk_sizeof
+is_type:                 TRUE
+is_written_type:         TRUE
+type:                    file-scope type#2: int [101]
+
+file-scope expr-node#2
+type:                    file-scope type#1: unsigned long
+kind:                    enk_alignof
+is_type:                 TRUE
+is_written_type:         TRUE
+type:                    file-scope type#3: int [102]
+
+file-scope expr-node#3
+type:                    file-scope type#1: unsigned long
+kind:                    enk_sizeof
+is_type:                 TRUE
+is_written_type:         FALSE
+type:                    file-scope type#4: int [103]
+

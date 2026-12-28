@@ -764,6 +764,7 @@ ck_template_param constant.
       cp->variant.template_param.variant.templ_sizeof.type = NULL;
       cp->variant.template_param.variant.templ_sizeof.expr = NULL;
       cp->variant.template_param.variant.templ_sizeof.is_std_alignof = FALSE;
+      cp->variant.template_param.variant.templ_sizeof.is_written_type = FALSE;
       break;
     case tpck_template_ref:
       cp->variant.template_param.variant.template_ref.con = NULL;

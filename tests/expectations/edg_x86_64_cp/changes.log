@@ -234,6 +234,7 @@ GH-result-name.sft.cpp:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] A registe
 GH-sizeof-operand-c.sft.c:cppbe:-DTEST_NUMBER=1 --c23 --clang_version=210108:PASS:
 GH-sizeof-operand-lambda.sft.cpp:fp:-DTEST_NUMBER=1 --c++20 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] A sizeof operand with a lambda expression is not kept
 GH-sizeof-operand.sft.cpp:cppbe:-DTEST_NUMBER=1 --c++20 --clang_version=210108:PASS:
+GH-sizeof-written-type-template.sft.cpp:fp:-DTEST_NUMBER=1 --c++20 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] A template instance keeps the mark of a written type
 GH-sizeof-written-type.sft.cpp:fp:-DTEST_NUMBER=1 --c++20 --clang_version=210108:REQUIREMENTS NOT MET:[GH #?] A node whose operand was written as a type says so
 gh-368-gnu-cppbe.sft.cpp:cppbe:-DTEST_NUMBER=1:PASS:
 GH-spec-only-block-ok-c.sft.c:fp:-DTEST_NUMBER=1:REQUIREMENTS NOT MET:[GH #?] Spec-only code in a block in C

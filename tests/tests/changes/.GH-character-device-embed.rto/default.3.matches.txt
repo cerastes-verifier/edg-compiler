@@ -1,4 +1,4 @@
-Matches for "catastrophic error: cannot open (source file "/dev/zero"|embed file "/dev/null"): not a regular file":
+Matches for "catastrophic error: cannot open embed file "/dev/(zero|null)": not a regular file":
   <-----------------------------------------------------------------------------
   catastrophic error: cannot open embed file "/dev/null": not a regular file
   ----------------------------------------------------------------------------->

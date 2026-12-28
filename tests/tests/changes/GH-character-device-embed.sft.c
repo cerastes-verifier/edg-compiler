@@ -3,7 +3,7 @@
 //options_all:--no_wrap_diagnostics
 //remark:[GH #?] The file of an #embed has to be a regular file
 //cases:4
-//match_regex:catastrophic error: cannot open (source file "/dev/zero"|embed file "/dev/null"): not a regular file
+//match_regex:catastrophic error: cannot open embed file "/dev/(zero|null)": not a regular file
 //
 // The size of a file for #embed is taken from the file system, which says
 // nothing about what a read of a device delivers: an #embed of /dev/zero must

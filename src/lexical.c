@@ -7404,10 +7404,12 @@ path is not to be read in its place.
 
 static FILE *try_to_open_source_file(
                                     a_const_char          *name_to_try,
+                                    a_boolean             is_embed,
 				    an_open_file_result   *open_result,
                                     a_unicode_source_kind *unicode_source_kind)
 /*
-Try to open the source file specified by name_to_try.  *open_result
+Try to open the source file specified by name_to_try.  is_embed is TRUE
+in the search for the file of an #embed or __has_embed.  *open_result
 stores information about why the file could not be opened if the open
 fails.  *unicode_source_kind is set to indicate the Unicode encoding
 form for the file, or usk_none if the file is not Unicode.  Return
@@ -7419,26 +7421,30 @@ the file pointer if the open succeeds, or NULL otherwise.
   /* Open the specified file.  The flags specify the kinds of errors that
      cause the routine to return a NULL file pointer.  If a failure type
      is not listed here, the open routine will issue a catastrophic error
-     for that kind of failure.  A file that can be opened but is not a
-     regular file, the null device or a directory (a pipe, or another
-     character device) is one: passing it by would read a file that the other
-     compilers do not. */
+     for that kind of failure.  A file that is not a regular file or cannot
+     be opened is reported here, to say which kind of file was looked
+     for. */
   new_input_file = open_source_file_with_error_handling(
                           name_to_try,
                           OFF_OKAY_IF_NOT_FOUND | OFF_OKAY_IF_DIRECTORY |
-                            OFF_OKAY_IF_CANNOT_OPEN,
+                            OFF_OKAY_IF_NOT_REGULAR | OFF_OKAY_IF_CANNOT_OPEN,
                           open_result, unicode_source_kind);
-  /* A file that cannot be opened is passed by only where it is not there: a
-     part of its name that should be a directory is not one, or the name is
-     that of a directory (which some hosts do not open at all).  Any other
-     failure (no permission, a loop of links, a name that is too long, no free
-     file descriptor) is an error: the file may well be there, and one further
-     along the search path is not to be read in its place. */
+  /* A file that can be opened but is not a regular file, the null device or a
+     directory (a pipe, or another character device) is an error: passing it by
+     would read a file that the other compilers do not.  A file that cannot be
+     opened is passed by only where it is not there: a part of its name that
+     should be a directory is not one, or the name is that of a directory
+     (which some hosts do not open at all).  Any other failure (no permission,
+     a loop of links, a name that is too long, no free file descriptor) is an
+     error: the file may well be there, and one further along the search path
+     is not to be read in its place. */
   if (new_input_file == NULL &&
-      (open_result->flags & OFR_CANNOT_OPEN) != 0 &&
-      open_result->errno_value != ENOTDIR &&
-      !is_directory(name_to_try)) {
-    file_open_error(es_catastrophe, ec_source, name_to_try, open_result);
+      ((open_result->flags & OFR_NOT_REGULAR) != 0 ||
+       ((open_result->flags & OFR_CANNOT_OPEN) != 0 &&
+        open_result->errno_value != ENOTDIR &&
+        !is_directory(name_to_try)))) {
+    file_open_error(es_catastrophe, is_embed ? ec_embed : ec_source,
+                    name_to_try, open_result);
   }  /* if */
   return new_input_file;
 }  /* try_to_open_source_file */
@@ -7446,6 +7452,7 @@ the file pointer if the open succeeds, or NULL otherwise.
 
 static a_boolean try_to_open_source_file_if_not_already_included(
                                     a_const_char          *name_to_try,
+                                    a_boolean             is_embed,
                                     FILE                  **new_input_file,
                                     a_boolean             *suppress_include,
                                     an_open_file_result   *open_result,
@@ -7458,7 +7465,8 @@ Return TRUE if the file was found (the file was either opened or a
 previously included file was found).  If the file was opened, the file
 pointer is returned in new_input_file.  If the include is to be
 suppressed because the file was already included, TRUE is returned in
-suppress_include.  *unicode_source_kind is set to indicate the Unicode
+suppress_include.  is_embed is TRUE in the search for the file of an #embed
+or __has_embed.  *unicode_source_kind is set to indicate the Unicode
 encoding form for the file, or usk_none if the file is not Unicode.
 *open_result stores information about why the file could not be opened
 if the open fails.
@@ -7478,7 +7486,7 @@ if the open fails.
     found = TRUE;
   } else {
     /* It was not previously included. Attempt to open the file. */
-    *new_input_file = try_to_open_source_file(name_to_try,
+    *new_input_file = try_to_open_source_file(name_to_try, is_embed,
                                               open_result,
                                               unicode_source_kind);
     found = *new_input_file != NULL;
@@ -7668,6 +7676,9 @@ is TRUE, a catastrophe is reported if the file is not found, use_search_path
 is TRUE, and search_path is empty.
 */
 {
+  /* The search for the file of an #embed uses a path of its own. */
+  a_boolean  is_embed = search_path != NULL &&
+                        search_path == embed_search_path;
   a_file_suffix_ptr		fsp;
   a_directory_name_entry_ptr	curr_directory_name_entry;
   a_const_char			*name_to_try = "";
@@ -7708,7 +7719,7 @@ is TRUE, and search_path is empty.
        for preinclude files so that the file will be opened relative to
        the current directory. */
     name_to_try = file_name;
-    *new_input_file = try_to_open_source_file(name_to_try,
+    *new_input_file = try_to_open_source_file(name_to_try, is_embed,
                                               open_result,
                                               unicode_source_kind);
     file_found = *new_input_file != NULL;
@@ -7757,7 +7768,7 @@ is TRUE, and search_path is empty.
           /* Attempt to open the file from the previous search. */
           name_to_try = isrp->result_file;
           file_found = try_to_open_source_file_if_not_already_included(
-                             name_to_try, new_input_file,
+                             name_to_try, is_embed, new_input_file,
                              suppress_include, open_result,
                              unicode_source_kind);
         }  /* if */
@@ -7782,7 +7793,7 @@ is TRUE, and search_path is empty.
           /* We don't need to replace the suffix.  Just try the
              file/directory combination just constructed. */
           file_found = try_to_open_source_file_if_not_already_included(
-                             name_to_try, new_input_file,
+                             name_to_try, is_embed, new_input_file,
                              suppress_include, open_result,
                              unicode_source_kind);
         } else {
@@ -7806,7 +7817,7 @@ is TRUE, and search_path is empty.
             name_to_try = buffer->buffer;
             /* Now try to open the modified file. */
             file_found = try_to_open_source_file_if_not_already_included(
-                             name_to_try, new_input_file,
+                             name_to_try, is_embed, new_input_file,
                              suppress_include, open_result,
                              unicode_source_kind);
             if (file_found) break;

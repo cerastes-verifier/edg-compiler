@@ -5174,9 +5174,31 @@ template it is an instance of) may be repeated.
 }  /* check_first_declaration_attributes */
 
 
+static void keep_unattached_contract_attribute(a_routine_ptr     rp,
+                                              an_attribute_ptr  ap)
+/*
+The attribute ap, which was written on a later declaration of the routine rp,
+is not attached to rp because it is equivalent to one that rp has.  Put it at
+the end of the list of such attributes of rp, so that what was written is in
+the IL.  An attribute in the memory region of a function cannot be on a list
+of a routine of the file scope memory region (only a member of a local class
+could have such a one, and it has no second declaration).
+*/
+{
+  if (!in_file_scope(rp) || in_file_scope(ap)) {
+    an_attribute_ptr  *pp = &rp->unattached_contract_attributes;
+
+    while (*pp != NULL) pp = &(*pp)->next;
+    ap->next = NULL;
+    *pp = ap;
+  }  /* if */
+}  /* keep_unattached_contract_attribute */
+
+
 void reconcile_must_match_attributes(a_routine_ptr     rp,
                                      an_attribute_ptr  *p_id_attrs,
-                                     an_attribute_ptr  *p_prefix_attrs)
+                                     an_attribute_ptr  *p_prefix_attrs,
+                                     a_boolean         keep_dropped)
 /*
 A declaration of the routine rp has the attributes *p_id_attrs (written
 after the parameter list) and *p_prefix_attrs (written in front of the
@@ -5187,7 +5209,9 @@ attributes yet, there is nothing to do (the first declaration with such
 attributes gives them to the routine).  Otherwise the two lists must be
 equivalent, element by element: if they are, the new attributes are not
 attached (they would be duplicates), and if they are not, an error is issued.
-Either way they are removed from the lists that are about to be attached.
+Either way they are removed from the lists that are about to be attached.  If
+keep_dropped is TRUE (the lists were written on a declaration), the ones that
+are equivalent are kept on rp's list "unattached_contract_attributes".
 */
 {
   an_attribute_ptr  *pp, ap, old_ap, new_ap, err_ap = NULL, first_new = NULL;
@@ -5265,8 +5289,13 @@ Either way they are removed from the lists that are about to be attached.
         if (is_must_match_registered_attribute(*pp)) {
           /* Not attached (it duplicates an attribute that the routine has, or
              an error was issued for it), but not dropped silently either. */
-          account_for_registered_attribute(*pp);
-          *pp = (*pp)->next;
+          an_attribute_ptr  dropped = *pp;
+
+          account_for_registered_attribute(dropped);
+          *pp = dropped->next;
+          if (keep_dropped && err_ap == NULL) {
+            keep_unattached_contract_attribute(rp, dropped);
+          }  /* if */
         } else {
           pp = &(*pp)->next;
         }  /* if */

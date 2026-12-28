@@ -1,0 +1,43 @@
+fe_only -DTEST_NUMBER=1 --il_display --no_il_lowering --c++20 --clang_version=210108 Test_name.c
+file-scope attribute#1
+next:                    NULL
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            28
+
+file-scope attribute#2
+next:                    NULL
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            30
+
+file-scope routine#1
+  name:                  file-scope id-name#1: "m"
+  attributes:            file-scope attribute#1
+unattached_contract_attributes:
+                         file-scope attribute#2
+
+file-scope attribute#3
+next:                    NULL
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            22
+
+file-scope attribute#4
+next:                    file-scope attribute#5
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            23
+
+file-scope attribute#5
+next:                    NULL
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            24
+
+file-scope routine#2
+  name:                  file-scope id-name#2: "f"
+  attributes:            file-scope attribute#3
+unattached_contract_attributes:
+                         file-scope attribute#4
+
+file-scope attribute#6
+next:                    NULL
+name:                    file-scope other-text#1: "r_pre"
+position.seq:            35
+

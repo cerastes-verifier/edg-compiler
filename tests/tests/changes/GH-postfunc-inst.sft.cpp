@@ -4,7 +4,7 @@
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //require:DO_IL_LOWERING 1
 //match_regex:^kind:\s+registered\nnext:\s+NULL\nfamily:\s+std\nsyntactic_location:\s+post func\non_primary_declaration:\s+TRUE\nname:\s+file-scope other-text@X+: "r_pre"
-//match_regex:\A(?![\s\S]*\nkind:\s+registered\nnext:\s+file-scope attribute@X+\nfamily:\s+std\nsyntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_pre")
+//match_regex:\A(?![\s\S]*\nkind:\s+registered\nnext:\s+file-scope attribute@X+\nfamily:\s+std\nsyntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_pre"[\s\S]*\nkind:\s+registered\nnext:\s+file-scope attribute@X+\nfamily:\s+std\nsyntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_pre")
 // 10/14/26  [GH #?]
 //
 // The attributes of a function template are copied (with the template
@@ -14,8 +14,10 @@
 // definition, now also goes to the instances that exist, including an
 // instance that has no definition yet.  The contract of the first
 // declaration that has one is attached once, so each instance has exactly one
-// r_pre (see the second regular expression above, which fails if one r_pre
-// is followed by another attribute, and the recording).
+// r_pre (see the second regular expression above, which fails if more than
+// one r_pre is followed by another attribute: the one is the list of the
+// attributes of f's later declarations, which are kept on the template's
+// routine; and see the recording).
 
 // An instance with no definition (created by an unevaluated use) exists
 // before the definition that has the contract.

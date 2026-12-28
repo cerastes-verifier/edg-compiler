@@ -5209,8 +5209,19 @@ that has one must be equivalent to it, element by element (the same
 attributes in the same order, with equivalent arguments, in which a parameter
 is its position), or it is an error that names the earlier declaration.  An
 identical list is not attached again, so the function has no duplicates, and
-a declaration that has no such attribute is fine.  The other flagged
-attributes accumulate.  An explicit specialization of a function template, or
+a declaration that has no such attribute is fine.  Equivalent is not the same
+as written alike: constants are compared by their value, so that ``4`` is
+equivalent to ``sizeof(int)``, and types without regard to how they were
+computed.  So the attributes of a later declaration that are not attached are
+kept, as written and with their positions, on the list
+``unattached_contract_attributes`` of the routine entry, in declaration order
+(``--il_display`` prints it; the macro ``EDG_LATER_CONTRACTS_KEPT`` is defined
+when the entry has the field).  Nothing in the front end reads the list, and a
+consumer of the IL that judges what was written has to judge every attribute
+on it too.  (The later declarations of a typedef of a function type keep
+their attributes on the function type that the ``declared_type`` of their
+source sequence entry points to.)  The other flagged attributes
+accumulate.  An explicit specialization of a function template, or
 of a member of a class template (``template <> int S<int>::m(int)``, also a
 member function template), is a declaration of an instance of the template: it
 has the template's attributes with the template arguments substituted (the

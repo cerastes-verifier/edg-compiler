@@ -4332,6 +4332,10 @@ Display the indicated routine.
 #if GENERATE_SOURCE_SEQUENCE_LISTS
   disp_ptr("declared_type", (char *)ptr->declared_type, iek_type);
 #endif /* GENERATE_SOURCE_SEQUENCE_LISTS */
+  if (ptr->unattached_contract_attributes != NULL) {
+    disp_ptr("unattached_contract_attributes",
+             (char *)ptr->unattached_contract_attributes, iek_attribute);
+  }  /* if */
 #if DO_IL_LOWERING && ABI_CHANGES_FOR_COVARIANT_VIRTUAL_FUNC_RETURN
   if (ptr->overriding_function_for_wrapper != NULL) {
     disp_ptr("overriding_function_for_wrapper",

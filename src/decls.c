@@ -823,7 +823,8 @@ be unnamed).
          attached only on the first declaration that has any. */
       reconcile_must_match_attributes((a_routine_ptr)entity,
                                       &dps->id_attributes,
-                                      &dps->prefix_attributes);
+                                      &dps->prefix_attributes,
+                                      /*keep_dropped=*/TRUE);
     }  /* if */
     attach_parse_state_to_attributes(dps);
     if (primary_decl) mark_primary_decl_attributes(dps->id_attributes);

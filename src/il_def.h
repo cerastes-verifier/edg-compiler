@@ -4603,6 +4603,13 @@ written as a type.
 */
 #define EDG_SIZEOF_WRITTEN_TYPE 1
 
+/*
+Defined when a routine entry has its "unattached_contract_attributes" list,
+which keeps the registered attributes that must match of the later
+declarations of the routine that were not attached to it.
+*/
+#define EDG_LATER_CONTRACTS_KEPT 1
+
 enum a_constant_origin : a_byte {
   /* What the source wrote for the value of a constant.  A value other than
      cno_unknown says that the front end did not compute the value, so it can
@@ -13376,6 +13383,21 @@ typedef struct a_routine {
 		generating_using_decl;
 			/* If this is an inheriting constructor, the
 			   using-declaration that generated it. */
+  an_attribute_ptr
+		unattached_contract_attributes;
+			/* The registered attributes with the flag
+			   RAF_MUST_MATCH of the declarations after the first
+			   one that has such attributes, which were found
+			   equivalent to the routine's and are therefore not
+			   on its "attributes" list, as written and in
+			   declaration order.  Equivalent does not mean
+			   written alike (constants are compared by value, and
+			   types without regard to how they were computed), so
+			   a consumer of the IL that judges what was written
+			   has to judge these too.  NULL if there are none,
+			   also for instances of templates, except for those of
+			   an explicit specialization that was declared after
+			   the template. */
 } a_routine;
 
 #if GNU_EXTENSIONS_ALLOWED || REDEFINE_EXTNAME_PRAGMA_ENABLED

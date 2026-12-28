@@ -7377,7 +7377,8 @@ a copy of the attributes with the template arguments substituted to rp.
     /* An instance (an explicit specialization, say) that has such attributes
        already must have the same ones. */
     an_attribute_ptr  no_prefix_attrs = NULL;
-    reconcile_must_match_attributes(rp, &inst_attr, &no_prefix_attrs);
+    reconcile_must_match_attributes(rp, &inst_attr, &no_prefix_attrs,
+                                    /*keep_dropped=*/FALSE);
     if (inst_attr != NULL) {
       attach_attributes(inst_attr, (char*)rp, iek_routine);
     }  /* if */

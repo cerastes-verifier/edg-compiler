@@ -747,7 +747,8 @@ extern void check_first_declaration_attributes(
 extern void reconcile_must_match_attributes(
                                           a_routine_ptr     rp,
                                           an_attribute_ptr  *p_id_attrs,
-                                          an_attribute_ptr  *p_prefix_attrs);
+                                          an_attribute_ptr  *p_prefix_attrs,
+                                          a_boolean         keep_dropped);
 
 extern void reject_registered_class_attributes(an_attribute_ptr  attributes);
 

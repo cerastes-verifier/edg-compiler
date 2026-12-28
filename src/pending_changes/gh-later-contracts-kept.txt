@@ -1,0 +1,15 @@
+[GH #?]
+The attributes that must match of later declarations are kept in the IL
+
+A registered attribute with the flag RAF_MUST_MATCH on a later declaration of
+a function is not attached to the function when it is equivalent to the one of
+the first declaration.  Equivalence compares constants by value and types
+without regard to how they were computed, so a second text that says something
+else to another compiler left no trace:
+
+  [[edg::ensures(r, r == sizeof(int))]] int f();
+  [[edg::ensures(r, r == sizeof(__typeof__(0L)))]] int f() { ... }
+
+Such attributes are now kept, as written, on the new list
+"unattached_contract_attributes" of the routine entry (macro
+EDG_LATER_CONTRACTS_KEPT).  The routine's attributes are unchanged.

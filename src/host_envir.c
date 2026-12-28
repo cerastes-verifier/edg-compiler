@@ -1532,12 +1532,36 @@ Return TRUE if the given file exists; otherwise, return FALSE.
 }  /* file_exists */
 
 
-FILE *fopen_with_result(a_const_char		*file_name,
-		        a_const_char		*mode,
-		        an_open_file_result	*open_result)
+static a_boolean is_null_device(a_const_char *file_name)
 /*
-Interface to fopen_interface that maps any resulting error into
-an_open_file_result (*open_result).
+Return TRUE if the specified file is the null device, /dev/null or a link to
+it.  Always FALSE on a host whose stat results cannot say.
+*/
+{
+  a_boolean  result = FALSE;
+
+#ifdef S_ISCHR
+  struct stat  stat_buffer, null_stat_buffer;
+  a_const_char *abs_file_name = resolve_file_name(file_name);
+
+  if (stat(file_name_in_external_encoding(abs_file_name), &stat_buffer) == 0 &&
+      S_ISCHR(stat_buffer.st_mode) &&
+      stat("/dev/null", &null_stat_buffer) == 0) {
+    result = stat_buffer.st_rdev == null_stat_buffer.st_rdev;
+  }  /* if */
+#endif /* ifdef S_ISCHR */
+  return result;
+}  /* is_null_device */
+
+
+static FILE *fopen_and_check_type(
+                        a_const_char		*file_name,
+                        a_const_char		*mode,
+                        a_boolean		null_device_allowed,
+                        an_open_file_result	*open_result)
+/*
+Do the work of fopen_with_result.  If null_device_allowed is TRUE, the null
+device is opened as a regular file is.
 */
 {
   FILE	*f_result;
@@ -1558,7 +1582,8 @@ an_open_file_result (*open_result).
   } else {
     /* File opened okay. */
     /* Check the file type. */
-    if (!is_regular_file(file_name)) {
+    if (!is_regular_file(file_name) &&
+        !(null_device_allowed && is_null_device(file_name))) {
       /* Not a "regular" file. */
       if (is_directory(file_name)) {
         open_result->flags |= OFR_IS_DIRECTORY;
@@ -1570,6 +1595,20 @@ an_open_file_result (*open_result).
     }  /* if */
   }  /* if */
   return f_result;
+}  /* fopen_and_check_type */
+
+
+FILE *fopen_with_result(a_const_char		*file_name,
+		        a_const_char		*mode,
+		        an_open_file_result	*open_result)
+/*
+Interface to fopen_interface that maps any resulting error into
+an_open_file_result (*open_result).  Only a regular file is accepted.
+*/
+{
+  return fopen_and_check_type(file_name, mode,
+                              /*null_device_allowed=*/FALSE,
+                              open_result);
 }  /* fopen_with_result */
 
 
@@ -1592,7 +1631,12 @@ file is not Unicode.
   }  /* if */
 #endif /* DEBUG */
   *unicode_source_kind = usk_none;
-  temp_file = fopen_with_result(file_name, FOPEN_MODE_FOR_READ, open_result);
+  /* The null device is a source file, as for other compilers: /dev/null is
+     commonly used as an empty header.  Another character device is not: what
+     a read of one delivers is not what other compilers read from it. */
+  temp_file = fopen_and_check_type(file_name, FOPEN_MODE_FOR_READ,
+                                   /*null_device_allowed=*/TRUE,
+                                   open_result);
 #if UNICODE_SOURCE_SUPPORTED
   if (temp_file != NULL) {
     /* If the file contains a byte order mark, advance past it. */

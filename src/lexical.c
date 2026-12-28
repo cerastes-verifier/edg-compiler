@@ -7319,6 +7319,25 @@ done:
 }  /* open_file_and_push_input_stack */
 
 
+static void check_embed_file_is_regular(a_const_char *file_name)
+/*
+The search for the file of an #embed or __has_embed found file_name.  Its size
+is taken from the file system, which says nothing about what a read of a device
+delivers, so only a regular file is accepted.  Issue a catastrophic error
+otherwise; the search has found the file, and another one further along the
+path is not to be read in its place.
+*/
+{
+  if (!is_regular_file(file_name)) {
+    an_open_file_result  open_result;
+
+    clear_open_file_result(&open_result);
+    open_result.flags |= OFR_NOT_REGULAR;
+    file_open_error(es_catastrophe, ec_embed, file_name, &open_result);
+  }  /* if */
+}  /* check_embed_file_is_regular */
+
+
 static FILE *try_to_open_source_file(
                                     a_const_char          *name_to_try,
 				    an_open_file_result   *open_result,
@@ -7336,11 +7355,14 @@ the file pointer if the open succeeds, or NULL otherwise.
   /* Open the specified file.  The flags specify the kinds of errors that
      cause the routine to return a NULL file pointer.  If a failure type
      is not listed here, the open routine will issue a catastrophic error
-     for that kind of failure. */
+     for that kind of failure.  A file that can be opened but is not a
+     regular file, the null device or a directory (a pipe, or another
+     character device) is one: passing it by would read a file that the other
+     compilers do not. */
   new_input_file = open_source_file_with_error_handling(
                           name_to_try,
                           OFF_OKAY_IF_NOT_FOUND | OFF_OKAY_IF_DIRECTORY |
-                            OFF_OKAY_IF_NOT_REGULAR | OFF_OKAY_IF_CANNOT_OPEN,
+                            OFF_OKAY_IF_CANNOT_OPEN,
                           open_result, unicode_source_kind);
   return new_input_file;
 }  /* try_to_open_source_file */
@@ -7813,6 +7835,8 @@ related to the failure to find the header file.
   }  /* if */
   if (!found) {
     result = NULL;
+  } else if (is_embed) {
+    check_embed_file_is_regular(result);
   }  /* if */
   return result;
 }  /* resolve_header */
@@ -7999,6 +8023,7 @@ a catastrophic error is not issued, FALSE is returned.
                                        &open_result, unicode_source_kind,
                                        dir_entry,
                                        /*suppress_diagnostics=*/FALSE);
+    if (file_found && is_embed) check_embed_file_is_regular(temp_file_name);
     if (!file_found) {
       /* The file could not be opened.  This is normally a catastrophic error
          unless continue_on_open_failure is TRUE. */

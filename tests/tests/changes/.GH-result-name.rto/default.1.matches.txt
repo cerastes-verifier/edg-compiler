@@ -7,6 +7,14 @@ Matches for "type:\s+file-scope type@X+: unsigned short\n(?:[^\n]*\n){0,3}kind:\
   param_ref.param_num:     1
   param_ref.levels_up:     0
   ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: unsigned short
+  orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned short
+  next:                    NULL
+  kind:                    enk_param_ref
+  param_ref.param_num:     1
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->
 Matches for "type:\s+file-scope type@X+: unsigned char \*\n(?:[^\n]*\n){0,3}kind:\s+enk_param_ref\nparam_ref.param_num:\s+1\nparam_ref.levels_up:\s+0":
   <-----------------------------------------------------------------------------
   type:                    file-scope type@XXXXXXXX: unsigned char *
@@ -44,6 +52,14 @@ Matches for "type:\s+file-scope type@X+: signed char\n(?:[^\n]*\n){0,3}kind:\s+e
   param_ref.levels_up:     1
   ----------------------------------------------------------------------------->
 Matches for "type:\s+file-scope type@X+: unsigned int\n(?:[^\n]*\n){0,3}kind:\s+enk_param_ref\nparam_ref.param_num:\s+1\nparam_ref.levels_up:\s+1":
+  <-----------------------------------------------------------------------------
+  type:                    file-scope type@XXXXXXXX: unsigned int
+  orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned int
+  next:                    NULL
+  kind:                    enk_param_ref
+  param_ref.param_num:     1
+  param_ref.levels_up:     1
+  ----------------------------------------------------------------------------->
   <-----------------------------------------------------------------------------
   type:                    file-scope type@XXXXXXXX: unsigned int
   orig_lvalue_type:        file-scope type@XXXXXXXX: unsigned int

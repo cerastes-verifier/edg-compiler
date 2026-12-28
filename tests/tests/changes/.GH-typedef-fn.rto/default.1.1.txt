@@ -4799,6 +4799,96 @@ fmt_arg:                 0
 format_first_subst_arg:  0
 calling_convention:      <default>
 
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+orig_lvalue_type:        file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             47
+  start.column:          28
+  end.seq:               47
+  end.column:            28
+position.seq:            47
+position.column:         28
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     47
+  decl_position.column:  32
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                FALSE
+  attributes:            NULL
+end_position.seq:        47
+end_position.column:     32
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             47
+  start.column:          32
+  end.seq:               47
+  end.column:            32
+position.seq:            47
+position.column:         32
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             47
+  start.column:          28
+  end.seq:               47
+  end.column:            32
+position.seq:            47
+position.column:         30
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            47
+position.column:         28
+end_position.seq:        47
+end_position.column:     32
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            47
+position.column:         14
+end_position.seq:        47
+end_position.column:     36
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            47
+position.column:         16
+end_position.seq:        47
+end_position.column:     26
+
 file-scope routine@XXXXXXXX
 source_corresp:
   name:                  file-scope id-name@XXXXXXXX: "f"
@@ -4837,6 +4927,8 @@ fx_full_precision:       none
 fx_fract_overflow:       none
 fx_accum_overflow:       none
 definition_needed:       FALSE
+unattached_contract_attributes:
+                         file-scope attribute@XXXXXXXX
 
 file-scope param-type@XXXXXXXX
 next:                    file-scope param-type@XXXXXXXX

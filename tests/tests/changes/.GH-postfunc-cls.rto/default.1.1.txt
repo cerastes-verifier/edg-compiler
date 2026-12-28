@@ -284,7 +284,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                FALSE
+  needed:                TRUE
   attributes:            NULL
 next:                    NULL
 based_types:             NULL
@@ -3967,6 +3967,157 @@ format_first_subst_arg:  0
 calling_convention:      <default>
 this_class:              file-scope type@XXXXXXXX: S4<T#(1,1)>
 
+file-scope scope@XXXXXXXX
+next:                    NULL
+parent:                  NULL
+kind:                    sck_template_declaration
+assoc_block:             NULL
+lifetime:                NULL
+constants:               NULL
+types:                   file-scope type@XXXXXXXX: T#(1,1)
+variables:               NULL
+nonstatic_variables:     NULL
+labels:                  NULL
+routines:                NULL
+asm_entries:             NULL
+scopes:                  NULL
+dynamic_inits:           NULL
+pragmas:                 NULL
+ms_attributes:           NULL
+
+file-scope type@XXXXXXXX
+source_corresp:
+  name:                  file-scope id-name@XXXXXXXX: "T"
+  decl_position.seq:     56
+  decl_position.column:  17
+  identifier_range
+    start.seq:           56
+    start.column:        17
+    end.seq:             56
+    end.column:          17
+  specifiers_range
+    start.seq:           56
+    start.column:        11
+    end.seq:             56
+    end.column:          15
+  extra_positions:       NULL
+  parent_scope:          file-scope scope@XXXXXXXX
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  name_linkage:          no
+  attributes:            NULL
+next:                    NULL
+based_types:             NULL
+size:                    1
+alignment:               1
+kind:                    tk_template_param
+kind:                    tptk_param
+class_type:              NULL
+coordinates.position:    1
+coordinates.depth:       1
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: T#(1,1)
+next:                    file-scope expr-node@XXXXXXXX
+is_lvalue:               TRUE
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             56
+  start.column:          51
+  end.seq:               56
+  end.column:            51
+position.seq:            56
+position.column:         51
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     56
+  decl_position.column:  55
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+end_position.seq:        56
+end_position.column:     55
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             56
+  start.column:          55
+  end.seq:               56
+  end.column:            55
+position.seq:            56
+position.column:         55
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: <unnamed@XXXXXXXX>
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_template_param
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             56
+  start.column:          51
+  end.seq:               56
+  end.column:            55
+position.seq:            56
+position.column:         53
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_bool_cast
+operation.type_kind:     tk_template_param
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            56
+position.column:         51
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            56
+position.column:         51
+end_position.seq:        56
+end_position.column:     55
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            56
+position.column:         38
+end_position.seq:        56
+end_position.column:     60
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_pre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            56
+position.column:         40
+end_position.seq:        56
+end_position.column:     49
+
 file-scope routine@XXXXXXXX
 source_corresp:
   name:                  file-scope id-name@XXXXXXXX: "m"
@@ -4000,6 +4151,8 @@ definition_needed:       FALSE
 defined_outside_of_parent:
                          TRUE
 assoc_template:          file-scope template@XXXXXXXX
+unattached_contract_attributes:
+                         file-scope attribute@XXXXXXXX
 
 file-scope template@XXXXXXXX
 source_corresp:
@@ -16333,56 +16486,6 @@ definition_range
   start.column:          60
   end.seq:               44
   end.column:            72
-
-file-scope scope@XXXXXXXX
-next:                    NULL
-parent:                  NULL
-kind:                    sck_template_declaration
-assoc_block:             NULL
-lifetime:                NULL
-constants:               NULL
-types:                   file-scope type@XXXXXXXX: T#(1,1)
-variables:               NULL
-nonstatic_variables:     NULL
-labels:                  NULL
-routines:                NULL
-asm_entries:             NULL
-scopes:                  NULL
-dynamic_inits:           NULL
-pragmas:                 NULL
-ms_attributes:           NULL
-
-file-scope type@XXXXXXXX
-source_corresp:
-  name:                  file-scope id-name@XXXXXXXX: "T"
-  decl_position.seq:     56
-  decl_position.column:  17
-  identifier_range
-    start.seq:           56
-    start.column:        17
-    end.seq:             56
-    end.column:          17
-  specifiers_range
-    start.seq:           56
-    start.column:        11
-    end.seq:             56
-    end.column:          15
-  extra_positions:       NULL
-  parent_scope:          file-scope scope@XXXXXXXX
-  enclosing_routine:     NULL
-  referenced:            TRUE
-  needed:                TRUE
-  name_linkage:          no
-  attributes:            NULL
-next:                    NULL
-based_types:             NULL
-size:                    1
-alignment:               1
-kind:                    tk_template_param
-kind:                    tptk_param
-class_type:              NULL
-coordinates.position:    1
-coordinates.depth:       1
 
 file-scope template-parameter@XXXXXXXX
 source_corresp:

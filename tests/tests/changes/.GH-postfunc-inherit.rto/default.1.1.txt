@@ -269,7 +269,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                FALSE
+  needed:                TRUE
   attributes:            NULL
 next:                    NULL
 based_types:             NULL
@@ -2941,6 +2941,107 @@ format_first_subst_arg:  0
 calling_convention:      <default>
 this_class:              file-scope type@XXXXXXXX: C<signed char>
 
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: signed char
+orig_lvalue_type:        file-scope type@XXXXXXXX: signed char
+next:                    NULL
+kind:                    enk_param_ref
+param_ref.param_num:     1
+param_ref.levels_up:     0
+expr_range
+  start.seq:             40
+  start.column:          63
+  end.seq:               40
+  end.column:            63
+position.seq:            40
+position.column:         63
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    file-scope expr-node@XXXXXXXX
+compiler_generated:      TRUE
+kind:                    enk_operation
+operation.kind:          eok_cast
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+position.seq:            40
+position.column:         63
+
+file-scope constant@XXXXXXXX
+source_corresp:
+  decl_position.seq:     40
+  decl_position.column:  67
+  parent_scope:          NULL
+  enclosing_routine:     NULL
+  referenced:            TRUE
+  needed:                TRUE
+  attributes:            NULL
+end_position.seq:        40
+end_position.column:     67
+next:                    NULL
+type:                    file-scope type@XXXXXXXX: int
+is_simple_zero:          TRUE
+origin:                  cno_literal
+kind:                    ck_integer
+integer_value:           0
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: int
+next:                    NULL
+kind:                    enk_constant
+constant:                file-scope constant@XXXXXXXX: 0
+expr_range
+  start.seq:             40
+  start.column:          67
+  end.seq:               40
+  end.column:            67
+position.seq:            40
+position.column:         67
+
+file-scope expr-node@XXXXXXXX
+type:                    file-scope type@XXXXXXXX: bool
+next:                    NULL
+kind:                    enk_operation
+operation.kind:          eok_gt
+operation.type_kind:     tk_integer
+operands:                file-scope expr-node@XXXXXXXX
+expr_range
+  start.seq:             40
+  start.column:          63
+  end.seq:               40
+  end.column:            67
+position.seq:            40
+position.column:         65
+
+file-scope attribute-arg@XXXXXXXX
+kind:                    expression
+next:                    NULL
+position.seq:            40
+position.column:         63
+end_position.seq:        40
+end_position.column:     67
+expr:                    file-scope expr-node@XXXXXXXX
+
+file-scope attribute-group@XXXXXXXX
+position.seq:            40
+position.column:         50
+end_position.seq:        40
+end_position.column:     72
+
+file-scope attribute@XXXXXXXX
+kind:                    registered
+next:                    NULL
+family:                  std
+syntactic_location:      post func
+name:                    file-scope other-text@XXXXXXXX: "r_pre"
+namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+arguments:               file-scope attribute-arg@XXXXXXXX
+group:                   file-scope attribute-group@XXXXXXXX
+position.seq:            40
+position.column:         52
+end_position.seq:        40
+end_position.column:     61
+
 file-scope routine@XXXXXXXX
 source_corresp:
   name:                  file-scope id-name@XXXXXXXX: "m"
@@ -2988,6 +3089,8 @@ definition_needed:       TRUE
 defined_outside_of_parent:
                          TRUE
 assoc_template:          file-scope template@XXXXXXXX
+unattached_contract_attributes:
+                         file-scope attribute@XXXXXXXX
 
 file-scope param-type@XXXXXXXX
 next:                    NULL

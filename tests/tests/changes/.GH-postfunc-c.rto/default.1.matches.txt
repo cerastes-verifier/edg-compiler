@@ -13,6 +13,15 @@ Matches for "^kind:\s+registered\nnext:\s+NULL\nfamily:\s+std\nsyntactic_locatio
   next:                    NULL
   family:                  std
   syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_pre"
+  namespace_name:          file-scope other-text@XXXXXXXX: "edg"
+  arguments:               file-scope attribute-arg@XXXXXXXX
+  ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  kind:                    registered
+  next:                    NULL
+  family:                  std
+  syntactic_location:      post func
   on_primary_declaration:  TRUE
   name:                    file-scope other-text@XXXXXXXX: "r_pre"
   namespace_name:          file-scope other-text@XXXXXXXX: "edg"
@@ -31,6 +40,10 @@ Matches for "^kind:\s+registered\nnext:\s+file-scope attribute@X+\nfamily:\s+std
   name:                    file-scope other-text@XXXXXXXX: "r_fn"
   ----------------------------------------------------------------------------->
 Matches for "^param_ref\.param_num:\s+1\nparam_ref\.levels_up:\s+0":
+  <-----------------------------------------------------------------------------
+  param_ref.param_num:     1
+  param_ref.levels_up:     0
+  ----------------------------------------------------------------------------->
   <-----------------------------------------------------------------------------
   param_ref.param_num:     1
   param_ref.levels_up:     0

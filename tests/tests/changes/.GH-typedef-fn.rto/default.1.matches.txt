@@ -180,6 +180,10 @@ Matches for "syntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)
   syntactic_location:      post func
   name:                    file-scope other-text@XXXXXXXX: "r_tpre"
   ----------------------------------------------------------------------------->
+  <-----------------------------------------------------------------------------
+  syntactic_location:      post func
+  name:                    file-scope other-text@XXXXXXXX: "r_tpre"
+  ----------------------------------------------------------------------------->
 Matches for "syntactic_location:\s+post func\n(on_primary_declaration:\s+TRUE\n)?name:\s+file-scope other-text@X+: "r_tany"":
   <-----------------------------------------------------------------------------
   syntactic_location:      post func

@@ -7387,8 +7387,9 @@ static void check_embed_file_is_regular(a_const_char *file_name)
 /*
 The search for the file of an #embed or __has_embed found file_name.  Its size
 is taken from the file system, which says nothing about what a read of a device
-delivers, so only a regular file is accepted.  Issue a catastrophic error otherwise; the search has found the
-file, and another one further along the path is not to be read in its place.
+delivers, so only a regular file is accepted.  Issue a catastrophic error
+otherwise; the search has found the file, and another one further along the
+path is not to be read in its place.
 */
 {
   if (!is_regular_file(file_name)) {

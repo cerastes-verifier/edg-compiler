@@ -3,7 +3,7 @@
 //require:INCLUDE_EDG_TEST_ATTRIBUTES 1
 //remark:[GH #?] A contract repeated on a block-scope declaration is kept (C++)
 //
-// See GH-later-contracts-kept-block.sft.c.
+// See GH-later-contracts-kept-block-c.sft.c.
 // 12/28/26  [GH #?]
 
 extern int gv;

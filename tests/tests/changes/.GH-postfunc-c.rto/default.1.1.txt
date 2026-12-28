@@ -277,7 +277,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 end_position.seq:        18
 end_position.column:     31

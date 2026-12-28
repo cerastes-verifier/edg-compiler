@@ -284,7 +284,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 next:                    NULL
 based_types:             NULL
@@ -4039,7 +4039,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 end_position.seq:        56
 end_position.column:     55

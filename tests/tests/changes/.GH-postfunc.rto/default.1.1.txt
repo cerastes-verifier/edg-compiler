@@ -153,7 +153,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 next:                    NULL
 based_types:             
@@ -379,7 +379,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 next:                    NULL
 based_types:             NULL
@@ -2036,7 +2036,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 end_position.seq:        33
 end_position.column:     31
@@ -2621,7 +2621,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 next:                    NULL
 based_types:             NULL
@@ -2905,7 +2905,7 @@ source_corresp:
   parent_scope:          NULL
   enclosing_routine:     NULL
   referenced:            TRUE
-  needed:                TRUE
+  needed:                FALSE
   attributes:            NULL
 end_position.seq:        60
 end_position.column:     47

@@ -5651,11 +5651,12 @@ fix them.
     /* The top node of the backing expression may be in file-scope memory
        although a node under it is not, as when the constant of a sizeof whose
        operand was kept in a function's memory region is converted to the type
-       of an enumerator.  An operand is kept only inside a function, so the
-       tree is searched for one only there. */
+       of an enumerator.  An operand is kept only where the scanner is inside a
+       function or a local class (see scan_sizeof_operator), so the tree is
+       searched for one only there. */
     if (cp->expr != NULL &&
         (!in_file_scope(cp->expr) ||
-         (get_innermost_function_scope() != NULL &&
+         ((innermost_function_scope != NULL || inside_local_class) &&
           expr_tree_has_local_sizeof_operand(cp->expr)))) {
       /* A constant in the file scope memory region has an attached backing
          expression in a function scope memory region.  A direct pointer would

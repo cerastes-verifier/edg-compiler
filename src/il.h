@@ -3589,6 +3589,8 @@ extern void break_source_corresp(a_source_correspondence *sc);
 extern void break_constant_source_corresp(a_constant_ptr cp);
 
 extern void fix_memory_region_problems_in_copied_constant(a_constant_ptr cp);
+extern a_boolean tree_has_lambda_expr(an_expr_node_ptr expr,
+                                      a_constant_ptr   constant);
 
 #endif /* !STANDALONE_UTILITY_PROGRAM */
 

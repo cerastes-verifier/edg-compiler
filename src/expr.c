@@ -14942,7 +14942,8 @@ region.  For example:
 
 
 static a_boolean can_keep_local_operand_of_constant(
-                                        a_memory_region_number operand_region)
+                                        a_memory_region_number operand_region,
+                                        an_operand             *operand)
 /*
 The operand of a sizeof or alignof inside a function is being recorded behind
 a constant that is made in file-scope memory, as for an enumerator of a local
@@ -14953,16 +14954,25 @@ IL, fix_memory_region_problems_in_copied_constant replaces the pointer from
 file scope into the function scope by a reference from the function's scope
 (lerk_constant_expr).  Return FALSE if that cannot be done: there is no
 function scope from which to refer to the constant, the operand contains a
-GNU statement expression, which cannot be copied, or it contains a lambda
-expression, whose IL entries in the function's memory region are not all
-reached from a recorded operand.  Only the type of the operand is then
-recorded.
+GNU statement expression, which cannot be copied, or a lambda expression was
+scanned in it or is part of its tree (as through a default argument), whose
+IL entries in the function's memory region are not all reached from a recorded
+operand.  Only the type of the operand is then recorded.
 */
 {
+  an_expr_node_ptr  expr = NULL;
+  a_constant_ptr    constant = NULL;
+
+  if (operand->kind == (an_operand_kind)ok_expression) {
+    expr = operand->variant.expression;
+  } else if (operand->kind == (an_operand_kind)ok_constant) {
+    constant = &operand->variant.constant;
+  }  /* if */
   return operand_region != file_scope_region_number &&
          get_innermost_function_scope() != NULL &&
          !expr_stack->statement_expression_seen &&
-         !expr_stack->lambda_expression_seen;
+         !expr_stack->lambda_expression_seen &&
+         !tree_has_lambda_expr(expr, constant);
 }  /* can_keep_local_operand_of_constant */
 
 
@@ -15542,7 +15552,8 @@ scanned sizeof or __datasizeof expression, and return the result in *result
               (innermost_function_scope != NULL || inside_local_class)) {
             /* The expression might refer to a local variable, which is in the
                function's memory region, and the constant is in file scope. */
-            if (can_keep_local_operand_of_constant(operand_region)) {
+            if (can_keep_local_operand_of_constant(operand_region,
+                                                   &operand)) {
               switch_il_region(operand_region);
             } else {
               /* Record just the type. */
@@ -15853,7 +15864,7 @@ standard headers (e.g., to implement <stdarg.h>).
           (innermost_function_scope != NULL || inside_local_class)) {
         /* The expression might refer to a local variable, which is in the
            function's memory region, and the constant is in file scope. */
-        if (can_keep_local_operand_of_constant(operand_region)) {
+        if (can_keep_local_operand_of_constant(operand_region, &operand)) {
           switch_il_region(operand_region);
         } else {
           /* Record just the type. */
@@ -21111,6 +21122,12 @@ reparse:
                                 expr_stack->potentially_unevaluated_lambda_pos;
         pop_expr_stack();
         restore_expr_stack(saved_expr_stack);
+        /* The operand had a stack of its own, so that pop_expr_stack did not
+           pass on that a lambda was scanned in it (see
+           can_keep_local_operand_of_constant). */
+        if (temp_stack_entry.lambda_expression_seen) {
+          expr_stack->lambda_expression_seen = TRUE;
+        }  /* if */
         if (saved_olp->kind == olk_expr_temporary) {
           curr_object_lifetime = saved_olp;
         }  /* if */

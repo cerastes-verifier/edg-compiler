@@ -5651,13 +5651,13 @@ fix them.
     /* The top node of the backing expression may be in file-scope memory
        although a node under it is not, as when the constant of a sizeof whose
        operand was kept in a function's memory region is converted to the type
-       of an enumerator.  An operand is kept only where the scanner is inside a
-       function or a local class (see scan_sizeof_operator), so the tree is
-       searched for one only there. */
+       of an enumerator.  So the tree is searched for such an operand.  The
+       function scope is asked for only when one is found:
+       get_innermost_function_scope cannot be called everywhere (see the
+       scope of an alias template that is a member of a class). */
     if (cp->expr != NULL &&
         (!in_file_scope(cp->expr) ||
-         ((innermost_function_scope != NULL || inside_local_class) &&
-          expr_tree_has_local_sizeof_operand(cp->expr)))) {
+         expr_tree_has_local_sizeof_operand(cp->expr))) {
       /* A constant in the file scope memory region has an attached backing
          expression in a function scope memory region.  A direct pointer would
          violate the rule that file scope memory must not point into function
@@ -27518,6 +27518,37 @@ expression is not traversed.
     tblock->terminate = TRUE;
   }  /* if */
 }  /* check_node_for_local_sizeof_operand */
+
+
+static void check_node_for_lambda(an_expr_node_ptr                    expr,
+                                  an_expr_or_stmt_traversal_block_ptr tblock)
+/*
+Called via traverse_expr from tree_has_lambda_expr; sets tblock->result to
+TRUE and terminates the traversal if expr is a lambda expression.  A reclaimed
+expression is not traversed.
+*/
+{
+  if (expr != NULL && node_is(expr, enk_reclaimed)) {
+    tblock->suppress_subtree_walk = TRUE;
+  } else if (expr != NULL && node_is(expr, enk_lambda)) {
+    tblock->result = TRUE;
+    tblock->terminate = TRUE;
+  }  /* if */
+}  /* check_node_for_lambda */
+
+
+a_boolean tree_has_lambda_expr(an_expr_node_ptr expr, a_constant_ptr constant)
+/*
+Return TRUE if the expression tree rooted in expr or, if expr is NULL, the
+constant "constant" (either of which may be NULL) has a lambda expression.
+The expressions recorded for constants are followed: a lambda can be reached
+through them only, as that of a default argument, or of an operand of typeid
+whose result's address is a constant.
+*/
+{
+  return tree_has_matching_node(expr, constant, check_node_for_lambda,
+                                /*follow_folded_exprs=*/TRUE);
+}  /* tree_has_lambda_expr */
 
 
 static a_boolean expr_tree_has_local_sizeof_operand(an_expr_node_ptr expr)

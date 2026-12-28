@@ -6166,7 +6166,8 @@ bit-field nothing is kept.
 ``is_type`` alone does not say that a type was written: a node records only
 the type of an operand also where the front end could not keep the
 expression (an operand with a GNU statement expression or a lambda
-expression, or a constant that no function scope can refer to), where it
+expression, also one of a default argument that the operand uses, or a
+constant that no function scope can refer to), where it
 converts the node while copying it, and
 for an operand that begins with a type and is a compound literal, as in
 ``sizeof(int){0}``.  The field ``is_written_type``, declared with the macro

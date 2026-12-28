@@ -16,8 +16,9 @@ and for the bound of a parameter of a prototype at block scope:
 The expression is now recorded, in the function's memory region, and reached
 from the function's scope by a reference (lerk_constant_expr), as an array
 bound's is.  An operand that contains a GNU statement expression or a lambda
-expression, and one for which there is no function scope to refer from, is
-still recorded as its type alone.  The width of an unnamed bit-field that
+expression (also one of a default argument that it uses), and one for which
+there is no function scope to refer from, is still recorded as its type
+alone.  The width of an unnamed bit-field that
 names a local entity is still not recorded.
 
 Such a node also has a new field, is_written_type (macro

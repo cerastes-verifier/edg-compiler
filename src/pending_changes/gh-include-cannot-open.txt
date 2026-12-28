@@ -1,0 +1,10 @@
+[GH #?]
+A file that cannot be opened ends the include search with an error
+
+The search for an included file passed by every file that could not be opened,
+and went on along the include path: a header without read permission, a loop of
+symbolic links or a name that is too long let a header further along be read in
+its place, where other compilers stop with an error.  The search now goes on
+only where the file is not there (no such file, a part of the name that is not
+a directory, or a directory); every other failure to open a file is a "cannot
+open source file" error, also for __has_include, __has_embed and #embed.

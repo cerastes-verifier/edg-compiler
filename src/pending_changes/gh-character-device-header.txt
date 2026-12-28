@@ -1,0 +1,16 @@
+[GH #?]
+The null device is opened as a source file
+
+The front end accepted a regular file only.  A header that is /dev/null, or a
+link to it, which is a common way to make a header empty, was passed by and the
+search went on along the include path; other compilers read it as an empty
+file.  The null device is now read as a source file.
+
+For the same reason, a file on the search path that can be opened but is none
+of a regular file, the null device and a directory (a pipe, or another
+character device such as /dev/zero) now ends the search with a "cannot open
+source file" error, where the front end passed it by.
+
+The file of an #embed or __has_embed has to be a regular file, as its size is
+taken from the file system.  A file of another kind that the search finds is
+an error, where the search went on.

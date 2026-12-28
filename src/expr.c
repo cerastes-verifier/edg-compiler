@@ -15233,8 +15233,9 @@ scanned sizeof or __datasizeof expression, and return the result in *result
         if (compound_literals_allowed && curr_token == tok_lbrace) {
           /* Something like sizeof(int){37} -- the type is the beginning
              of a compound literal.  The operand is then an expression, of
-             which only the type is recorded. */
-          is_written_type = FALSE;
+             which only the type is recorded.  That type stands written in
+             front of the initializer (an array without a count is completed
+             from it), so it counts as written. */
           scan_compound_literal(&orig_sizeof_type,
                                 &lparen_position,
                                 &type_position,
@@ -15740,8 +15741,8 @@ standard headers (e.g., to implement <stdarg.h>).
         if (compound_literals_allowed && curr_token == tok_lbrace) {
           /* Something like __ALIGNOF__ (int){37} -- the type is the beginning
              of a compound literal.  The operand is then an expression, of
-             which only the type is recorded. */
-          is_written_type = FALSE;
+             which only the type is recorded, and counts as written (see
+             scan_sizeof_operator). */
           scan_compound_literal(&alignof_type,
                                 &lparen_position,
                                 &type_position,

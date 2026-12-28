@@ -14,15 +14,15 @@ Matches for "kind:\s+enk_alignof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s
   type:                    file-scope type#3: int [102]
   
   ----------------------------------------------------------------------------->
-Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n":
+Matches for "kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n":
   <-----------------------------------------------------------------------------
   kind:                    enk_sizeof
   is_type:                 TRUE
-  is_written_type:         FALSE
+  is_written_type:         TRUE
   type:                    file-scope type#4: int [103]
   
   ----------------------------------------------------------------------------->
-Matches for "\A(?![\s\S]*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n)":
+Matches for "\A(?![\s\S]*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n)":
   <-----------------------------------------------------------------------------
   
   ----------------------------------------------------------------------------->

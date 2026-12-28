@@ -8,14 +8,14 @@
 //require:RECORD_BACKING_EXPRS_WITH_IL_LOWERING 1
 //match_regex:kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[101\]\n
 //match_regex:kind:\s+enk_alignof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[102\]\n
-//match_regex:kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n
-//match_regex:\A(?![\s\S]*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n)
+//match_regex:kind:\s+enk_sizeof\n(?:[^\n]+\n)*?is_written_type:\s+TRUE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n
+//match_regex:\A(?![\s\S]*?is_written_type:\s+FALSE\ntype:\s+(?:file|func)-scope type#\d+: int \[103\]\n)
 //
 // The argument of a registered attribute of a function template is not scanned
 // again for an instance: the operator is substituted into, and the instance's
 // node takes the mark of a written type from the constant that stands for it in
-// the template.  An operand that is a compound literal has no mark, there
-// neither.
+// the template.  An operand that is a compound literal is marked too: its
+// type is written in front of the initializer.
 // 12/28/26  [GH #?]
 
 template <class T> [[edg::requires(sizeof(T[101]) > 1)]] void f(T) {}

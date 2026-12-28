@@ -6167,13 +6167,14 @@ bit-field nothing is kept.
 the type of an operand also where the front end could not keep the
 expression (an operand with a GNU statement expression or a lambda
 expression, also one of a default argument that the operand uses, or a
-constant that no function scope can refer to), where it
-converts the node while copying it, and
-for an operand that begins with a type and is a compound literal, as in
-``sizeof(int){0}``.  The field ``is_written_type``, declared with the macro
-``EDG_SIZEOF_WRITTEN_TYPE``, is ``TRUE`` only where the scanner read a type as
-the operand, and, in a template instance, where the operand of the node that
-was substituted into was a type.  It is ``FALSE`` for every other node whose
+constant that no function scope can refer to), and where it
+converts the node while copying it.  The field ``is_written_type``, declared
+with the macro ``EDG_SIZEOF_WRITTEN_TYPE``, is ``TRUE`` only where the scanner
+read a type as the operand, also one that begins a compound literal, as in
+``sizeof(int){0}`` (an array without a count, as in ``sizeof(int[]){1, 2}``,
+is the type completed from the initializer and records no bound), and, in a
+template instance, where the operand of the node that was substituted into was
+a type.  It is ``FALSE`` for every other node whose
 ``is_type`` is ``TRUE``, also for one that the front end built itself.  A
 program that must see every expression that was written has to refuse such a
 node.  ``--il_display`` prints the field where ``is_type`` is ``TRUE``.

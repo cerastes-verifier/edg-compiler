@@ -17,6 +17,6 @@ file-scope expr-node#3
 type:                    file-scope type#1: unsigned long
 kind:                    enk_sizeof
 is_type:                 TRUE
-is_written_type:         FALSE
+is_written_type:         TRUE
 type:                    file-scope type#4: int [103]
 

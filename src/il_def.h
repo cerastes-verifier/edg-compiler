@@ -15607,12 +15607,15 @@ typedef struct an_expr_node {
 			/* TRUE if the operand was written as a type, as in
 			   sizeof(int), and "type" is that type (in a template
 			   instance, the type with the template arguments
-			   substituted).  FALSE in every other case, among them:
-			   an expression operand; a node that records only the
+			   substituted); also where the written type begins a
+			   compound literal, as in sizeof(int){0} (an array
+			   without a count, as in sizeof(int[]){1, 2}, is the
+			   type completed from the initializer and records no
+			   bound).  FALSE in every other case, among them: an
+			   expression operand; a node that records only the
 			   type of an operand that was an expression (because
 			   the expression could not be kept, or was converted
-			   when the node was copied); an operand that is a
-			   compound literal, as in sizeof(int){0}; and a node
+			   when the node was copied); and a node
 			   that the front end built itself.  A reader that must
 			   see every expression that was written has to refuse a
 			   node whose is_type is TRUE and whose is_written_type

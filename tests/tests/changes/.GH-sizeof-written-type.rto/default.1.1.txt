@@ -24,21 +24,21 @@ file-scope expr-node#4
 type:                    file-scope type#1: unsigned long
 kind:                    enk_sizeof
 is_type:                 TRUE
-is_written_type:         FALSE
+is_written_type:         TRUE
 type:                    file-scope type#5: char [106]
 
 file-scope expr-node#5
 type:                    file-scope type#1: unsigned long
 kind:                    enk_alignof
 is_type:                 TRUE
-is_written_type:         FALSE
+is_written_type:         TRUE
 type:                    file-scope type#6: int [107]
 
 file-scope expr-node#6
 type:                    file-scope type#1: unsigned long
 kind:                    enk_sizeof
 is_type:                 TRUE
-is_written_type:         FALSE
+is_written_type:         TRUE
 type:                    file-scope type#7: long [108]
 
 file-scope expr-node#7

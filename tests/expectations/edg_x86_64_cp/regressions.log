@@ -5,10 +5,6 @@ gh-309-diag.sft.cpp:fp:-DTEST_NUMBER=1 --g++:REQUIREMENTS NOT MET:Diagnostic pos
 gh-309-diag.sft.cpp:fp:-DTEST_NUMBER=2 --g++ --no_exceptions:REQUIREMENTS NOT MET:Diagnostic position of implicit destructor calls at scope exit
 gh-309.sft.cpp:fp:-DTEST_NUMBER=1 --g++:REQUIREMENTS NOT MET:
 gh-309.sft.cpp:fp:-DTEST_NUMBER=2 --g++ --no_exceptions:REQUIREMENTS NOT MET:
-gh-470.sft.cpp:fp:-DTEST_NUMBER=2 --c++20 --g++ --gnu_version=130300 -DHIDDEN=1:FAIL:visibility of init-captures in lambda headers in emulation modes
-gh-470.sft.cpp:fp:-DTEST_NUMBER=3 --c++20 --g++ --gnu_version=150200 -DHIDDEN=1:FAIL:visibility of init-captures in lambda headers in emulation modes
-gh-470.sft.cpp:fp:-DTEST_NUMBER=5 --c++20 --clang --clang_version=160000 -DHIDDEN=1:FAIL:visibility of init-captures in lambda headers in emulation modes
-gh-470.sft.cpp:fp:-DTEST_NUMBER=7 --ms_c++20 --microsoft_version=1944 -DHIDDEN=1:FAIL:visibility of init-captures in lambda headers in emulation modes
 gh-536.sft.cpp:rp:-DTEST_NUMBER=1 --c++17 --g++ --gnu_version=150000:FAIL:Instances of "__thread" variable templates are thread-local
 gh-536.sft.cpp:rp:-DTEST_NUMBER=2 --c++17 --g++ --gnu_version=150000 -tused:FAIL:Instances of "__thread" variable templates are thread-local
 gh-536.sft.cpp:rp:-DTEST_NUMBER=3 --c++17 --clang --clang_version=190100:FAIL:Instances of "__thread" variable templates are thread-local

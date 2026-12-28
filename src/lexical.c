@@ -7386,9 +7386,8 @@ done:
 static void check_embed_file_is_regular(a_const_char *file_name)
 /*
 The search for the file of an #embed or __has_embed found file_name.  Its size
-is taken from the file system, and that of a character device such as
-/dev/zero says nothing about what a read of it delivers, so only a regular file
-is accepted.  Issue a catastrophic error otherwise; the search has found the
+is taken from the file system, which says nothing about what a read of a device
+delivers, so only a regular file is accepted.  Issue a catastrophic error otherwise; the search has found the
 file, and another one further along the path is not to be read in its place.
 */
 {
@@ -7419,9 +7418,10 @@ the file pointer if the open succeeds, or NULL otherwise.
   /* Open the specified file.  The flags specify the kinds of errors that
      cause the routine to return a NULL file pointer.  If a failure type
      is not listed here, the open routine will issue a catastrophic error
-     for that kind of failure.  A file that is there but is not a regular
-     file, a character device or a directory (a pipe, for instance) is one:
-     passing it by would read a file that the other compilers do not. */
+     for that kind of failure.  A file that can be opened but is not a
+     regular file, the null device or a directory (a pipe, or another
+     character device) is one: passing it by would read a file that the other
+     compilers do not. */
   new_input_file = open_source_file_with_error_handling(
                           name_to_try,
                           OFF_OKAY_IF_NOT_FOUND | OFF_OKAY_IF_DIRECTORY |

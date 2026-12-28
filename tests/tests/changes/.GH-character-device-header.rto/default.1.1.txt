@@ -1,1 +1,0 @@
-fe_only -DTEST_NUMBER=1 --include_directory=/dev --c23 --clang_version=210108 Test_name.c

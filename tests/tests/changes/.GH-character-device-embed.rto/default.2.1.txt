@@ -1,5 +1,5 @@
 fe_only -DTEST_NUMBER=2 --no_wrap_diagnostics --c23 --clang_version=210108 -DCASE=2 Test_name.c
-"Test_name.c", line 18: catastrophic error: cannot open embed file "/dev/zero": not a regular file
+"Test_name.c", line 19: catastrophic error: cannot open source file "/dev/zero": not a regular file
   int n = __has_embed("/dev/zero" limit(4));
                                         ^
 

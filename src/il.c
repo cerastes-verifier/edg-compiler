@@ -5651,9 +5651,12 @@ fix them.
     /* The top node of the backing expression may be in file-scope memory
        although a node under it is not, as when the constant of a sizeof whose
        operand was kept in a function's memory region is converted to the type
-       of an enumerator. */
-    if (cp->expr != NULL && (!in_file_scope(cp->expr) ||
-                             expr_tree_has_local_sizeof_operand(cp->expr))) {
+       of an enumerator.  An operand is kept only inside a function, so the
+       tree is searched for one only there. */
+    if (cp->expr != NULL &&
+        (!in_file_scope(cp->expr) ||
+         (get_innermost_function_scope() != NULL &&
+          expr_tree_has_local_sizeof_operand(cp->expr)))) {
       /* A constant in the file scope memory region has an attached backing
          expression in a function scope memory region.  A direct pointer would
          violate the rule that file scope memory must not point into function
@@ -27489,10 +27492,13 @@ static void check_node_for_local_sizeof_operand(
 /*
 Called via traverse_expr from expr_tree_has_local_sizeof_operand; sets
 tblock->result to TRUE and terminates the traversal if expr is a sizeof or
-alignof of an expression that is not wholly in file-scope memory.
+alignof of an expression that is not wholly in file-scope memory.  A reclaimed
+expression is not traversed.
 */
 {
-  if (expr != NULL &&
+  if (expr != NULL && node_is(expr, enk_reclaimed)) {
+    tblock->suppress_subtree_walk = TRUE;
+  } else if (expr != NULL &&
       (node_is(expr, enk_sizeof) || node_is(expr, enk_alignof) ||
        node_is(expr, enk_datasizeof)) &&
       !expr->variant.sizeof_info.is_type &&

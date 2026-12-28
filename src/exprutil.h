@@ -1070,6 +1070,10 @@ typedef struct an_expr_stack_entry {
 		statement_expression_seen:1;
 			/* TRUE if a statement expression was seen in the
 			   current expression. */
+  a_bit_field
+		lambda_expression_seen:1;
+			/* TRUE if a lambda expression was scanned in the
+			   current expression. */
   a_bit_field	likely_not_evaluated:1;
 			/* TRUE while scanning an expression that is likely
 			   not evaluated.  In particular, this is TRUE when

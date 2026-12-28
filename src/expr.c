@@ -14939,14 +14939,17 @@ function in which the operand was scanned.  When the constant goes into the
 IL, fix_memory_region_problems_in_copied_constant replaces the pointer from
 file scope into the function scope by a reference from the function's scope
 (lerk_constant_expr).  Return FALSE if that cannot be done: there is no
-function scope from which to refer to the constant, or the operand contains a
-GNU statement expression, which cannot be copied.  Only the type of the
-operand is then recorded.
+function scope from which to refer to the constant, the operand contains a
+GNU statement expression, which cannot be copied, or it contains a lambda
+expression, whose IL entries in the function's memory region are not all
+reached from a recorded operand.  Only the type of the operand is then
+recorded.
 */
 {
   return operand_region != file_scope_region_number &&
          get_innermost_function_scope() != NULL &&
-         !expr_stack->statement_expression_seen;
+         !expr_stack->statement_expression_seen &&
+         !expr_stack->lambda_expression_seen;
 }  /* can_keep_local_operand_of_constant */
 
 
@@ -43835,6 +43838,8 @@ Scan a C++ lambda expression, e.g., something like
   push_expr_stack(expr_stack->expression_kind, &expr_stack_entry,
                   /*force_object_lifetime=*/FALSE,
                   /*suppress_object_lifetime=*/TRUE);
+  /* Propagated to the enclosing entries when this one is popped. */
+  expr_stack_entry.lambda_expression_seen = TRUE;
   /* Clear the lambda header indication so we can set it at this level for
      this lambda. */
   expr_stack_entry.current_lambda_in_header = NULL;

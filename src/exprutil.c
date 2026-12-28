@@ -1902,6 +1902,7 @@ is pushed regardless of any of the other factors.
   new_entry->paren_as_aggregate_init = FALSE;
   new_entry->expr_will_be_discarded = FALSE;
   new_entry->statement_expression_seen = FALSE;
+  new_entry->lambda_expression_seen = FALSE;
   new_entry->likely_not_evaluated = FALSE;
   new_entry->converting_unselected_pp_operand = FALSE;
   new_entry->trace_unevaluated_lambdas = FALSE;
@@ -2243,6 +2244,9 @@ major expression.
     }  /* if */
     if (expr_stack->statement_expression_seen) {
       new_top->statement_expression_seen = TRUE;
+    }  /* if */
+    if (expr_stack->lambda_expression_seen) {
+      new_top->lambda_expression_seen = TRUE;
     }  /* if */
   }  /* if */
   /* Pop the stack. */

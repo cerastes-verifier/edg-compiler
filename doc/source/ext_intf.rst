@@ -6156,10 +6156,18 @@ memory region, and the function's scope has a reference to it
 (``lerk_constant_expr``), as for an array bound.  It can therefore name the
 function's variables.
 
+The width of a bit-field is an exception where it names a local entity: the
+constant has no expression and no reference of its own.  For a named
+bit-field the function's scope refers to the expression with
+``lerk_bit_field_width`` on the *field*, so a reader that starts from
+``bit_size_constant`` alone does not find the operand.  For an unnamed
+bit-field nothing is kept.
+
 ``is_type`` alone does not say that a type was written: a node records only
 the type of an operand also where the front end could not keep the
-expression (an operand with a GNU statement expression, or a constant that no
-function scope can refer to), where it converts the node while copying it, and
+expression (an operand with a GNU statement expression or a lambda
+expression, or a constant that no function scope can refer to), where it
+converts the node while copying it, and
 for an operand that begins with a type and is a compound literal, as in
 ``sizeof(int){0}``.  The field ``is_written_type``, declared with the macro
 ``EDG_SIZEOF_WRITTEN_TYPE``, is ``TRUE`` only where the scanner read a type as
@@ -6169,9 +6177,9 @@ was substituted into was a type.  It is ``FALSE`` for every other node whose
 program that must see every expression that was written has to refuse such a
 node.  ``--il_display`` prints the field where ``is_type`` is ``TRUE``.
 
-Some constructs keep no node at all for the operator: a template argument, an
-array designator, and a parameter's bound in a function type that is written
-in a function.  Only the value is recorded there.
+Some constructs keep no node at all for the operator: a template argument and
+an array designator.  Only the value is recorded there.  A parameter's bound
+in a function type that is written in a function does keep its node.
 
 Pragmas
 =======

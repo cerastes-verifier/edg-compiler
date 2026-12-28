@@ -11205,6 +11205,7 @@ next:                    NULL
 kind:                    enk_sizeof
 is_type:                 TRUE
 is_std_alignof:          FALSE
+is_written_type:         TRUE
 type:                    file-scope type@XXXXXXXX: char [2]
 expr_range
   start.seq:             29
@@ -15124,6 +15125,7 @@ next:                    NULL
 kind:                    enk_sizeof
 is_type:                 TRUE
 is_std_alignof:          FALSE
+is_written_type:         TRUE
 type:                    file-scope type@XXXXXXXX: char [2]
 expr_range
   start.seq:             55

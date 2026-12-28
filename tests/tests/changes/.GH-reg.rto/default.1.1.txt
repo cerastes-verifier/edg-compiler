@@ -1566,6 +1566,7 @@ next:                    NULL
 kind:                    enk_sizeof
 is_type:                 TRUE
 is_std_alignof:          FALSE
+is_written_type:         TRUE
 type:                    file-scope type@XXXXXXXX: int
 expr_range
   start.seq:             42
@@ -3223,6 +3224,7 @@ next:                    NULL
 kind:                    enk_sizeof
 is_type:                 TRUE
 is_std_alignof:          FALSE
+is_written_type:         TRUE
 type:                    file-scope type@XXXXXXXX: short
 expr_range
   start.seq:             48
@@ -3351,6 +3353,7 @@ next:                    NULL
 kind:                    enk_sizeof
 is_type:                 TRUE
 is_std_alignof:          FALSE
+is_written_type:         TRUE
 type:                    file-scope type@XXXXXXXX: char
 expr_range
   start.seq:             48
